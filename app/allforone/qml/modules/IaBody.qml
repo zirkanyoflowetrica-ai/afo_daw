@@ -51,13 +51,11 @@ Column {
         Row {
             width: root.width; spacing: 10
             Lcd { id: mchip; text: root.midiReady ? "MIDI" : "SIN IA"; anchors.verticalCenter: parent.verticalCenter }
-            Text {
-                width: root.width - mchip.width - 10; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap
-                color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 500
-                text: !root.mai.ok && root.mai.error ? root.mai.error
-                    : !root.mai.engineOk ? "Falta el motor de composición (motores\\llama junto a AllForOne.exe)."
-                    : !root.mai.model.done ? "Motor listo. Falta el modelo MIDI: descárgalo abajo (una sola vez)."
-                    : "MIDI-LLM (Llama 3.2 1B) en tu equipo · compone notas, no audio"
+            Hint {
+                width: root.width - mchip.width - 10; anchors.verticalCenter: parent.verticalCenter; color: Theme.ink
+                icon: root.mai.ok && root.mai.engineOk && root.mai.model.done ? "notas" : "aviso"
+                text: !root.mai.ok && root.mai.error ? root.mai.error : !root.mai.engineOk ? "Falta el motor de notas" : !root.mai.model.done ? "Falta el modelo: descárgalo abajo" : "Escribe notas (MIDI-LLM)"
+                more: !root.mai.engineOk ? "motores\\llama junto a AllForOne.exe" : "Llama 3.2 1B en tu equipo, sin internet: compone notas, no audio."
             }
         }
         Rectangle {
@@ -68,10 +66,11 @@ Column {
                 id: mdl
                 x: 10; y: 10; width: parent.width - 20; spacing: 8
                 Text { text: "Modelo MIDI · " + root.gb(root.mai.model.size || 0); color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
-                Text {
-                    width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13
-                    text: "Se descarga de Hugging Face (mradermacher/MIDI-LLM_Llama-3.2-1B-GGUF) a modelos\\midi junto al programa. "
-                          + "Si se corta, «Reanudar» sigue donde quedó."
+                Hint {
+                    width: parent.width; color: Theme.ink
+                    icon: "bajar"
+                    text: "Una sola vez · se puede reanudar"
+                    more: "De Hugging Face (mradermacher/MIDI-LLM_Llama-3.2-1B-GGUF) a modelos\\midi junto al programa."
                 }
                 Row {
                     width: parent.width; spacing: 8
@@ -92,7 +91,7 @@ Column {
             Field {
                 width: parent.width; lines: 3
                 text: root.mc.prompt || ""
-                placeholder: "A cheerful latin pop song with piano, acoustic guitar, bass and drums"
+                placeholder: "Cheerful latin pop, piano, acoustic guitar…"
                 onEdited: function (v) { root.seq.setMidiCfg("prompt", v) }
             }
         }
@@ -159,14 +158,11 @@ Column {
     Row {
         width: root.width; spacing: 10
         Lcd { id: chip; text: root.ready ? "LOCAL" : "SIN IA"; anchors.verticalCenter: parent.verticalCenter }
-        Text {
-            width: root.width - chip.width - 10; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap
-            color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 500
-            text: !root.ai.ok && root.ai.error ? root.ai.error
-                : !root.ai.engineOk ? "Falta el motor de IA (motores\\acestep junto a AllForOne.exe)."
-                : !root.ai.installed ? "Motor listo. Faltan los modelos: descárgalos abajo (una sola vez)."
-                : "ACE-Step 1.5 en tu equipo · modelos «" + root.packName(root.ai.installed) + "»"
-                  + (root.ai.gpu && root.ai.gpu.name ? " · " + root.ai.gpu.name + " " + root.ai.gpu.vram_gb + " GB" : "")
+        Hint {
+            width: root.width - chip.width - 10; anchors.verticalCenter: parent.verticalCenter; color: Theme.ink
+            icon: root.ready ? "chispa" : "aviso"
+            text: !root.ai.ok && root.ai.error ? root.ai.error : !root.ai.engineOk ? "Falta el motor de IA" : !root.ai.installed ? "Faltan los modelos: descárgalos abajo" : "ACE-Step · " + root.packName(root.ai.installed)
+            more: !root.ai.engineOk ? "motores\\acestep junto a AllForOne.exe" : "En tu equipo, sin internet" + (root.ai.gpu && root.ai.gpu.name ? " · " + root.ai.gpu.name + " " + root.ai.gpu.vram_gb + " GB" : "")
         }
     }
 
@@ -182,12 +178,13 @@ Column {
             x: 10; y: 10; width: parent.width - 20; spacing: 6
             Flow {                                   // estrecho: el selector baja debajo del texto
                 width: parent.width; spacing: 8
-                Text {
-                    width: parent.width >= 420 ? parent.width - eqSel.width - 8 : parent.width; wrapMode: Text.Wrap
-                    color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 700
-                    text: eqBox.eq ? "Perfil del equipo: " + eqBox.eq.profile.name
-                          + " · " + (eqBox.eq.hardware.gpu || "sin gráfica") + " " + eqBox.eq.hardware.vram_gb + " GB"
-                          + " · RAM " + Math.round(eqBox.eq.hardware.ram_gb) + " GB" : ""
+                Hint {
+                    width: parent.width >= 420 ? parent.width - eqSel.width - 8 : parent.width
+                    icon: "ajustes"; bold: true
+                    text: eqBox.eq ? (eqBox.eq.hardware.gpu || "sin gráfica") + " · " + eqBox.eq.hardware.vram_gb + " GB" : ""
+                    more: eqBox.eq ? "Perfil «" + eqBox.eq.profile.name + "» · RAM " + Math.round(eqBox.eq.hardware.ram_gb) + " GB. " + eqBox.eq.profile.desc
+                                     + (root.ai.installed && root.ai.using && root.ai.using !== root.ai.recommended
+                                        ? ". Este perfil pide el compositor «" + root.packName(root.ai.recommended) + "»; se usa «" + root.packName(root.ai.using) + "» porque es el que está instalado." : "") : ""
                 }
                 Select {
                     id: eqSel
@@ -198,13 +195,6 @@ Column {
                     tip: "El perfil decide el compositor, la memoria y cuánto descansa la gráfica entre trabajos"
                     onPicked: function (v) { root.seq.setHardwareProfile(v) }
                 }
-            }
-            Text {
-                width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13
-                text: eqBox.eq ? eqBox.eq.profile.desc
-                      + (root.ai.installed && root.ai.using && root.ai.using !== root.ai.recommended
-                         ? ". Este perfil pide el compositor «" + root.packName(root.ai.recommended) + "»; se usa «" + root.packName(root.ai.using) + "» porque es el que está instalado."
-                         : "") : ""
             }
             NeoButton {
                 visible: !!root.ai.installed && !!root.ai.recommended && root.ai.using !== root.ai.recommended && !root.seq.downloading
@@ -225,10 +215,11 @@ Column {
             id: dl
             x: 10; y: 10; width: parent.width - 20; spacing: 8
             Text { text: "Modelos de IA"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
-            Text {
-                width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13
-                text: "Se descargan de Hugging Face (Serveurperso/ACE-Step-1.5-GGUF) a modelos\\acestep junto al programa. "
-                      + "Si se corta, «Reanudar» sigue donde quedó."
+            Hint {
+                width: parent.width; color: Theme.ink
+                icon: "bajar"
+                text: "Una sola vez · se puede reanudar"
+                more: "De Hugging Face (Serveurperso/ACE-Step-1.5-GGUF) a modelos\\acestep junto al programa."
             }
             Repeater {
                 model: root.ai.packs || []
@@ -358,66 +349,6 @@ Column {
         Bar { width: parent.width; value: root.seq.aiProgress; visible: root.seq.generating }
         Text { width: parent.width; wrapMode: Text.Wrap; text: root.seq.aiMsg
                color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 500 }
-    }
-
-    // ---------------- parte para el proyecto (ACE-Step «lego», modelo base) ----------------
-    Rectangle {
-        visible: !!root.ai.engineOk
-        width: root.width; height: part.implicitHeight + 20
-        color: "transparent"; border.width: Theme.buttonBorder; border.color: Theme.line; radius: Theme.radius
-        Column {
-            id: part
-            readonly property bool sung: (root.c.part || "") === "Voz cantada"
-            x: 10; y: 10; width: parent.width - 20; spacing: 8
-            Text { text: "Parte para el proyecto"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
-            Text {
-                width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13
-                text: "Escucha lo que ya suena (todas las pistas) y genera un instrumento nuevo encima, al tempo del proyecto ("
-                      + root.studio.bpm + " BPM)" + (root.studio.mixer && root.studio.mixer.tune.confirmed
-                      ? " y en " + root.studio.mixer.tune.confirmed.key + " " + root.studio.mixer.tune.confirmed.scale
-                      : root.studio.songKey.key ? " y en " + root.studio.keyLabel(root.studio.songKey.key, root.studio.songKey.scale) : "")
-                      + ". Entra como pista nueva en Pistas."
-            }
-            Text { visible: part.sung; width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13
-                   text: "La letra que canta ([verse] y [chorus] separan estrofa y estribillo). Escucha el resultado: la IA puede cambiar o comerse palabras" }
-            Field {
-                objectName: "partLyrics"
-                visible: part.sung; width: parent.width; lines: 6
-                text: root.c.partLyrics || ""
-                placeholder: "[verse]\nTu letra aquí…"
-                onEdited: function (v) { root.set("partLyrics", v) }
-            }
-            Row {
-                width: parent.width; spacing: 8
-                Select {
-                    objectName: "partKind"
-                    width: Math.min(200, parent.width * 0.4)
-                    options: (root.ai.parts || []).map(function (p) { return [p, p] })
-                    current: root.c.part || "Guitarra"
-                    onPicked: function (v) { root.set("part", v) }
-                }
-                NeoButton {
-                    id: pgen
-                    objectName: "partGen"
-                    visible: !!root.ai.partsReady
-                    text: root.seq.generating ? "Generando…" : "Generar parte"
-                    color: root.accent; textColor: Theme.inkOnColor
-                    readonly property bool needLyrics: part.sung && !(root.c.partLyrics || "").trim().length
-                    enabled: !root.seq.generating && (root.studio.tracks || []).length > 0 && !needLyrics
-                    opacity: enabled ? 1 : 0.55
-                    tip: needLyrics ? "Escribe antes la letra" : (root.studio.tracks || []).length ? "Genera " + (root.c.part || "Guitarra").toLowerCase() + " acorde a las pistas del proyecto (≈ 10 s por cada 30 s en tu tarjeta)"
-                                                           : "Añade antes alguna pista: la parte se genera sobre lo que ya suena"
-                    onClicked: root.seq.generatePart()
-                }
-                NeoButton {
-                    visible: !root.ai.partsReady
-                    enabled: !root.seq.downloading; opacity: enabled ? 1 : 0.5
-                    text: "Descargar sintetizador base (2,5 GB)"
-                    tip: "Partes sobre el proyecto: necesita el modelo base de ACE-Step (el turbo no sabe hacerlo)"
-                    onClicked: root.seq.download("partes")
-                }
-            }
-        }
     }
 
     // ---------------- generaciones guardadas ----------------

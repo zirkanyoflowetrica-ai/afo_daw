@@ -160,8 +160,6 @@ Rectangle {
         Row {
             width: parent.width; spacing: 12
             Text { id: homeTitle; text: "Inicio"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 22; font.weight: 700 }
-            Text { anchors.baseline: homeTitle.baseline; text: "Biblioteca: artista → álbum o single → canción. Doble clic en una canción para abrirla."
-                   color: Theme.ink; opacity: 0.85; font.family: Theme.font; font.pixelSize: 13 }
         }
         Row {
             id: cols
@@ -170,7 +168,7 @@ Rectangle {
             Col {
                 width: (cols.width - 24) / 3; height: cols.height
                 title: "Artistas"; kind: "artist"; items: root.tree; current: root.artistPath
-                empty: "Aún no hay artistas. Pulsa «+ Nuevo» para crear el primero."
+                empty: "+ Nuevo: tu primer artista"
                 addTip: "Crear un artista"
                 onPicked: function (it) { root.artistPath = it.path; root.releasePath = it.releases.length ? it.releases[0].path : ""; root.songPath = "" }
             }
@@ -179,7 +177,7 @@ Rectangle {
                 title: root.artist ? "Álbumes y singles de " + root.artist.name : "Álbumes y singles"
                 kind: "release"; single: true; items: root.artist ? root.artist.releases : []; current: root.releasePath
                 canAdd: !!root.artist
-                empty: root.artist ? "Sin lanzamientos. Crea un álbum o un single." : "Elige un artista."
+                empty: root.artist ? "+ Nuevo: álbum o single" : "Elige un artista."
                 addTip: "Crear un álbum o un single de este artista"
                 onPicked: function (it) { root.releasePath = it.path; root.songPath = "" }
             }
@@ -188,7 +186,7 @@ Rectangle {
                 title: root.release ? "Canciones de " + root.release.name : "Canciones"
                 kind: "song"; items: root.release ? root.release.songs : []; current: root.songPath
                 canAdd: !!root.release && !(root.release.type === "single" && root.release.songs.length >= 1)
-                empty: root.release ? "Sin canciones. Crea una y ábrela con doble clic." : "Elige un álbum o un single."
+                empty: root.release ? "+ Nuevo: canción (doble clic la abre)" : "Elige un álbum o un single."
                 addTip: root.release && root.release.type === "single" && root.release.songs.length ? "Un single tiene una sola canción" : "Crear una canción"
                 onPicked: function (it) { root.songPath = it.path }
                 onOpened: function (it) { root.openSong(it) }

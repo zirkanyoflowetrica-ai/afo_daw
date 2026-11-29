@@ -26,6 +26,13 @@ todo en uno, una sola voz
 """
 VOICE_PROMPT = "warm female lead vocal, pop, clear spanish lyrics, intimate, dry studio recording"
 
+# Capas de instrumentos con IA: qué, en qué sección y cómo se mueve (state/Sequencer.qml, motions)
+LAYERS = [("Sintetizador", "Intro", "abre", "warm analog synth texture, slow evolving pad"),
+          ("Guitarra", "Estrofa", "paneo", "clean electric guitar, muted arpeggio, soft"),
+          ("Cuerdas", "Estribillo", "crece", "lush string section, sustained, emotional"),
+          ("Percusión", "Estribillo", "paneo", "shaker and congas, light groove"),
+          ("Maderas", "Final", "respira", "soft flute melody, airy")]
+
 _CHORDS = [(57, 60, 64), (53, 57, 60), (48, 52, 55), (55, 59, 62)]                 # Am F C G, uno por compás
 _ROOTS = [33, 29, 36, 31]
 _LEAD = [(0, 1, 76), (1, 0.5, 74), (1.5, 1.5, 72), (3, 1, 69)], [(0, 1.5, 72), (1.5, 0.5, 69), (2, 2, 65)], \
@@ -88,6 +95,7 @@ def example_file() -> Path:
 def song() -> dict:
     """Lo que la interfaz usa en «Hazlo por mí»: cada pista con su sonido (índice de Sequencer.insts)."""
     return {"bpm": BPM, "key": KEY, "scale": SCALE, "bars": BARS, "lyrics": LYRICS, "voicePrompt": VOICE_PROMPT,
+            "layers": [{"part": p, "section": s, "motion": m, "prompt": t, "seed": 11 + i} for i, (p, s, m, t) in enumerate(LAYERS)],
             "sections": [{"name": n, "bar": a} for n, a, _ in SECTIONS],
             "tracks": {"drums": {"type": "drum", "name": "Batería", "v": 0, "midi": drums()},
                        "bass": {"type": "inst", "name": "Bajo", "v": 1, "midi": bass()},

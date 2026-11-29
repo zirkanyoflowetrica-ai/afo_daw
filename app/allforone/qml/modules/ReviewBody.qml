@@ -91,12 +91,11 @@ Column {
             }
         }
     }
-    Text {
-        width: root.width; topPadding: 6; wrapMode: Text.Wrap
-        readonly property real d: root.scope && root.scope.pre_db > -99 && root.scope.post_db > -99 ? root.scope.post_db - root.scope.pre_db : NaN
-        text: isNaN(d) ? "Espectro de 20 Hz a 20 kHz (dBFS) a la entrada del primer efecto activo y a la salida del último."
-                       : "La cadena cambia el nivel " + (d >= 0 ? "+" : "") + d.toFixed(1) + " dB. Espectro de 20 Hz a 20 kHz a la entrada del primer efecto activo y a la salida del último."
-        color: Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 500
+    Hint {
+        width: root.width; color: Theme.ink; readonly property real d: root.scope && root.scope.pre_db > -99 && root.scope.post_db > -99 ? root.scope.post_db - root.scope.pre_db : NaN
+        icon: "nivel"
+        text: isNaN(d) ? "Antes y después" : (d >= 0 ? "+" : "") + d.toFixed(1) + " dB con la cadena"
+        more: "Espectro de 20 Hz a 20 kHz (dBFS) a la entrada del primer efecto activo y a la salida del último."
     }
     Row {                                       // .afo-ab
         width: root.width; spacing: 6; topPadding: 8; bottomPadding: 8 + 3

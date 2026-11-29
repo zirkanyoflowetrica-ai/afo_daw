@@ -1,4 +1,5 @@
 import QtQuick
+import "mixdata.js" as MD
 import "../theme"
 import "layout.js" as L
 
@@ -716,34 +717,44 @@ QtObject {
         if (generating) { studio.toast("Ya hay un trabajo de IA en marcha"); return false }
         draftIa = Object.assign({}, draftIa, t.gen.cfg || {})
         genUid = uid
-        if (t.gen.kind === "part") generatePart(); else generate()
+        if (t.gen.kind === "part") generatePart(-1, t.gen.cfg); else generate()
         if (!generating) { genUid = ""; return false }
         studio.toast("Regenerando " + t.name + ": entrará como toma nueva")
         return true
     }
     function applyGenerated(ev) {
-        var cfg = Object.assign({}, draftIa), kind = genKind, t = trackOf(genUid)
+        var kind = genKind, cfg = Object.assign({}, kind === "part" && genCfg ? genCfg : draftIa), t = trackOf(genUid)
+        var fit = ev.meta && ev.meta.fit ? ev.meta.fit : null
+        if (ev.meta && ev.meta.range) cfg.range = ev.meta.range
         genUid = ""
         aiMsg = ev.message
         if (!t) {
-            if (!addGenerated(ev.path, ev.title)) return
+            if (!addGenerated(ev.path, ev.title, kind === "part" ? cfg.part.replace(" / teclados", "") + (cfg.spanName ? " · " + cfg.spanName : "") : "")) return
             var nt = studio.tracks[studio.tracks.length - 1]
-            replace(nt.uid, { gen: { kind: kind, cfg: cfg } })
-            studio.toast(ev.message + ": pista «" + nt.name + "» · «Regenerar» en el Inspector pone otra versión como toma")
+            replace(nt.uid, { gen: { kind: kind, cfg: cfg, fit: fit } })
+            if (kind === "part") {
+                replace(nt.uid, { color: layerKind(cfg.part)[2] })
+                nt = trackOf(nt.uid)
+                var pc = partClip(ev, nt.len), pe = studio.call("clipEdit", nt.id, JSON.stringify({ op: "set", clips: [pc] }))
+                if (pe.ok) replace(nt.uid, { aclips: pe.clips }); else studio.toast(pe.error)
+                if (fit && fit.gain) studio.setTrackMixUid(nt.uid, MD.dbToFader(fit.gain), 50)
+                applyMotion(nt.uid, cfg.motion, pc.start, pc.start + pc.length)
+            }
+            studio.toast("Pista nueva: " + nt.name)
             return
         }
         var before = t.aclips || []
         var r = studio.call("trackSetSource", t.id, ev.path)
         if (!r.ok) { studio.toast(r.error); return }
         var at = before.length ? before[0].start : 0, len = r.track.length_seconds || t.len
-        var ce = studio.call("clipEdit", t.id, JSON.stringify({ op: "set", clips: [{ start: at, length: len, offset: 0 }] }))
+        var ce = studio.call("clipEdit", t.id, JSON.stringify({ op: "set", clips: [kind === "part" && ev.meta ? partClip(ev, len) : { start: at, length: len, offset: 0 }] }))
         var clips = ce.ok ? ce.clips : r.clips
-        replace(t.uid, { aclips: clips, peaks: ce.peaks || r.track.peaks || [], len: len, gen: { kind: kind, cfg: cfg } })
+        replace(t.uid, { aclips: clips, peaks: ce.peaks || r.track.peaks || [], len: len, gen: { kind: kind, cfg: cfg, fit: fit } })
         var name = takeName(t, "Generada")
         var st = addTake(t.uid, r.previous, before, name, ev.path, clips)
         sourceReplaced(t.uid, r.previous, before, { now: ev.path, takes: st.takes, take: st.take })
         studio.markDirty()
-        studio.toast(ev.message + ": toma «" + name + "» en " + t.name + " · la anterior sigue en sus tomas · Ctrl+Z la quita")
+        studio.toast("Toma «" + name + "» en " + t.name + " · Ctrl+Z la quita")
     }
     function generate() {
         if (generating) return
@@ -757,17 +768,119 @@ QtObject {
     }
     // Parte nueva (guitarra, piano…) acorde al proyecto: tempo del proyecto y la tonalidad confirmada
     // en el Afinador / Mezcla automática si la hay; ACE-Step escucha lo que ya suena (aiPart en bridge.py)
-    function generatePart(seed) {
+    property var genCfg: null           // con qué ajustes se pidió lo que se está generando
+    function generatePart(seed, cfg) {
         if (generating) return
         genKind = "part"
-        var c = draftIa, conf = studio.mixer ? studio.mixer.tune.confirmed : null
+        var ex = trackOf(genUid)
+        var c = cfg || draftIa, conf = studio.mixer ? studio.mixer.tune.confirmed : null
         if (!conf && studio.songKey.key) conf = studio.songKey           // la tonalidad del proyecto (cabecera)
-        var key = conf ? conf.key + (conf.scale.indexOf("Menor") === 0 ? " minor" : " major") : c.key
+        var key = conf ? conf.key + (conf.scale.indexOf("Menor") === 0 ? " minor" : " major") : (c.key || "Auto")
         var r = studio.call("aiPart", JSON.stringify({ part: c.part || "Guitarra", style: c.style, prompt: c.partPrompt || "", lyrics: c.partLyrics || "",
-                                                         bpm: studio.bpm, key: key, seed: seed === undefined ? -1 : seed }))
+                                                         bpm: studio.bpm, key: key, seed: seed === undefined ? -1 : seed, range: c.range || null,
+                                                         exclude: ex && !ex.mute ? ex.id : 0 }))
         if (!r.ok) { studio.toast(r.error); aiMsg = r.error; return }
+        genCfg = Object.assign({}, c)
         generating = true; aiProgress = 0.01
         aiMsg = "Escuchando " + Math.round(r.seconds) + " s del proyecto…"
+    }
+    // ---------------- H2: capas con IA (instrumentos en audio encima de la canción) ----------------
+    // Cada capa es una parte (aiPart) con su tramo y su movimiento; se hacen una tras otra y cada una escucha
+    // las anteriores. Entran como pistas normales, con el color y el icono de su familia.
+    readonly property var layerKinds: [
+        ["Guitarra", "guitarra", "mezcla"], ["Piano / teclados", "piano", "piano"], ["Bajo", "bajo", "inst"], ["Cuerdas", "cuerdas", "fx"],
+        ["Sintetizador", "sinte", "afina"], ["Metales", "metales", "pistas"], ["Maderas", "maderas", "antes"], ["Percusión", "perc", "drums"],
+        ["Batería", "drum", "drums"], ["Coros", "coros", "master"], ["Voz cantada", "voz", "cinta"]]
+    readonly property var motions: [
+        ["fijo", "Fijo", "Sin movimiento"], ["crece", "Crece", "Sube de volumen hasta el final del tramo"],
+        ["respira", "Respira", "Sube y baja una vez por compás"], ["paneo", "Paneo", "Se pasea de izquierda a derecha cada cuatro compases"],
+        ["abre", "Abre", "El filtro se abre: de apagado a brillante"]]
+    property var draftLayer: ({ part: "Guitarra", motion: "fijo", span: "todo", prompt: "", lyrics: "", style: "Libre" })
+    property var layerQueue: []          // por hacer
+    property var layerNow: null          // la que se está haciendo
+    property var layerLog: []            // hechas o falladas en esta tanda: {part, span, state, text}
+    readonly property bool layersBusy: !!layerNow || layerQueue.length > 0
+    function setLayer(k, v) { var d = Object.assign({}, draftLayer); d[k] = v; if (k === "span") d.range = null; draftLayer = d }
+    function layerKind(part) { for (var i = 0; i < layerKinds.length; i++) if (layerKinds[i][0] === part) return layerKinds[i]; return [part, "capas", "ia"] }
+    // Los tramos que se pueden pedir: toda la canción, el bucle y cada sección → [id, nombre, icono, [inicio, fin] o null]
+    function layerSpans() {
+        var out = [["todo", "Todo", "todo", null]], L = studio.loop
+        if (studio.loopSet) out.push(["bucle", "Bucle", "bucle", [L.start, L.end]])
+        studio.markers.forEach(function (m, i) { out.push(["s" + i, m.label, "seccion", [m.start, m.end]]) })
+        return out
+    }
+    function layerCfg(d) {
+        var sp = layerSpans().filter(function (x) { return x[0] === d.span })[0]
+        return { part: d.part, partPrompt: d.prompt || "", partLyrics: d.lyrics || "", style: d.style || "Libre", key: draftIa.key,
+                 motion: d.motion || "fijo", range: d.range || (sp ? sp[3] : null), spanName: d.spanName || (sp && sp[3] ? sp[1] : ""),
+                 seed: d.seed === undefined ? -1 : d.seed }
+    }
+    function addLayers(list) {
+        if (!list.length) return false
+        if (!layersBusy) layerLog = []
+        layerQueue = layerQueue.concat(list.map(layerCfg))
+        if (!generating) nextLayer()
+        return true
+    }
+    function nextLayer() {
+        if (layerNow || generating) return
+        if (!layerQueue.length) return
+        var q = layerQueue.slice(), c = q.shift()
+        layerQueue = q; layerNow = c
+        generatePart(c.seed === undefined ? -1 : c.seed, c)
+        if (!generating) layerEnd("bad", aiMsg)
+    }
+    function layerEnd(state, text) {
+        if (!layerNow) return
+        var l = layerLog.slice(); l.push({ part: layerNow.part, span: layerNow.spanName, state: state, text: text }); layerLog = l
+        layerNow = null
+        if (state === "stop") layerQueue = []
+        Qt.callLater(nextLayer)
+    }
+    function regenLayer() {              // la página «Capas» abierta desde una pista: otra versión con lo que diga ahora
+        var uid = genUid, t = trackOf(uid)
+        if (!t || generating) return false
+        replace(uid, { gen: Object.assign({}, t.gen, { cfg: layerCfg(draftLayer) }) })
+        return regenerate(uid)
+    }
+    // Plan creativo: qué capa y qué movimiento pide cada sección (reglas fijas; la IA toca, no decide el plan)
+    function layerPlan() {
+        var by = { "intro": [["Sintetizador", "abre"]], "estrofa": [["Guitarra", "paneo"]], "verso": [["Guitarra", "paneo"]],
+                   "pre": [["Cuerdas", "crece"]], "estribillo": [["Cuerdas", "crece"], ["Percusión", "paneo"]], "coro": [["Cuerdas", "crece"], ["Percusión", "paneo"]],
+                   "puente": [["Maderas", "respira"]], "solo": [["Guitarra", "fijo"]], "drop": [["Sintetizador", "respira"], ["Percusión", "paneo"]],
+                   "final": [["Piano / teclados", "respira"]], "outro": [["Piano / teclados", "respira"]] }
+        var cyc = [["Guitarra", "paneo"], ["Cuerdas", "crece"], ["Sintetizador", "abre"], ["Percusión", "paneo"]], out = [], n = 0
+        studio.markers.forEach(function (m, i) {
+            var k = Object.keys(by).filter(function (x) { return m.label.toLowerCase().indexOf(x) === 0 })[0]
+            ;(k ? by[k] : [cyc[n++ % cyc.length]]).forEach(function (x) { out.push({ part: x[0], motion: x[1], span: "s" + i }) })
+        })
+        if (!out.length) out = [["Guitarra", "paneo"], ["Cuerdas", "crece"], ["Percusión", "paneo"]].map(function (x) { return { part: x[0], motion: x[1], span: "todo" } })
+        return out.map(function (x) { return Object.assign(x, { style: draftLayer.style, prompt: "", lyrics: "" }) })
+    }
+    // La parte se coloca donde empieza su tramo, corregida lo que se midió, recortada a él y con fundidos cortos
+    function partClip(ev, len) {
+        var m = ev.meta || {}, rg = m.range || null, fit = m.fit || {}
+        var at = (rg ? rg[0] : 0) + (fit.shift || 0), off = at < 0 ? -at : 0
+        var ln = Math.min(len - off, rg ? rg[1] - rg[0] : len)
+        return { start: Math.max(0, at), length: ln, offset: off, fade_in: rg && rg[0] > 0 ? 0.02 : 0, fade_out: rg ? Math.min(0.08, ln / 4) : 0 }
+    }
+    // Movimiento de la capa: automatización normal (se ve y se edita en sus carriles) sobre un Gain o un EQ suyos,
+    // así el fader y el paneo quedan libres para la mezcla
+    function applyMotion(uid, motion, a, b) {
+        var t = trackOf(uid)
+        if (!t || t.id < 0 || !motion || motion === "fijo" || b - a < 1) return false
+        var bar = 240 / studio.bpm, pts = [], param = "output", key = "gain"
+        if (motion === "crece") pts = [[a, -12], [a + (b - a) * 0.7, -2], [b, 0]]
+        else if (motion === "respira") for (var i = 0; a + i * bar / 2 <= b + 0.01; i++) pts.push([a + i * bar / 2, i % 2 ? 0 : -8])
+        else if (motion === "paneo") { param = "pan"; for (var j = 0; a + j * bar * 2 <= b + 0.01; j++) pts.push([a + j * bar * 2, j % 2 ? 55 : -55]) }
+        else if (motion === "abre") { key = "eq"; param = "lpf"; pts = [[a, 1000], [a + (b - a) * 0.5, 3000], [b, 20000]] }
+        if (pts.length < 2) pts.push([b, pts[0][1]])
+        var f = studio.call("fxAdd", t.id, key, -1)
+        if (!f.ok) { studio.toast(f.error); return false }
+        var r = studio.call("fxSetAutomation", f.effect.id, param, JSON.stringify(pts))
+        if (!r.ok) { studio.toast(r.error); return false }
+        studio.autoRev++
+        return true
     }
     // ---------------- Dividir en pistas: separador Demucs local (stems.py) ----------------
     property bool splitting: false
@@ -796,9 +909,9 @@ QtObject {
     }
     function cancelDownload() { studio.call("aiCancelDownload"); dlMsg = "Pausando…" }
     // Carga una generación guardada como pista de audio del motor (Pistas, mezclador y efectos)
-    function addGenerated(path, title) {
+    function addGenerated(path, title, name) {
         if (!studio.engineOk) { studio.toast("Motor nativo no disponible"); return false }
-        var r = studio.call("addAudioPath", path, "IA · " + title)
+        var r = studio.call("addAudioPath", path, name || "IA · " + title)
         if (!r.ok) { studio.toast(r.error); return false }
         studio.addTrack(r.track, true)
         studio.markDirty()
@@ -982,6 +1095,10 @@ QtObject {
                 else if (ev.ok) applyGenerated(ev)
                 else { repaintUid = ""; coverUid = ""; genUid = ""; aiMsg = ev.cancelled ? ev.message : ev.error; if (!ev.cancelled) studio.toast(ev.error) }
                 aiRefresh()
+                if (layerNow) {
+                    var ft = ev.ok && ev.meta ? ev.meta.fit : null
+                    layerEnd(!ev.ok ? (ev.cancelled ? "stop" : "bad") : ft && ft.bad ? "warn" : "ok", ev.ok ? ev.message : (ev.error || ev.message))
+                }
             }
         }
     }

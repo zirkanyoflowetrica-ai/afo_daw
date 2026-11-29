@@ -29,10 +29,8 @@ Column {
 
     Text { width: parent.width; wrapMode: Text.Wrap; text: "Tu primera canción"; color: Theme.ink
            font.family: Theme.font; font.pixelSize: 16; font.weight: 800 }
-    Text { visible: root.tut.count === 0; width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; font.family: Theme.font; font.pixelSize: 12
-           text: "De cero a una canción con voz, mezclada y masterizada. Hazlo tú («Muéstrame» señala dónde) o deja que el programa dé el paso." }
     Text { objectName: "tutCount"; width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; font.family: Theme.font; font.pixelSize: 12; font.weight: 700
-           text: root.tut.next ? root.tut.count + " de " + root.tut.steps.length + " pasos hechos" : "¡Canción terminada! Los " + root.tut.steps.length + " pasos hechos" }
+           text: root.tut.next ? root.tut.count + " / " + root.tut.steps.length : "¡Canción terminada!" }
 
     Repeater {
         id: cards
@@ -48,14 +46,19 @@ Column {
             clip: true
             color: on ? Theme.s2 : "transparent"; radius: Theme.radius
             border.width: 1; border.color: on ? Theme.focus : Theme.line
-            MouseArea { width: parent.width; height: 32; cursorShape: Qt.PointingHandCursor
+            ToolTipLite { text: card.modelData.more; show: cm.containsMouse }
+            MouseArea { id: cm; hoverEnabled: true; width: parent.width; height: 32; cursorShape: Qt.PointingHandCursor
                         onClicked: root.picked = card.on ? "" : card.modelData.id }
             Column {
                 id: inner
                 x: 8; y: card.on ? 8 : 5; width: parent.width - 16; spacing: 6
-                Text { width: parent.width; elide: Text.ElideRight
-                       text: (card.ok ? "✓ " : (card.index + 1) + ". ") + card.modelData.title
-                       color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: card.on ? 700 : 600 }
+                Row {
+                    width: parent.width; spacing: 6
+                    Icon { name: card.ok ? "hecho" : card.modelData.icon; size: 16; color: Theme.ink; weight: card.ok ? 2.8 : 1.9 }
+                    Text { width: parent.width - 22; elide: Text.ElideRight
+                           text: (card.index + 1) + ". " + card.modelData.title
+                           color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: card.on ? 700 : 600 }
+                }
                 Text { visible: card.on; width: parent.width; wrapMode: Text.Wrap; text: card.modelData.text
                        color: Theme.ink; font.family: Theme.font; font.pixelSize: 12; lineHeight: 1.15 }
                 Flow {
@@ -79,7 +82,7 @@ Column {
                 Text {
                     visible: card.on && text.length > 0
                     width: parent.width; wrapMode: Text.Wrap
-                    text: card.modelData.id === "voz" ? root.tut.sq.aiMsg
+                    text: card.modelData.id === "voz" || card.modelData.id === "capas" ? (root.tut.sq.generating ? root.tut.sq.aiMsg : "")
                         : card.modelData.id === "mezcla" && root.tut.mx.busy ? root.tut.mx.status
                         : card.modelData.id === "master" && root.tut.mx.mastering ? root.tut.mx.status : ""
                     color: Theme.ink; font.family: Theme.font; font.pixelSize: 12; font.weight: 600
@@ -88,15 +91,12 @@ Column {
         }
     }
     Rectangle { width: parent.width; height: 1; color: Theme.line }
-    Text { width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; font.family: Theme.font; font.pixelSize: 12
-           text: root.tut.example ? "La misma canción, ya terminada, para ver cómo queda (se abre como copia):"
-                                  : "La canción terminada no viene en esta instalación: hazla con los pasos de arriba." }
     NeoButton {
         objectName: "tutExample"
         visible: root.tut.example.length > 0
-        text: "Abrir la canción terminada"; fontSize: 12; padX: 8; padY: 4; shadow: 0
+        text: "Canción terminada"; fontSize: 12; padX: 8; padY: 4; shadow: 0
         confirm: root.studio.dirty && root.studio.tracks.length ? "¿Cerrar sin guardar?" : ""
-        tip: "Abre el ejemplo con sus pistas, su voz, su mezcla y su master"
+        tip: "Abre una copia del ejemplo con sus pistas, su voz, su mezcla y su master"
         onClicked: root.tut.openExample()
     }
 }

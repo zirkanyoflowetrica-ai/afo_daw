@@ -36,11 +36,11 @@ B.Popup {
                    anchors.verticalCenter: parent.verticalCenter }
             AiMark { anchors.verticalCenter: parent.verticalCenter }
         }
-        Text {
-            width: root.availableWidth; wrapMode: Text.Wrap
-            text: "Pone fader, paneo y efectos en cada tira (los efectos llevan la marca «IA»); no masteriza ni crea archivos. "
-                  + "Ctrl+Z en el Mezclador la deshace y «A/B» de la barra compara con y sin ella."
-            color: Theme.inkDim; font.family: Theme.font; font.pixelSize: 12
+        Hint {
+            width: root.availableWidth; color: Theme.inkDim
+            icon: "nivel"
+            text: "Fader, paneo y efectos en cada tira"
+            more: "Los efectos llevan la marca «IA». No masteriza ni crea archivos; Ctrl+Z la deshace y «A/B» compara con y sin ella."
         }
         Row {
             width: root.availableWidth; spacing: 8

@@ -210,8 +210,7 @@ class MixerService:
                                                                      "bpm": float(t.get("bpm", 91))})
             choice["confirmed"] = True
             self.approval = choice
-            msg = (f'CONFIRMADO: {choice["key"]} {choice["scale"]}, {choice["bpm"]:.1f} BPM. '
-                   f'{choice["source"]}. Afinación permitida por canales separados.')
+            msg = (f'CONFIRMADO: {choice["key"]} {choice["scale"]}, {choice["bpm"]:.1f} BPM')
             return {"ok": True, "confirmed": {"key": choice["key"], "scale": choice["scale"], "bpm": choice["bpm"]}, "status": msg}
         except (ValueError, OSError) as exc:
             self.approval = None

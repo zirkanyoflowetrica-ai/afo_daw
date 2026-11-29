@@ -26,7 +26,7 @@ Column {
         visible: !root.t
         width: root.width; spacing: 8
         DashedBox { width: root.width; strokeColor: Theme.ink; textColor: Theme.ink
-                    text: "No hay pista de instrumento. El piano roll edita el MIDI de la pista activa." }
+                    text: "Sin pista de instrumento" }
         NeoButton { text: "+ Pista de instrumento"; onClicked: root.seq.addTrack("inst") }
     }
 

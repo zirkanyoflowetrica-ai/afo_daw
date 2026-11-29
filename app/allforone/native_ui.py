@@ -145,8 +145,8 @@ def _f5_checks(rep, host, lay, track_id: int) -> None:
     nb = lay("newTrack", "")
     lab = lay("newTrack", "lab")
     lay("newTrack", "close")
-    rep.check("F5: un diálogo «Pista nueva» con Audio, Instrumento, Batería, Voz, Intérprete IA, Generar con IA y Por piezas; sin Navegador › IA ni vista Crear IA",
-              nb["opened"] and nb["kinds"] == ["audio", "inst", "drum", "voz", "interp", "gen", "lab"]
+    rep.check("F5: un diálogo «Pista nueva» con Audio, Instrumento, Batería, Voz, Capas, Canción, Notas y Por piezas; sin Navegador › IA ni vista Crear IA",
+              nb["opened"] and nb["kinds"] == ["audio", "inst", "drum", "voz", "layer", "gen", "interp", "lab"]
               and "ia" not in nb["nav"] and lab["opened"] and lab["page"] == "lab" and lab["view"] != "lab",
               {"tipos": nb["kinds"], "navegador": nb["nav"], "por piezas": [lab["page"], lab["view"]]})
     orig = host.tracks[track_id]["originalPath"]
@@ -693,7 +693,7 @@ def _f6_checks(rep, app, host, window, call, snap) -> None:
     box = window.findChild(QObject, "mixAutoBox")
     lay("close")
     rep.check("F6: «Mezcla automática…» y «A/B» en la barra del Mezclador abren la orden con sus ajustes; el Inspector sin Asistente IA",
-              s0["box"] and s0["view"] == "mixer" and "Mezcla automática…" in s0["bar"] and "A/B: con mezcla auto" in s0["bar"]
+              s0["box"] and s0["view"] == "mixer" and "Mezcla automática…" in s0["bar"] and "A/B" in s0["bar"]
               and s0["insp"] == ["pista", "master", "cinta"] and box is not None,
               {"barra": s0["bar"], "inspector": s0["insp"], "diálogo": s0["box"]})
     rep.check("F6: los efectos de la mezcla automática llevan la marca «IA» en las tiras y A/B los puentea y los vuelve a activar",
@@ -1459,8 +1459,8 @@ def _h1_checks(rep, app, host, window) -> None:
     # tutorial: cada paso lo hace con las funciones del programa y se reconoce en el proyecto
     ev("runAction('help.tutorial')")
     _wait(app, lambda: False, 0.4, host)
-    rep.check("H1: F1 abre Navegador › Tutorial con sus diez pasos", named("tutorialBody") is not None
-              and len([i for i in walk(named("tutorialBody")) if i.objectName().startswith("tutStep_")]) == 10)
+    rep.check("H1: F1 abre Navegador › Tutorial con sus once pasos", named("tutorialBody") is not None
+              and len([i for i in walk(named("tutorialBody")) if i.objectName().startswith("tutStep_")]) == 11)
     res = {}
     for k in ("nuevo", "bateria", "bajo", "acordes", "secciones"):
         ev(f"tutorial.doStep('{k}')")
@@ -1487,11 +1487,11 @@ def _h1_checks(rep, app, host, window) -> None:
               has and ev("tracks[tracks.length - 1].midi.length") == n0, n0)
     rep.check("H1: instrumentos y batería entran en la mezcla automática", ev("mixer.mixable") and ev("mixer.synthStems.length") == 5, ev("mixer.synthStems.length"))
     seen = {}
-    for k in ("bateria", "voz", "mezcla", "master", "guardar"):
+    for k in ("bateria", "voz", "capas", "mezcla", "master", "guardar"):
         ev(f"tutorial.showStep('{k}')")
         _wait(app, lambda: False, 0.8, host)
         seen[k] = named("pointer") is not None
-        ev("newBox.close()" if k == "voz" else "0")
+        ev("newBox.close()" if k in ("voz", "capas") else "0")
         _wait(app, lambda: False, 0.2, host)
     rep.check("H1: «Muéstrame» señala el control de cada paso", all(seen.values()), seen)
     window.setProperty("view", "mixer")
@@ -1504,6 +1504,122 @@ def _h1_checks(rep, app, host, window) -> None:
                   m and [round(rect(m).left()), round(rect(m).right())])
     window.setWidth(size[0])
     window.setHeight(size[1])
+    _h2_checks(rep, app, host, window, ev, walk, named)
+
+
+# Texto a la vista que sí es largo a propósito: rutas y mensajes de estado de unos segundos
+_H2_FREE = ("statusText", "toastText", "tipText")   # la ayuda del ratón es larga a propósito
+
+
+def _h2_checks(rep, app, host, window, ev, walk, named) -> None:
+    """H2: capas de instrumentos con IA (cola, sitio, movimiento, encaje, color) y poco texto a la vista.
+    Sin IA real: el audio generado se simula; la generación de verdad se prueba en tests/test_capas_ia.py."""
+    import shutil
+    import tempfile
+
+    import numpy as np
+    import soundfile as sf
+
+    from .selftest import _wait
+
+    # ---------------- poco texto ----------------
+    long_ = {}
+    editors = ("QQuickTextEdit", "QQuickTextInput", "QQuickTextArea", "QQuickTextField")
+
+    def scan(where):
+        for i in walk(window.contentItem()):
+            cls = i.metaObject().className()
+            t = i.property("text")
+            if not isinstance(t, str) or len(t) <= 64 or not cls.startswith("QQuickText") or cls.startswith(editors):
+                continue
+            if i.objectName() in _H2_FREE or not i.height() or not i.width():
+                continue
+            long_[t[:90]] = where
+
+    for view in ("home", "arrange", "mixer"):
+        window.setProperty("view", view)
+        _wait(app, lambda: False, 0.4, host)
+        scan(view)
+    window.setProperty("view", "arrange")
+    for zone in ("inst", "drum", "piano", "fx", "tono", "afina"):
+        try:
+            ev(f"goTo('{zone}')")
+        except RuntimeError:
+            continue
+        _wait(app, lambda: False, 0.3, host)
+        scan("detalle " + zone)
+    for page in ("layer", "gen", "interp", "lab"):
+        ev(f"newTrack('{page}')")
+        _wait(app, lambda: False, 0.5, host)
+        scan("Pista nueva " + page)
+        ev("newBox.close()")
+        _wait(app, lambda: False, 0.3, host)
+    ev("runAction('help.tutorial')")
+    _wait(app, lambda: False, 0.3, host)
+    scan("tutorial")
+    rep.check("H2: ningún párrafo a la vista (≤ 64 letras): la explicación va al pasar el ratón", not long_, long_)
+
+    # ---------------- capas ----------------
+    ev("newTrack('layer')")
+    _wait(app, lambda: False, 0.5, host)
+    tiles = [i for i in walk(window.contentItem()) if i.objectName().startswith("layer_")]
+    spans = [i.objectName() for i in walk(window.contentItem()) if i.objectName().startswith("span_")]
+    small = [i.objectName() for i in walk(window.contentItem())
+             if i.objectName().startswith(("layer_", "span_", "motion_")) and min(i.width(), i.height()) < 24]
+    rep.check("H2: Capas: una ficha por instrumento y un tramo por sección de la canción; nada menor de 24 px",
+              len(tiles) >= 9 and {"span_todo", "span_s0", "span_s1", "span_s2", "span_s3"} <= set(spans) and not small,
+              {"fichas": len(tiles), "tramos": spans, "pequeños": small})
+    plan = ev("seq.layerPlan()")
+    rep.check("H2: «Plan»: cada sección tiene su capa y todas se mueven",
+              {x["span"] for x in plan} == {"s0", "s1", "s2", "s3"} and all(x["motion"] != "fijo" for x in plan),
+              [[x["part"], x["span"], x["motion"]] for x in plan])
+    cfg = ev("seq.layerCfg({part: 'Cuerdas', span: 's2', motion: 'crece'})")
+    ev("newBox.close()")
+    sec = ev("markers")[2]
+    rep.check("H2: el tramo de la capa es el de la sección", cfg["range"] == [sec["start"], sec["end"]], [cfg["range"], sec])
+
+    tmp = Path(tempfile.mkdtemp(prefix="afo_h2_"))
+    length = cfg["range"][1] - cfg["range"][0]
+    t = np.arange(int((length + 1.0) * 48000)) / 48000
+    wav = tmp / "cuerdas.wav"
+    sf.write(str(wav), np.column_stack([0.1 * np.sin(2 * np.pi * 220 * t)] * 2), 48000)
+    n0 = len(ev("tracks"))
+    ev("seq.genUid = ''"), ev("seq.genKind = 'part'")
+    ev(f"seq.genCfg = {json.dumps(cfg)}")
+    fit = {"part": "Cuerdas", "shift": 0.04, "gain": -6.0, "copy": 0.0, "active": 1.0, "bad": 0, "score": 1, "tries": 1, "key": 0.9,
+           "marks": {"time": {"state": "ok", "text": "corregida 40 ms"}, "key": {"state": "ok", "text": "en tono"},
+                     "level": {"state": "warn", "text": "−6 dB"}}}
+    ev("seq.onAiEvent(%s)" % json.dumps({"type": "aiGenerate", "phase": "done", "ok": True, "path": str(wav), "title": "Cuerdas",
+                                         "message": "Cuerdas (simulado)", "meta": {"range": cfg["range"], "fit": fit}}))
+    _wait(app, lambda: False, 0.4, host)
+    new = ev("tracks[tracks.length - 1]")
+    clip = (new.get("aclips") or [{}])[0]
+    rep.check("H2: la capa entra en su sección, corregida lo que midió, recortada y con fundidos",
+              len(ev("tracks")) == n0 + 1 and abs(clip.get("start", -1) - sec["start"] - 0.04) < 0.01
+              and abs(clip.get("length", 0) - length) < 0.05 and clip.get("fade_in", 0) > 0 and clip.get("fade_out", 0) > 0, clip)
+    lanes = ev("call('dawLanes', JSON.stringify([%d]))" % new["id"])
+    ls = [x for v in lanes.get("tracks", {}).values() for x in v["lanes"]]
+    rep.check("H2: el movimiento es automatización del motor (se ve y se edita en el Arreglo) y deja libre el fader",
+              len(ls) == 1 and len(ls[0]["points"]) == 3 and abs(ls[0]["points"][0][0] - sec["start"]) < 0.1, ls)
+    cols = ev("[String(trackColor(tracks[tracks.length - 1])), String(arrangeView.colorOf(tracks[tracks.length - 1]))]")
+    rep.check("H2: la capa lleva el color de su familia, el mismo en Arreglo, Mezclador e Inspector",
+              new["color"] == ev("seq.layerKind('Cuerdas')")[2] and cols[0] == cols[1], cols)
+    marks = [i for i in walk(window.contentItem()) if i.objectName() in ("fit_time", "fit_key", "fit_level")]
+    rep.check("H2: el Inspector dice si encaja: tiempo, tono y nivel", len(marks) >= 3, len(marks))
+
+    # cola: se hacen en orden y un fallo no para las demás (generación simulada: sin motor de IA no arranca nada)
+    busy = ev("seq.layersBusy")
+    ev("seq.layerNow = {part: 'Guitarra', spanName: 'A'}"), ev("seq.generating = true")
+    ev("seq.addLayers([{part: 'Cuerdas', span: 's2', motion: 'crece'}, {part: 'Percusión', span: 's3', motion: 'paneo'}])")
+    q = ev("seq.layerQueue.map(function (x) { return x.part })")
+    ev("seq.layerQueue = []"), ev("seq.generating = false")
+    ev("seq.layerEnd('bad', 'simulado')")
+    log = ev("seq.layerLog.map(function (x) { return [x.part, x.state] })")
+    rep.check("H2: las capas se ponen en cola en orden y cada una deja su resultado",
+              not busy and q == ["Cuerdas", "Percusión"] and log == [["Guitarra", "bad"]] and not ev("seq.layersBusy"), [q, log])
+    ev("seq.layerLog = []")
+    ev("layoutCommand('dropTrack', '%s', null)" % new["uid"])
+    shutil.rmtree(tmp, ignore_errors=True)
 
 
 def _native_dual_checks(rep, app, host, window, prop) -> None:
@@ -1969,7 +2085,7 @@ def _native_sequencer_checks(rep, app, host, window, prop) -> None:
     shown = bool(box and box.property("opened")) and box.property("page") == "gen"
     if box:
         QMetaObject.invokeMethod(box, "close")
-    rep.check("+ IA abre «Pista nueva › Generar con IA» y no crea pistas vacías", shown and len(snap()["tracks"]) == n and
+    rep.check("+ IA abre «Pista nueva › Canción» y no crea pistas vacías", shown and len(snap()["tracks"]) == n and
               not [t for t in snap()["tracks"] if t["type"] == "ia"], f"{n} pistas")
 
     # IA en modo «Solo MIDI»: un .mid entra como una pista por instrumento (notas con duración propia)

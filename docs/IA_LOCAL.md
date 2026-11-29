@@ -149,6 +149,21 @@ confirmada. Necesita el **modelo base** `acestep-v15-base-Q8_0.gguf` (2,55 GB, p
 el turbo no hace `lego` ni `extract`. `tests/test_partes_ia.py` lo mide con un rock completo.
 `extract` (separar stems) se midió y no separa bien: no se ofrece.
 
+### Capas (H2, 29-11-2026): instrumentos en audio dentro de la canción
+Pista nueva › **Capas** (menú Pista › «Capas con IA…»). Se elige instrumento, **tramo** (toda la canción, el bucle
+o una sección de la regla) y **movimiento**; varias capas se ponen en cola y «Plan» propone una por sección.
+
+1. *Contexto* (`bridge.aiPart`): el proyecto se renderiza sin la pista que se regenera. La IA oye unos compases
+   antes y lo que sigue (hasta 24 s); con 10 s sueltos se iba de tono (medido en trap y balada).
+2. *Encaje* (`ai_fit.py`): retraso de los ataques, notas dentro del tono (solo máximos del croma, para que el
+   vibrato no cuente como otra nota), nivel y copia del original. Hasta 3 semillas; queda la mejor.
+3. *Sitio*: el clip entra en su compás, corregido (solo con parecido claro), con fundidos, color de su familia y fader.
+4. *Movimiento*: automatización normal de un Gain o un EQ del motor, editable en sus carriles.
+5. *Marcas* en el Inspector: tiempo, tono y nivel (verde, naranja, rojo); ↻ hace otra toma.
+
+`tests/test_ai_fit.py` (8 géneros, sin gráfica) y `tests/test_capas_ia.py` (trap, balada y house: dos capas reales
+cada una, mezcla y master). El encaje se mide; si gusta, hay que escucharlo.
+
 ### Voz cantada (H1, 29-11-2026)
 La misma tarea `lego` con la pista `vocals` canta la letra que escriba el usuario (`vocal_language`, español
 de fábrica) encima de lo que suena. Sin letra no se lanza. Lo que canta no se transcribe en ninguna prueba:

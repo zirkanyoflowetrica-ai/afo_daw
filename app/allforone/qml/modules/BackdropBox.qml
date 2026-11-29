@@ -27,11 +27,11 @@ B.Popup {
     contentItem: Column {
         spacing: 10
         Text { text: "Fondo de la ventana"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 16; font.weight: 800 }
-        Text {
-            width: root.availableWidth; wrapMode: Text.Wrap
-            text: "Se ve detrás de las zonas, bajo las pistas del Arreglo y en el Inicio. Las capas se mueven con el scroll y el zoom del Arreglo. "
-                  + "El programa no trae imágenes: elige las tuyas (se copian a datos/fondos)."
-            color: Theme.inkDim; font.family: Theme.font; font.pixelSize: 12
+        Hint {
+            width: root.availableWidth; color: Theme.inkDim
+            icon: "info"
+            text: "Tus imágenes, detrás de las zonas"
+            more: "Se ve bajo las pistas del Arreglo y en el Inicio; las capas se mueven con el scroll y el zoom. El programa no trae imágenes: las tuyas se copian a datos/fondos."
         }
         Row {
             spacing: 8
@@ -68,7 +68,7 @@ B.Popup {
                 width: Math.max(140, root.availableWidth - 3 * 80 - 3 * 24); wrapMode: Text.Wrap
                 text: "movimiento <b>" + root.bd.intensity + "</b><br>atenuar <b>" + root.bd.atten + " %</b><br>zonas <b>"
                       + root.studio.backdropZoneAlpha + " %</b>" + (root.bd.mode !== "none" && root.studio.backdropZoneAlpha < root.bd.zoneAlpha
-                      ? " (de " + root.bd.zoneAlpha + " %: más no deja leer bien el texto con esta imagen)" : "")
+                      ? " (de " + root.bd.zoneAlpha + " % para leer bien)" : "")
                 color: Theme.ink; font.family: Theme.font; font.pixelSize: 12
             }
         }

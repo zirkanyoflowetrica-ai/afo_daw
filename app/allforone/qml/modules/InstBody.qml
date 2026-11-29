@@ -24,7 +24,7 @@ Column {
     }
     TrackTabs { seq: root.seq; type: "inst" }
     DashedBox { visible: !root.t; width: root.width; height: visible ? implicitHeight : 0
-                text: "Crea una pista de instrumento para cargar su preset." }
+                text: "Sin pista de instrumento" }
 
     Row {                                       // instrumento VST3 externo de esta pista
         visible: !!root.t
@@ -96,7 +96,7 @@ Column {
         objectName: "instVstNote"
         visible: !!root.t && !!root.t.cfg.plugin
         width: root.width
-        text: "Velocidad, Brillo y Reverb son del sintetizador interno; ajusta el VST3 en su editor («Abrir instrumento»)."
+        text: "Ajusta el VST3 en «Abrir instrumento»"
     }
     Row {                                       // .krow
         objectName: "instKnobs"
@@ -202,7 +202,7 @@ Column {
             Text {
                 objectName: "smpName"; width: Math.min(260, root.width - 160); anchors.verticalCenter: parent.verticalCenter
                 elide: Text.ElideMiddle; font.family: Theme.font; font.pixelSize: 13; font.weight: 600; color: Theme.ink
-                text: parent.parent.file ? parent.parent.file.split(/[\\/]/).pop() : "Sin sonido: la pista no suena hasta que cargues uno"
+                text: parent.parent.file ? parent.parent.file.split(/[\\/]/).pop() : "Sin sonido cargado"
             }
         }
         Row {

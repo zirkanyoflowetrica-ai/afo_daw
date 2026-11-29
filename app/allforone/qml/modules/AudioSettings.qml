@@ -42,7 +42,7 @@ Item {
         failed = !r.ok
         device = r.device || device
         if (r.ok && r.pending) {
-            status = "Sin ningún dispositivo abierto, el driver nuevo se abre al reiniciar AllForOne (cambiarlo en marcha puede cerrar el programa). Guarda el proyecto y pulsa «Reiniciar ahora»."
+            status = "El driver nuevo se abre al reiniciar: guarda y pulsa «Reiniciar ahora»."
             pendingRestart = true
             return
         }
@@ -144,12 +144,11 @@ Item {
                 text: root.status
                 color: root.failed ? Theme.recInk : Theme.ink; font.family: Theme.font; font.pixelSize: 12; font.weight: 700
             }
-            Text {
-                width: col.width; wrapMode: Text.Wrap
-                text: root.types.indexOf("ASIO") >= 0
-                      ? "ASIO: AllForOne usa cualquier driver ASIO instalado (ASIO4ALL 2.x, el de tu interfaz, FL Studio ASIO…). Con ASIO la entrada y la salida van por el mismo driver; los canales se eligen en su panel."
-                      : "Esta compilación no tiene ASIO."
-                color: Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 500; opacity: 0.85
+            Hint {
+                width: col.width; color: Theme.ink
+                icon: "info"
+                text: root.types.indexOf("ASIO") >= 0 ? "Con ASIO, entrada y salida van por el mismo driver" : "Esta compilación no tiene ASIO"
+                more: "Cualquier driver ASIO instalado sirve (ASIO4ALL, el de tu interfaz, FL Studio ASIO…); los canales se eligen en su panel."
             }
         }
     }

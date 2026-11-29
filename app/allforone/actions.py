@@ -40,14 +40,15 @@ _A = [
     ("transport.prevMarker", "Ir a la sección anterior", "Transporte", 4, ",", "Lleva el cursor al principio de la sección anterior (o a 0)"),
     ("transport.nextMarker", "Ir a la sección siguiente", "Transporte", 4, ".", "Lleva el cursor al principio de la sección siguiente"),
     # Pista
-    ("track.new", "Pista nueva…", "Pista", 1, "Ctrl+Shift+N", "Audio, instrumento, batería, voz, Intérprete IA o Generar con IA"),
+    ("track.new", "Pista nueva…", "Pista", 1, "Ctrl+Shift+N", "Audio, instrumento, batería, voz o IA"),
     ("track.newAudio", "Pista nueva de audio…", "Pista", 1, "", "Importa audio en una pista nueva"),
     ("track.newInst", "Pista nueva de instrumento", "Pista", 1, "", "Pista MIDI con el sintetizador o un VST3"),
     ("track.newDrum", "Pista nueva de batería", "Pista", 1, "", "Pista de patrón de batería"),
     ("track.newVoice", "Pista nueva de voz", "Pista", 1, "", "Pista para grabar voz"),
     ("track.newAux", "Bus Aux nuevo", "Pista", 1, "", "Bus de efectos compartidos (reverb, delay)"),
-    ("track.generate", "Generar con IA…", "Pista", 2, "", "Canción o parte nueva con ACE-Step, en tu equipo; entra como pista"),
-    ("track.interp", "Intérprete IA…", "Pista", 2, "", "La IA escribe las notas: pistas de instrumento normales, editables"),
+    ("track.layers", "Capas con IA…", "Pista", 2, "", "Instrumentos en audio que la IA toca sobre tu canción, a su tempo y en su tono"),
+    ("track.generate", "Canción con IA…", "Pista", 2, "", "Una canción o base entera con ACE-Step, en tu equipo; entra como pista"),
+    ("track.interp", "Notas con IA…", "Pista", 2, "", "La IA escribe las notas: pistas de instrumento normales, editables"),
     ("track.regenerate", "Regenerar con IA", "Pista", 2, "", "Otra versión de la pista generada; entra como toma nueva"),
     ("track.solo", "Solo", "Pista", 3, "", "Escucha solo la pista elegida"),
     ("track.mute", "Silenciar", "Pista", 3, "", "Silencia la pista elegida"),
@@ -117,12 +118,12 @@ CTX_CLIP = ("clip.split", "clip.duplicate", "clip.delete", "clip.gainUp", "clip.
             "clip.fadeIn", "clip.fadeOut", "clip.noFades", "clip.repaint", "clip.cover", "clip.align",
             "clip.pitch", "clip.stems", "clip.tempoKey", "clip.toProjectTempo", "clip.projectToTempo",
             "clip.toProjectKey", "clip.projectToKey", "clip.original", "clip.aiNotes", "clip.aiNotesUndo")
-CTX_TRACK = ("track.solo", "track.mute", "track.effects", "track.consolidate", "track.freeze", "track.unfreeze", "track.stems", "track.regenerate", "track.new", "track.generate",
+CTX_TRACK = ("track.solo", "track.mute", "track.effects", "track.consolidate", "track.freeze", "track.unfreeze", "track.stems", "track.regenerate", "track.new", "track.layers", "track.generate",
              "track.interp", "track.newAudio", "track.newInst", "track.newDrum", "track.remove")
 # Órdenes que borran: piden un segundo clic en la misma fila (confirmación en el sitio, guía de diseño)
 CONFIRM = {"track.remove": "¿Quitar la pista? Clic otra vez", "clip.delete": "¿Borrar el clip? Clic otra vez",
            "edit.delete": "¿Borrar el clip? Clic otra vez"}
-AI = {"clip.tempoKey", "track.generate", "track.interp", "track.regenerate", "view.lab", "track.stems", "clip.repaint", "clip.cover", "clip.align", "clip.pitch", "clip.stems",
+AI = {"clip.tempoKey", "track.layers", "track.generate", "track.interp", "track.regenerate", "view.lab", "track.stems", "clip.repaint", "clip.cover", "clip.align", "clip.pitch", "clip.stems",
       "mix.auto", "mix.remix", "mix.master", "clip.aiNotes"}
 
 

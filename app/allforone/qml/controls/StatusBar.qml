@@ -31,13 +31,14 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     text: !root.studio.engineOk ? "Motor de audio no disponible"
                           : root.noAudio ? "⚠ Sin salida de audio: clic para elegir un dispositivo"
-                          : root.dev.type + " · " + root.dev.output + " · " + (root.dev.sample_rate / 1000).toFixed(1) + " kHz · "
-                            + root.dev.buffer_size + " muestras · " + root.studio.latencyMs.toFixed(1) + " ms"
+                          : root.dev.output + " · " + root.studio.latencyMs.toFixed(0) + " ms"
                     color: root.noAudio ? Theme.inkOnColor : Theme.ink
                     font.family: Theme.font; font.pixelSize: 12; font.weight: root.noAudio ? 700 : 600
                     elide: Text.ElideRight; width: Math.min(implicitWidth, root.width * 0.42)
                 }
             }
+            ToolTipLite { show: devMouse.containsMouse && root.studio.engineOk && !root.noAudio
+                          text: show ? root.dev.type + " · " + (root.dev.sample_rate / 1000).toFixed(1) + " kHz · " + root.dev.buffer_size + " muestras. Clic: cambiar" : "" }
             MouseArea { id: devMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: root.studio.openAudioSettings() }
         }
@@ -96,8 +97,8 @@ Rectangle {
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideRight
         text: root.studio.view === "arrange"
-              ? "Clic en la regla o un clip: mover el cursor · en una curva: clic añade punto, clic derecho lo borra · R/T/L/W: automatización · Ctrl+rueda: zoom · Tab: Mezclador"
-              : "Clic en una tira: su cadena en Efectos · Tab: Arreglo · Ctrl+B / Ctrl+I / Ctrl+E: plegar navegador, inspector y detalle"
+              ? "Tab: Mezclador · Ctrl+rueda: zoom"
+              : "Tab: Arreglo · clic: efectos"
         color: Theme.ink; font.family: Theme.font; font.pixelSize: 12; font.weight: 500
     }
     Text {

@@ -224,12 +224,7 @@ Rectangle {
         }
     }
     function info(id) { return lanes[String(id)] || { inserts: [], lanes: [] } }
-    function colorOf(t) {
-        if (t.color && Theme.pc[t.color]) return Theme.pc[t.color]     // F8: color puesto por un script (de la paleta del tema)
-        if (t.type === "master") return Theme.pc.master
-        if (t.type === "aux") return Theme.pc.fx || Theme.pc.pistas
-        return Theme.pc[studio.seq.src[t.type]] || Theme.pc.pistas
-    }
+    function colorOf(t) { return studio.trackColor(t) }
     function kindOf(t) {
         if (t.type === "master") return "Salida · " + info(0).inserts.length + " inserts"
         var it = t.id >= 0 ? studio.mixer.itemOfTrack(t.id) : null
@@ -352,7 +347,7 @@ Rectangle {
             Group {
                 Tb { text: "−"; tip: "Alejar (menos segundos por pantalla)"; onClicked: root.pps = Math.max(1, root.pps / 1.4) }
                 Tb { text: "+"; tip: "Acercar"; onClicked: root.pps = Math.min(120, root.pps * 1.4) }
-                Tb { text: "Ajustar"; tip: "Ver la canción entera a lo ancho"; onClicked: root.fitAll() }
+                Tb { Icon { name: "ancho"; size: 17 } tip: "Ver la canción entera a lo ancho"; onClicked: root.fitAll() }
                 Tb { objectName: "arrCurves"
                      text: "∿ Curvas"; on: root.laneCount > 0
                      tip: on ? "Plegar los carriles de automatización" : "Desplegar los carriles de automatización de todas las pistas"
@@ -360,7 +355,7 @@ Rectangle {
             }
             Group {
                 line: false
-                Tb { objectName: "arrNewTrack"; text: "+ Pista"; tip: "Pista nueva: audio, instrumento, batería, voz, Intérprete IA o Generar con IA"
+                Tb { objectName: "arrNewTrack"; text: "+ Pista"; tip: "Pista nueva: audio, instrumento, batería, voz o IA"
                      onClicked: root.studio.newTrack("") }
                 Tb { text: "+ Aux"; tip: "Nuevo bus Aux (reverb o eco compartidos): las pistas le mandan señal con sus envíos"
                      active: root.studio.engineOk; onClicked: root.addAux() }
@@ -405,8 +400,8 @@ Rectangle {
                      onClicked: root.edit(root.clipUid, { op: "fades", clip: root.clipSel, "in": 0, out: 0 }) }
             }
             Group {
-                Tb { text: "Deshacer"; active: root.undoStack.length > 0; tip: "Deshacer la última edición de clips (Ctrl+Z)"; onClicked: root.undo() }
-                Tb { text: "Rehacer"; active: root.redoStack.length > 0; tip: "Rehacer (Ctrl+Y)"; onClicked: root.redo() }
+                Tb { Icon { name: "deshacer"; size: 17 } active: root.undoStack.length > 0; tip: "Deshacer la última edición de clips (Ctrl+Z)"; onClicked: root.undo() }
+                Tb { Icon { name: "rehacer2"; size: 17 } active: root.redoStack.length > 0; tip: "Rehacer (Ctrl+Y)"; onClicked: root.redo() }
             }
             Text {
                 objectName: "arrClipInfo"
@@ -825,7 +820,8 @@ Rectangle {
                                         ToolTipLite { text: (trk.t.fold ? "Desplegar" : "Plegar") + " la carpeta: " + headCol.kids + " pistas (siguen sonando)"; show: fh.hovered }
                                         MouseArea { anchors.fill: parent; onClicked: root.studio.seq.toggleFold(trk.t.uid) }
                                     }
-                                    Text { width: parent.width - (headCol.kids > 0 ? 28 : 0); elide: Text.ElideRight
+                                    Icon { name: root.studio.trackKind(trk.t)[0]; size: 17; color: Theme.deviceInk; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { width: parent.width - 21 - (headCol.kids > 0 ? 28 : 0); elide: Text.ElideRight
                                            text: (trk.t.folder ? "↳ " : "") + trk.t.name; color: Theme.deviceInk
                                            font.family: Theme.font; font.pixelSize: 14; font.weight: 800 }
                                 }
@@ -1024,11 +1020,11 @@ Rectangle {
                     }
                 }
             }
-            Text {
-                visible: root.studio.tracks.length === 0
-                x: root.headW + 20; height: 80; verticalAlignment: Text.AlignVCenter
-                text: "Sin pistas todavía: «Abrir» carga un proyecto, o suelta audios en Audios / genera con IA."
-                color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 14
+            Hint {
+                visible: root.studio.tracks.length === 0; x: root.headW + 20; color: Theme.deviceInk
+                icon: "mas"
+                text: "+ Pista para empezar"
+                more: "«+ Pista» crea una; «Abrir» carga un proyecto; también puedes soltar audios aquí."
             }
         }
     }

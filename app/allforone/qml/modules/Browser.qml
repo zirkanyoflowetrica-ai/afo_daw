@@ -67,10 +67,11 @@ Column {
         visible: root.mode === "fx"
         width: root.width; height: tgt.implicitHeight + 12; radius: Theme.radius
         color: Theme.chip; border.width: 1; border.color: Theme.line
-        Text {
-            id: tgt; x: 8; y: 6; width: parent.width - 16; wrapMode: Text.Wrap
-            text: "Se añade a: " + root.targetName + " (elige la pista en el Arreglo o en el Mezclador)"
-            color: Theme.chipInk; font.family: Theme.font; font.pixelSize: 12; font.weight: 700
+        Hint {
+            id: tgt; x: 8; y: 6; width: parent.width - 16; color: Theme.chipInk; bold: true
+            icon: "bajar"
+            text: root.targetName
+            more: "Los efectos se añaden a esta pista; elige otra en el Arreglo o en el Mezclador."
         }
     }
     Rectangle {
@@ -105,10 +106,11 @@ Column {
         }
     }
     Head { visible: root.mode === "fx"; text: "Plugins VST3" }
-    Text {
-        visible: root.mode === "fx" && !root.vst.length; width: root.width; wrapMode: Text.Wrap
-        text: root.filter ? "Ningún VST3 con ese nombre." : "Sin plugins VST3 de efecto. Búscalos en «Añadir» → Buscar plugins."
-        color: Theme.ink; opacity: 0.85; font.family: Theme.font; font.pixelSize: 12
+    Hint {
+        visible: root.mode === "fx" && !root.vst.length; width: root.width; color: Theme.ink
+        icon: "info"
+        text: root.filter ? "Ninguno con ese nombre" : "Sin VST3 de efecto"
+        more: root.filter ? "" : "Búscalos en «Añadir» › Buscar plugins."
     }
     Repeater {
         model: root.mode === "fx" ? root.vst : []

@@ -153,7 +153,7 @@ Column {
     }
     function labBranchText() {
         if (!labInfo) return ""
-        if (!labInfo.linked) return "⚠ Sin enlazar: el orden debe ser FX Lab → rama A → «Rama B» → rama B → «Fin». Mientras, la señal pasa tal cual."
+        if (!labInfo.linked) return "⚠ Sin enlazar: FX Lab → A → «Rama B» → B → «Fin»"
         function names(ids) {
             var out = ids.map(function (id) { for (var i = 0; i < chain.length; i++) if (chain[i].id === id) return nameOf(chain[i]); return "" })
             return out.length ? out.join(" → ") : "vacía (señal limpia)"
@@ -283,7 +283,7 @@ Column {
                    color: Theme.ink; font.family: Theme.font; font.pixelSize: 15; font.weight: 700; font.letterSpacing: 0.6 }
             Text { width: parent.width; elide: Text.ElideRight
                    text: "RACK " + root.targetName.toUpperCase() + " · " + root.chain.length + (root.chain.length === 1 ? " efecto" : " efectos")
-                         + " · " + (root.target === 0 ? "después de la mezcla, antes del limitador" : "antes del fader")
+                         + " · " + (root.target === 0 ? "antes del limitador" : "antes del fader")
                    color: Theme.ink; opacity: 0.75; font.family: Theme.font; font.pixelSize: 11; font.weight: 700; font.letterSpacing: 0.4 }
         }
         Column {
@@ -475,10 +475,12 @@ Column {
                         current: root.autoParam
                         onPicked: function (v) { root.autoParam = v }
                     }
-                    Text { height: 26; verticalAlignment: Text.AlignVCenter; color: Theme.deviceInk
-                           text: root.autoPts.length ? root.autoPts.length + " puntos · sigue la curva al reproducir y al exportar"
-                                                     : "Sin curva: clic en la línea para añadir un punto"
-                           font.family: Theme.font; font.pixelSize: 11; font.weight: 600 }
+                    Hint {
+                        color: Theme.deviceInk
+                        icon: "abre"
+                        text: root.autoPts.length ? root.autoPts.length + " puntos" : "Clic en la línea: punto"
+                        more: root.autoPts.length ? "El parámetro sigue la curva al reproducir y al exportar" : "Sin curva todavía: un clic en la línea añade el primer punto"
+                    }
                     NeoButton { text: "Quitar curva"; fontSize: 11; padX: 6; padY: 1; shadow: 2; visible: root.autoPts.length > 0
                                 tip: "El parámetro vuelve a su valor fijo"; onClicked: root.setAuto([]) }
                 }
@@ -626,11 +628,11 @@ Column {
             }
         }
     }
-    Text {
-        visible: root.libOpen; height: visible ? implicitHeight : 0
-        width: root.width; topPadding: 8; wrapMode: Text.Wrap
-        text: "Disponibles: " + Object.keys(root.built).length + " de 96 (Hito 1). Los efectos suenan en el motor C++, tienen presets y automatización, se guardan en el proyecto (Guardar / Abrir) y su latencia se compensa. Los marcados «por construir» aún no existen."
-        color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 500
+    Hint {
+        visible: root.libOpen; width: root.width; color: Theme.ink
+        icon: "info"
+        text: Object.keys(root.built).length + " de 96 disponibles"
+        more: "Suenan en el motor C++, tienen presets y automatización, se guardan en el proyecto y su latencia se compensa. Los marcados «por construir» aún no existen."
     }
 
     Component.onCompleted: {

@@ -102,11 +102,11 @@ Column {
     }
 
 
-    Text {
-        visible: root.trackId < 0
-        width: root.width; wrapMode: Text.Wrap
-        text: "Elige un clip de audio o de voz: sus notas se editan aquí."
-        color: Theme.ink; font.family: Theme.font; font.pixelSize: 13
+    Hint {
+        visible: root.trackId < 0; width: root.width; color: Theme.ink
+        icon: "tono"
+        text: "Elige un clip de audio"
+        more: "Sus notas se editan aquí."
     }
 
     // ---------------- Editor de tono (AF-64) ----------------

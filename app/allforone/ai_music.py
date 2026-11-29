@@ -531,6 +531,10 @@ class AiMusic:
         title = str(opts.get("title") or "").strip() or f"{part} (IA)"
         meta = {"title": title, "style": opts.get("style") or "Libre", "prompt": str(opts.get("prompt") or ""),
                 "part": part, "created": stamp, "request": req, "source": str(src)}
+        rng = opts.get("range")                     # H2: tramo del proyecto [inicio, fin) en segundos
+        if rng:
+            meta["range"] = [round(float(rng[0]), 4), round(float(rng[1]), 4)]
+            meta["lead"] = round(float(opts.get("lead") or 0.0), 4)      # lo que la IA oyó antes: no se guarda
         self._gen_cancel.clear()
         self._gen = threading.Thread(target=self._part, args=(eng, req, Path(src), name, meta), name="ia-parte",
                                      daemon=True)
@@ -606,13 +610,35 @@ class AiMusic:
             self._prog = 0.05
             self.emit({"type": "aiGenerate", "phase": "progress", "progress": 0.05,
                        "message": "Escuchando el proyecto"})
-            self._run(eng / ENGINE_EXES[1], ["--models", str(models_dir()), "--request", "req.json",
-                                             "--src-audio", str(src), *(extra or [])], "synth", req["duration"], work)
-            wav = work / "req0.wav"
-            if not wav.is_file():
-                raise RuntimeError("El sintetizador no escribió el audio.")
             out = output_dir() / f"{name}.wav"
-            wav.replace(out)
+            best = None
+            for intento in range(3 if meta.get("part") else 1):
+                if intento:                         # no encaja (otro tono, copia, silencio): otra semilla, dos veces
+                    req = {**req, "seed": req["seed"] + 1009 if req["seed"] >= 0 else -1}
+                    (work / "req.json").write_text(json.dumps(req, ensure_ascii=False, indent=1), encoding="utf-8")
+                    self._prog = 0.05
+                    self.emit({"type": "aiGenerate", "phase": "progress", "progress": 0.05,
+                               "message": "Buscando una versión que encaje mejor"})
+                self._run(eng / ENGINE_EXES[1], ["--models", str(models_dir()), "--request", "req.json",
+                                                 "--src-audio", str(src), *(extra or [])], "synth", req["duration"], work)
+                wav = work / "req0.wav"
+                if not wav.is_file():
+                    raise RuntimeError("El sintetizador no escribió el audio.")
+                if not meta.get("part"):
+                    wav.replace(out)
+                    break
+                if meta.get("lead"):
+                    import soundfile as sf
+                    y, sr = sf.read(str(wav), start=int(round(meta["lead"] * sf.info(str(wav)).samplerate)), dtype="float32", always_2d=True)
+                    sf.write(str(wav), y, sr, subtype="PCM_16")
+                fit = self._fit(wav, src, meta, req)
+                if best is None or fit.get("score", 0) > best.get("score", 0):
+                    wav.replace(out)
+                    best, meta["request"] = fit, req
+                if not fit.get("bad") and (fit.get("marks") or {}).get("key", {}).get("state") != "warn":
+                    break                           # con el tono justo se busca otra y queda la mejor
+            if best:
+                meta["fit"] = {**best, "tries": intento + 1}
             meta["seconds"] = round(time.monotonic() - t0, 1)
             out.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
             _rmtree(work)
@@ -628,6 +654,17 @@ class AiMusic:
             log.exception("Parte con IA (registro en %s)", work)
             self.emit({"type": "aiGenerate", "phase": "done", "ok": False,
                        "error": f"No se pudo generar la parte: {exc}", "log": str(work)})
+
+    def _fit(self, wav: Path, src: Path, meta: dict, req: dict) -> dict:
+        """Cómo encaja la parte con lo que escuchó la IA (ai_fit.py); si no se puede medir, se dice."""
+        from . import ai_fit
+        rng = meta.get("range")
+        try:
+            return ai_fit.measure(str(wav), str(src), meta["part"], float(req.get("bpm") or 0), str(req.get("keyscale") or ""),
+                                  float(meta.get("lead") or 0.0), (rng[1] - rng[0]) if rng else 0.0)
+        except Exception as exc:
+            log.exception("Acoplamiento de la parte")
+            return {"part": meta["part"], "shift": 0.0, "gain": 0.0, "score": 0.5, "bad": False, "marks": {}, "error": str(exc)}
 
     def cancel(self) -> None:
         self._gen_cancel.set()

@@ -92,7 +92,8 @@ botón «Inicio» en la cabecera (está en Archivo). Doble flujo (F7) se mantien
 
 ### Pista nueva (menú **Pista**, `+ pista` y clic derecho en la zona vacía)
 
-Diálogo único, como en Logic: Audio · Instrumento · Batería · **Intérprete IA** · **Generar con IA**.
+Diálogo único, como en Logic, en dos filas: Audio · Instrumento · Batería · Voz, y con IA **Capas · Canción · Notas ·
+Por piezas** (H2; abajo, «Notas» es el Intérprete IA, «Canción» y «Capas» son Generar con IA y «Por piezas», el Lab).
 
 - **Intérprete IA** (MIDI-LLM): pista de instrumento cuyo clip lo escribe la IA. Sigue la pista de
   acordes y el tempo. Estilo, densidad y «Regenerar» están en el Inspector cuando el clip está

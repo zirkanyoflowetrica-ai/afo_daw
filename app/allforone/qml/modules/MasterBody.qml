@@ -41,7 +41,7 @@ Column {
 
     DashedBox {
         visible: root.vs.length === 0; width: root.width; height: visible ? implicitHeight : 0
-        text: "Aún no hay versiones. En Efectos, canal Master, pulsa Masterizar automáticamente, o ajusta el master a mano y pulsa «Guardar versión» en Mastering."
+        text: "Sin versiones: «Masterizar automáticamente» crea la primera"
     }
 
     Repeater {

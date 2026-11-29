@@ -17,7 +17,7 @@ Column {
     readonly property var track: studio && studio.selected >= 0 && studio.selected < studio.tracks.length ? studio.tracks[studio.selected] : null
     readonly property int tid: track ? track.id : -1
     readonly property bool live: tid > 0
-    readonly property color cc: track ? (Theme.pc[studio.seqSrc(track.type)] || Theme.pc.pistas) : Theme.pc.pistas
+    readonly property color cc: studio ? studio.trackColor(track) : Theme.pc.pistas
     readonly property var auxes: (studio ? studio.tracks : []).filter(function (t) { return t.type === "aux" && t.id > 0 && t.id !== root.tid })
     property var sends: []                       // [{aux, db, pre}] del motor
     readonly property var chain: { if (!mixer || !live) return []; var l = mixer.live[tid]; return l ? (l.chain || []) : [] }
@@ -38,10 +38,11 @@ Column {
     onTidChanged: reload()
     onShownChanged: if (shown) reload()
 
-    Text {
-        visible: !root.track; width: root.width; wrapMode: Text.Wrap
-        text: "Elige una pista en el Arreglo o en el Mezclador: aquí salen su volumen, paneo, envíos y efectos."
-        color: Theme.ink; font.family: Theme.font; font.pixelSize: 13
+    Hint {
+        visible: !root.track; width: root.width; color: Theme.ink
+        icon: "ajustes"
+        text: "Elige una pista"
+        more: "Aquí salen su volumen, paneo, envíos y efectos."
     }
 
     // ---------------- cabecera de la pista ----------------
@@ -54,23 +55,25 @@ Column {
                text: root.track ? root.track.name : ""; color: Theme.chipInk
                font.family: Theme.font; font.pixelSize: 16; font.weight: 700 }
     }
-    // F5: lo hecho con «Generar con IA» se regenera aquí; la versión nueva entra como toma de la pista
+    // Lo hecho con IA: cómo encaja (H2), regenerar (entra como toma) y sus ajustes
     Row {
         visible: !!root.track && !!root.track.gen
-        spacing: 8
-        NeoButton { objectName: "inspRegen"; text: root.studio && root.studio.seq.genUid ? "Regenerando…" : "Regenerar con IA"
-                    fontSize: 12; padY: 3; enabled: !!root.studio && !root.studio.seq.generating
-                    tip: "Otra versión con el mismo texto y estilo; entra como toma nueva de esta pista (las anteriores siguen en sus tomas)"
-                    onClicked: root.studio.seq.regenerate(root.track.uid) }
-        NeoButton { text: "Ajustes…"; fontSize: 12; padY: 3; enabled: !!root.studio && !root.studio.seq.generating
-                    tip: "Cambiar el texto, el estilo o la duración antes de regenerar"
-                    onClicked: { root.studio.seq.draftIa = Object.assign({}, root.studio.seq.draftIa, root.track.gen.cfg || {})
-                                 root.studio.newTrack("gen"); root.studio.seq.genUid = root.track.uid } }
+        spacing: 6
+        FitMarks { objectName: "inspFit"; fit: root.track && root.track.gen ? root.track.gen.fit : null; anchors.verticalCenter: parent.verticalCenter }
+        NeoButton { objectName: "inspRegen"; padX: 5; padY: 2; enabled: !!root.studio && !root.studio.seq.generating
+                    tip: root.studio && root.studio.seq.generating ? "Trabajando…" : "Regenerar con IA: otra versión, como toma nueva"
+                    onClicked: root.studio.seq.regenerate(root.track.uid)
+                    Icon { name: "rehacer"; color: root.studio && root.studio.seq.generating ? Theme.inkDim : Theme.ai } }
+        NeoButton { objectName: "inspGenCfg"; padX: 5; padY: 2; enabled: !!root.studio && !root.studio.seq.generating
+                    tip: "Ajustes antes de regenerar: estilo, descripción…"
+                    onClicked: root.studio.genSettings(root.track.uid)
+                    Icon { name: "ajustes" } }
     }
-    Text {
-        visible: !!root.track && !root.live; width: root.width; wrapMode: Text.Wrap
-        text: "Esta pista aún no está en el motor (no tiene sonido): no se puede mezclar todavía."
-        color: Theme.ink; font.family: Theme.font; font.pixelSize: 12
+    Hint {
+        visible: !!root.track && !root.live; width: root.width; color: Theme.ink
+        icon: "aviso"
+        text: "Sin sonido todavía"
+        more: "La pista aún no está en el motor: no se puede mezclar."
     }
 
     // ---------------- volumen, paneo, solo y mute ----------------
@@ -115,11 +118,8 @@ Column {
     // ---------------- envíos ----------------
     Text { visible: root.live; topPadding: 6; text: "Envíos a buses Aux"; color: Theme.ink
            font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
-    Text {
-        visible: root.live && !root.auxes.length; width: root.width; wrapMode: Text.Wrap
-        text: "No hay buses Aux. Crea uno en el Mezclador («+ AUX») para mandar reverb o delay compartidos."
-        color: Theme.ink; font.family: Theme.font; font.pixelSize: 12
-    }
+    Hint { visible: root.live && !root.auxes.length; width: root.width; icon: "bajar"; text: "Sin buses Aux"
+           more: "Crea uno en el Mezclador («+ AUX») para compartir una reverb o un delay entre pistas." }
     Repeater {
         model: root.live ? root.auxes : []
         Row {
@@ -144,10 +144,11 @@ Column {
     // ---------------- efectos ----------------
     Text { visible: root.live; topPadding: 6; text: "Efectos"; color: Theme.ink
            font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
-    Text {
-        visible: root.live; width: root.width; wrapMode: Text.Wrap
-        text: root.chain.length ? root.chain.join(" → ") : "Sin efectos. Añádelos desde el Navegador › Efectos."
-        color: Theme.ink; font.family: Theme.font; font.pixelSize: 12
+    Hint {
+        visible: root.live; width: root.width; color: Theme.ink
+        icon: "ajustes"
+        text: root.chain.length ? root.chain.join(" → ") : "Sin efectos"
+        more: root.chain.length ? "" : "Añádelos desde el Navegador › Efectos."
     }
     NeoButton { visible: root.live; text: "Ver la cadena abajo"; fontSize: 12; padY: 3
                 tip: "Abre la cadena de efectos de la pista en el panel de detalle"

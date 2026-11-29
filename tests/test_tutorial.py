@@ -33,6 +33,11 @@ def test_la_cancion_del_tutorial_esta_en_su_tono_y_dentro_de_sus_compases():
     assert [x["name"] for x in s["sections"]] == ["Intro", "Estrofa", "Estribillo", "Final"]
     for tag in ("[verse]", "[chorus]"):
         assert tag in s["lyrics"]
+    # capas con IA: varios instrumentos, en secciones que existen, con movimientos distintos
+    parts = [x["part"] for x in s["layers"]]
+    assert len(set(parts)) == len(parts) >= 4 and set(parts) <= set(ai_music.PARTS)
+    assert {x["section"] for x in s["layers"]} <= {x["name"] for x in s["sections"]}
+    assert len({x["motion"] for x in s["layers"]}) >= 3 and "fijo" not in {x["motion"] for x in s["layers"]}
 
 
 def test_la_voz_cantada_pide_letra_y_las_demas_partes_no():
@@ -152,4 +157,8 @@ def test_la_cancion_de_ejemplo_viene_completa():
     assert audio, names
     for t in audio:
         y, sr = sf.read(str(f.parent / t["rel"]))
-        assert len(y) > 10 * sr and _db(y) > -50, t["name"]
+        assert len(y) > 5 * sr and _db(y) > -50, t["name"]
+    capas = [t for t in audio if (t.get("gen") or {}).get("kind") == "part" and t["gen"]["cfg"]["part"] != ai_music.SUNG]
+    assert len(capas) >= 4, names                      # la canción trae instrumentos hechos con IA, no solo notas
+    assert not [t["name"] for t in capas if t["gen"]["fit"]["bad"]]
+    assert all(t["aclips"][0]["length"] > 4 for t in capas)

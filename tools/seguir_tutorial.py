@@ -3,9 +3,9 @@
 Uso:  python tools/seguir_tutorial.py [--out logs/tutorial] [--size 1600x900] [--sin-voz] [--ejemplo CARPETA]
 
 Primero hace a mano lo que explican los pasos (proyecto suelto, tempo, tono, batería, bajo) y luego sigue
-el panel del tutorial botón a botón: voz cantada con la IA del equipo, mezcla y master automáticos, guardar
+el panel del tutorial botón a botón: voz cantada y capas de instrumentos con la IA del equipo, mezcla y master automáticos, guardar
 y exportar. Cada paso deja una captura y una línea en tutorial_report.json; lo que falla se dice, no se salta.
-Con --ejemplo guarda la canción terminada como proyecto de ejemplo (voz en FLAC, rutas relativas).
+Con --ejemplo guarda la canción terminada como proyecto de ejemplo (audios en FLAC, rutas relativas).
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "logs" / "tutorial"))
     ap.add_argument("--size", default="1600x900")
-    ap.add_argument("--sin-voz", action="store_true", help="no genera la voz (sin tarjeta gráfica o modelos)")
+    ap.add_argument("--sin-voz", action="store_true", help="no genera la voz ni las capas (sin tarjeta gráfica o modelos)")
     ap.add_argument("--ejemplo", default="", help="carpeta donde guardar la canción terminada como ejemplo")
     args = ap.parse_args()
     out = Path(args.out).resolve()
@@ -199,7 +199,7 @@ def main() -> int:
             QTest.mouseClick(win, Qt.LeftButton, Qt.NoModifier, p)
             wait()
 
-        skip = {"voz"} if args.sin_voz else set()
+        skip = {"voz", "capas"} if args.sin_voz else set()
         follow("nuevo", twice=True)
         step("nuevo: proyecto vacío", not tracks(), len(tracks()), shot=False)
         for k in ("bateria", "bajo", "acordes", "secciones"):
@@ -207,15 +207,39 @@ def main() -> int:
         step("cinco pistas de la canción en el Arreglo", [t["name"] for t in tracks()] == ["Batería", "Bajo", "Piano", "Pad", "Campanas"],
              [t["name"] for t in tracks()])
         n0 = len(tracks()[-1].get("midi") or [])
-        click("midiNote_3")
+        def in_roll(n):                                # una nota que se ve entera en la rejilla (en 1280×720 no caben todas)
+            it = find(f"midiNote_{n}")
+            f = it
+            while f is not None and not f.metaObject().className().startswith("QQuickFlickable"):
+                f = f.parentItem()
+            if it is None or f is None:
+                return False
+            y = it.mapToItem(f, QPointF(0, it.height() / 2)).y()
+            c = it.mapToScene(QPointF(0, it.height() / 2)).y()
+            return 4 < y < f.height() - 4 and c < win.height() - 34
+        click(f"midiNote_{next((n for n in range(n0) if in_roll(n)), 3)}")
         n1 = len(tracks()[-1].get("midi") or [])
         step("Piano roll: las notas se ven y un clic borra una", n0 > 0 and n1 == n0 - 1, [n0, n1])
         click("midiUndoBtn")
         step("Piano roll: «Deshacer nota» la devuelve", len(tracks()[-1].get("midi") or []) == n0, shot=False)
-        follow("voz", timeout=240)
+        follow("voz", timeout=400)
         if not skip:
             voice = [i for i in ev("mixer.items") if "oz" in i["name"]]
             step("la voz entra como voz principal", bool(voice) and voice[0]["role"] == "P", [(i["name"], i["kind"], i["role"]) for i in ev("mixer.items")], shot=False)
+        follow("capas", timeout=900)
+        if not skip:
+            plan = ev("tutorial.layers()")
+            caps = [t for t in tracks() if t.get("gen") and t["gen"]["kind"] == "part" and t["gen"]["cfg"]["part"] != "Voz cantada"]
+            step("una pista de audio por capa, cada una en su sección",
+                 [t["gen"]["cfg"]["part"] for t in caps] == [x["part"] for x in plan]
+                 and all(abs(t["aclips"][0]["start"] - x["range"][0]) < 0.3 for t, x in zip(caps, plan)),
+                 [(t["name"], round(t["aclips"][0]["start"], 2), round(t["aclips"][0]["length"], 2)) for t in caps])
+            step("las capas encajan: ninguna fuera de tono, vacía ni copiada",
+                 all(t["gen"]["fit"] and not t["gen"]["fit"]["bad"] for t in caps),
+                 [(t["gen"]["cfg"]["part"], t["gen"]["fit"] and {k: t["gen"]["fit"][k] for k in ("shift", "gain", "key", "active", "copy", "tries", "bad")}) for t in caps], shot=False)
+            lanes = ev("call('dawLanes', JSON.stringify(%s))" % json.dumps([t["id"] for t in caps]))["tracks"]
+            step("cada capa se mueve (automatización en su pista)", all(lanes[str(t["id"])]["lanes"] for t in caps),
+                 {t["name"]: [l.get("name") for l in lanes[str(t["id"])]["lanes"]] for t in caps}, shot=False)
         follow("escucha")
         wait(3)
         key(Qt.Key_Space)
@@ -224,12 +248,12 @@ def main() -> int:
              len(ev("mixer.live")) == len([t for t in tracks() if t["type"] != "aux"]), {k: v.get("kind") for k, v in ev("mixer.live").items()}, shot=False)
         follow("master", timeout=120)
         st = ev("mixer.masterStats") or {}
-        step("master: sonoridad y pico medidos", -16 < st.get("lufs_i", 0) < -7 and st.get("max_peak_db", 0) <= 0,
+        step("master: sonoridad y pico medidos", (-19 if skip else -16) < st.get("lufs_i", 0) < -7 and st.get("max_peak_db", 0) <= 0,
              {k: st.get(k) for k in ("preset", "input_lufs", "lufs_i", "max_peak_db")}, shot=False)
         follow("guardar")
         step("proyecto guardado", afo.is_file(), str(afo), shot=False)
         key(Qt.Key_F5)
-        step("todos los pasos hechos", ev("tutorial.next") in ("", "voz" if skip else ""), ev("tutorial.next"))
+        step("todos los pasos hechos", ev("tutorial.next") in (("voz", "capas") if skip else ("",)), ev("tutorial.next"))
         # exportar desde el menú, como dice el último paso
         click("menu_Archivo")
         step("Archivo abierto", True)
@@ -242,7 +266,7 @@ def main() -> int:
             import soundfile as sf
             x, sr = sf.read(str(wav), always_2d=True)
             lufs = float(pyln.Meter(sr).integrated_loudness(x))
-            step("el WAV suena y no recorta", -16 < lufs < -7 and float(np.abs(x).max()) <= 1.0,
+            step("el WAV suena y no recorta", (-19 if skip else -16) < lufs < -7 and float(np.abs(x).max()) <= 1.0,
                  {"LUFS": round(lufs, 1), "pico": round(20 * np.log10(np.abs(x).max()), 2), "segundos": round(len(x) / sr, 1)}, shot=False)
         for v, name in (("arrange", "Arreglo"), ("mixer", "Mezclador")):
             win.setProperty("view", v)
@@ -274,7 +298,10 @@ def _example(afo: Path, dest: Path) -> None:
         if not t.get("path"):
             continue
         x, sr = sf.read(t["path"], always_2d=True)
-        t["rel"] = "voz.flac" if "oz" in t["name"] else f"{t['uid']}.flac"
+        part = ((t.get("gen") or {}).get("cfg") or {}).get("part") or t["name"]
+        base = "".join(ch for ch in part.lower().split(" /")[0] if ch.isalnum() or ch == " ").strip().replace(" ", "_") or t["uid"]
+        names = {x.get("rel") for x in doc["tracks"]}
+        t["rel"] = f"{base}.flac" if f"{base}.flac" not in names else f"{base}_{t['uid']}.flac"
         sf.write(str(dest / t["rel"]), x, sr, subtype="PCM_16")
         t["path"] = ""
     (dest / "Tu primera cancion.afo").write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")

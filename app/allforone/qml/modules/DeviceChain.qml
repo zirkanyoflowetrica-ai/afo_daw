@@ -185,23 +185,18 @@ Rectangle {
                             Text { anchors.centerIn: parent; text: card.lab ? "FX LAB · RAMA " + card.lab.role : ""
                                    color: Theme.chipInk; font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
                         }
-                        Text {                       // separadores del FX Lab: qué hacen
-                            visible: card.labPart
-                            width: parent.width; wrapMode: Text.Wrap
-                            text: !card.lab ? "Sin su FX Lab delante: no hace nada. Ponla después de un FX Lab o quítala."
-                                  : !card.lab.linked ? "El FX Lab no está enlazado: revisa el orden (FX Lab → A → Rama B → B → Fin)."
-                                  : card.modelData.key === "fxlab_b" ? "Antes: rama A. Después: rama B. Las dos reciben la misma señal."
-                                  : "Aquí se mezclan la rama A, la B y el seco, con los ajustes del FX Lab."
-                            color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 11; font.weight: 500
+                        Hint {
+                            visible: card.labPart; width: parent.width; color: Theme.deviceInk
+                            icon: card.lab && card.lab.linked ? "info" : "aviso"
+                            text: !card.lab ? "Sin FX Lab delante" : !card.lab.linked ? "Sin enlazar" : card.modelData.key === "fxlab_b" ? "A ▸ | ▸ B" : "A + B + seco"
+                            more: !card.lab ? "No hace nada: ponla después de un FX Lab o quítala." : !card.lab.linked ? "Revisa el orden: FX Lab → A → Rama B → B → Fin." : card.modelData.key === "fxlab_b" ? "Antes: rama A. Después: rama B. Las dos reciben la misma señal." : "Aquí se mezclan la rama A, la B y el seco, con los ajustes del FX Lab."
                         }
                         Column {                     // plugin VST3: su propia ventana
                             visible: card.modelData.key === "vst3"
                             width: parent.width; spacing: 8
                             NeoButton { text: "Abrir plugin"; width: parent.width; fontSize: 12; padY: 6
-                                        tip: "Abre la ventana del plugin (sus controles y presets)"
+                                        tip: "VST3 externo: abre su ventana (controles y presets). Su estado se guarda con el proyecto"
                                         onClicked: { var r = rk.studio.call("fxPluginEditor", card.modelData.id); if (!r.ok) rk.studio.toast(r.error) } }
-                            Text { width: parent.width; wrapMode: Text.Wrap; text: "VST3 externo. Su estado se guarda con el proyecto."
-                                   color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 11; font.weight: 500 }
                         }
                         Select {
                             visible: card.modelData.key !== "vst3" && !card.labPart

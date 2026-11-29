@@ -118,6 +118,14 @@ Fuentes: [Logic Pro](https://support.apple.com/en-kg/guide/logicpro/lgcp9ede81be
 [Arrangement View](https://www.ableton.com/en/live-manual/12/arrangement-view),
 [Sound On Sound (Cubase Pro 9)](https://www.soundonsound.com/reviews/steinberg-cubase-pro-9).
 
+## 11. Símbolos y color antes que texto (H2, 29-11-2026) — se mide
+
+- Ningún texto fijo pasa de 64 letras (el selftest recorre las vistas). Lo demás va en la ayuda del ratón:
+  `Hint.qml` = icono + pocas palabras + explicación al pasar el cursor.
+- Los iconos salen de `Icon.qml` (trazos, color del tema). Un botón solo con icono lleva siempre ayuda y atajo.
+- Un instrumento tiene el mismo icono y color en Arreglo, Mezclador, Inspector y Pista nueva (`Main.qml · trackKind`).
+- El estado es forma + color (✓ · ! · ×), nunca solo color.
+
 ## Lista de revisión de un módulo
 
 1. ¿Dice lo que pasa (estado, progreso, resultado)?
@@ -128,4 +136,5 @@ Fuentes: [Logic Pro](https://support.apple.com/en-kg/guide/logicpro/lgcp9ede81be
 6. ¿Cada botón de símbolo tiene ayuda (y atajo si lo hay)?
 7. ¿Respeta la rejilla de 4 px, tres tamaños de texto y la proximidad?
 8. ¿Contraste ≥ 4,5 : 1 y botones ≥ 24 px en los tres temas?
-9. ¿Funciona igual en AllForOne, AllForOne Oscuro y Professional?
+9. ¿Cabe en un símbolo y 64 letras, y lo demás va en la ayuda?
+10. ¿Funciona igual en AllForOne, AllForOne Oscuro y Professional?

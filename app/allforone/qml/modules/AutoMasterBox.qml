@@ -57,12 +57,11 @@ Rectangle {
                 onClicked: root.mixer.unmaster()
             }
         }
-        Text {
-            width: col.width; wrapMode: Text.Wrap
-            text: root.st ? "Último: " + root.st.preset + " · entrada " + root.st.input_lufs.toFixed(1) + " → " + root.st.lufs_i.toFixed(1)
-                            + " LUFS · pico " + root.st.max_peak_db.toFixed(1) + " dB" + (root.st.compressed ? " · con compresión" : "")
-                          : "Objetivos: " + root.mixer.masterNames.join(" · ") + ". «Según referencia» usa la canción de referencia de la mezcla automática."
-            color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 11; font.weight: 500
+        Hint {
+            width: col.width; color: Theme.deviceInk
+            icon: root.st ? "hecho" : "info"
+            text: root.st ? root.st.preset + " · " + root.st.lufs_i.toFixed(1) + " LUFS · pico " + root.st.max_peak_db.toFixed(1) + " dB" : "Elige un objetivo de sonoridad"
+            more: root.st ? "Entrada " + root.st.input_lufs.toFixed(1) + " LUFS" + (root.st.compressed ? " · con compresión" : "") : root.mixer.masterNames.join(" · ") + ". «Según referencia» usa la canción de referencia de la mezcla automática."
         }
     }
 }

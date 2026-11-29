@@ -98,7 +98,7 @@ Column {
             Rectangle {                              // cabecera: título, canal en el rack y medidores
                 width: parent.width; height: 40
                 color: Theme.panelBody
-                Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "MEZCLADOR"; color: Theme.ink
+                Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "MEZCLADOR"; color: Theme.ink; visible: x + width < barRow.x - 8
                        font.family: Theme.font; font.pixelSize: 15; font.weight: 700; font.letterSpacing: 0.6 }
                 Row {
                     id: barRow
@@ -114,9 +114,9 @@ Column {
                         objectName: "mixAbBtn"
                         readonly property bool off: root.mixer.abState === "A"
                         visible: root.mixer.runs > 0
-                        text: off ? "A/B: sin mezcla auto" : "A/B: con mezcla auto"
-                        fill: off ? Theme.pressedBg : Theme.button; ink: off ? Theme.pressedInk : Theme.ink
-                        tip: "Escuchar con o sin los efectos de la mezcla automática (faders y paneo se quedan)"
+                        text: "A/B"
+                        fill: off ? Theme.pressedBg : Theme.pc.mezcla; ink: off ? Theme.pressedInk : Theme.inkOnColor
+                        tip: (off ? "Suena sin mezcla automática. " : "Suena con mezcla automática. ") + "Escuchar con o sin los efectos de la mezcla automática (faders y paneo se quedan)"
                         onClicked: root.mixer.bypass(off ? "B" : "A")
                     }
                     BarSep {}
@@ -255,7 +255,7 @@ Column {
         readonly property bool working: root.mixer.workingTrack === tid
         readonly property bool racked: root.studio.rackTrack === tid && tid > 0
         readonly property bool isAux: track.type === "aux"
-        readonly property color cc: Theme.pc[root.studio.seqSrc(track.type)] || Theme.pc.pistas
+        readonly property color cc: root.studio.trackColor(track)
         readonly property var lr: root.studio.trackLR(tid)
         readonly property var vca: { root.studio.vcas; return root.studio.vcaOf(tid) }
         width: 112; height: root.stripH
@@ -273,9 +273,10 @@ Column {
             border.width: strip.racked ? 3 : 2; border.color: Theme.line
             Rectangle {                          // cabecera con el nombre
                 x: 2; y: 2; width: parent.width - 4; height: 30; color: strip.cc
-                Text { x: 4; width: parent.width - 8; anchors.verticalCenter: parent.verticalCenter
-                       horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                       text: strip.track.name.toUpperCase(); color: Theme.inkOnColor
+                Icon { id: kindIc; x: 5; anchors.verticalCenter: parent.verticalCenter; size: 16; name: root.studio.trackKind(strip.track)[0]; color: Theme.inkOnColor }
+                Text { x: 25; width: parent.width - 29; anchors.verticalCenter: parent.verticalCenter
+                       elide: Text.ElideRight
+                       text: strip.track.name; color: Theme.inkOnColor
                        font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
                 Rectangle { y: parent.height; width: parent.width; height: 2; color: Theme.line }
                 MouseArea { id: rackMouse; anchors.fill: parent; hoverEnabled: true; enabled: strip.tid > 0; cursorShape: Qt.PointingHandCursor

@@ -16,6 +16,7 @@ B.Popup {
     readonly property var trk: seq && uid ? seq.trackOf(uid) : null
     readonly property var clp: arr ? arr.selInfo : null
     readonly property var titles: ({ repaint: "Rehacer con IA", cover: "Versión con IA", align: "Alinear a la guía" })
+    readonly property var brief: ({ repaint: "Toma nueva de esta pista", cover: "Pista nueva; la original no cambia", align: "Toma nueva, a tiempo con la guía" })
     readonly property var where: ({
         repaint: "El trozo del clip se vuelve a tocar con el mismo estilo (acótalo antes con «Dividir»). Entra como toma nueva de esta pista: la anterior sigue en sus tomas (cabecera de la pista) y Ctrl+Z la quita.",
         cover: "La IA toca el clip a su manera. Va a una pista nueva dentro de la carpeta de la original, en el mismo sitio; el original no cambia.",
@@ -46,11 +47,11 @@ B.Popup {
             text: (root.titles[root.mode] || "") + " · " + (root.trk ? root.trk.name : "")
             color: Theme.ink; font.family: Theme.font; font.pixelSize: 15; font.weight: 800
         }
-        Text {
-            objectName: "aiClipWhere"
-            width: parent.width; wrapMode: Text.Wrap
-            color: Theme.inkDim; font.family: Theme.font; font.pixelSize: 12
-            text: root.where[root.mode] || ""
+        Hint {
+            objectName: "aiClipWhere"; width: parent.width; color: Theme.inkDim
+            icon: "info"
+            text: (root.brief[root.mode] || "")
+            more: (root.where[root.mode] || "")
         }
         // Rehacer: qué cambiar (opcional)
         Rectangle {

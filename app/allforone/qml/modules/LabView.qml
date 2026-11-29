@@ -90,10 +90,12 @@ Item {
                 id: lcol
                 width: parent.width; spacing: 6
                 Text { text: "POR PIEZAS"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 15; font.weight: 700; font.letterSpacing: 0.6 }
-                Text { width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; font.family: Theme.font; font.pixelSize: 12
-                       text: root.st && root.ctx ? "Sesión «" + root.st.name + "» · " + root.ctx.style + " · " + root.ctx.bpm + " BPM · "
-                                       + root.ctx.key + " · " + root.ctx.bars + " compases de " + root.ctx.beats
-                                     : "Crea una sesión: la instrumental se arma por piezas, una fila por instrumento." }
+                Hint {
+                    width: parent.width; color: Theme.ink
+                    icon: "piezas"
+                    text: root.st && root.ctx ? root.st.name + " · " + root.ctx.style + " · " + root.ctx.bpm + " · " + root.ctx.key + " · " + root.ctx.bars : "Crea una sesión"
+                    more: root.st && root.ctx ? root.ctx.bpm + " BPM, " + root.ctx.bars + " compases de " + root.ctx.beats : "La instrumental se arma por piezas, una fila por instrumento."
+                }
                 Text { topPadding: 6; text: "Descripción"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 12; font.weight: 600 }
                 Rectangle {
                     width: parent.width; height: 54; color: Theme.input; border.width: Theme.buttonBorder
@@ -152,8 +154,12 @@ Item {
         Column {
             x: 10; y: 10; width: parent.width - 20; spacing: 6
             Text { text: "PISTAS"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 700; font.letterSpacing: 0.6 }
-            Text { width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; opacity: 0.85; font.family: Theme.font; font.pixelSize: 11
-                   text: "Arrastra un disco aquí: a una pista (cambia su audio) o a una nueva." }
+            Hint {
+                width: parent.width; color: Theme.ink
+                icon: "bajar"
+                text: "Suelta aquí un disco"
+                more: "En una pista cambia su audio; en «Pista nueva» crea una."
+            }
             Repeater {
                 model: [{ id: -1, name: "＋ Pista nueva" }].concat(root.audioTracks)
                 Rectangle {
@@ -189,9 +195,12 @@ Item {
         Column {
             visible: !root.st
             anchors.centerIn: parent; width: Math.min(parent.width - 20, 420); spacing: 8
-            Text { width: parent.width; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
-                   color: Theme.ink; font.family: Theme.font; font.pixelSize: 14
-                   text: "Sin sesión abierta. Crea una a la izquierda o abre una guardada." }
+            Hint {
+                width: parent.width; color: Theme.ink
+                icon: "piezas"
+                text: "Crea una sesión a la izquierda"
+                more: "O abre una guardada."
+            }
         }
         Column {
             id: gen
@@ -219,11 +228,18 @@ Item {
             }
             Text { visible: !!(root.lb && root.lb.msg); width: parent.width; wrapMode: Text.Wrap; color: Theme.ink
                    font.family: Theme.font; font.pixelSize: 12; text: root.lb ? root.lb.msg + (root.lb.family ? " · " + root.lb.family : "") : "" }
-            Text { width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; opacity: 0.85; font.family: Theme.font; font.pixelSize: 11
-                   text: root.seq && root.seq.composing ? root.seq.midiMsg + " · " + Math.round(root.seq.midiProgress * 100) + " %"
-                         : "Variantes de audio (ACE-Step) y patrones MIDI editables por familia (MIDI-LLM, en tu equipo)." }
-            Text { visible: !root.stat.legoOk; width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; font.family: Theme.font; font.pixelSize: 11
-                   text: "Para generar variantes (V2…) falta el modelo «partes» de ACE-Step: descárgalo en Navegador › IA." }
+            Hint {
+                width: parent.width; color: Theme.ink
+                icon: "chispa"
+                text: root.seq && root.seq.composing ? root.seq.midiMsg + " · " + Math.round(root.seq.midiProgress * 100) + " %" : "Audio y notas por familia"
+                more: "Variantes de audio (ACE-Step) y patrones MIDI editables (MIDI-LLM), en tu equipo."
+            }
+            Hint {
+                visible: !root.stat.legoOk; width: parent.width; color: Theme.ink
+                icon: "aviso"
+                text: "Falta el modelo «partes»"
+                more: "Hace falta para generar variantes (V2…): descárgalo en + Pista › Canción."
+            }
         }
         Flickable {
             visible: !!root.st
@@ -283,9 +299,12 @@ Item {
                                             tip: "Elige su pista borrador: efectos nativos abajo, volumen y envíos en el Inspector, cortes y fundidos en el Arreglo"
                                             onClicked: root.edit(fam.modelData.name) }
                             }
-                            Text { visible: !fam.modelData.variants.length; width: parent.width; wrapMode: Text.Wrap; color: Theme.ink
-                                   font.family: Theme.font; font.pixelSize: 12
-                                   text: "Aún sin variantes: «Componer guía» da la V1, o «+ Variante»." }
+                            Hint {
+                                visible: !fam.modelData.variants.length; width: parent.width; color: Theme.ink
+                                icon: "mas"
+                                text: "Sin variantes"
+                                more: "«Componer guía» da la V1; «+ Variante», otra."
+                            }
                             Flow {
                                 width: parent.width; spacing: 10
                                 Repeater {

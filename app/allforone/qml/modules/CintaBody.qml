@@ -155,12 +155,11 @@ Column {
         NeoButton { text: "■ Parar"; onClicked: root.seq.stopTake(false) }
         NeoButton { text: "▶ Escuchar toma"; onClicked: root.seq.listenTake() }
     }
-    Text {                                      // .hint
-        width: root.width; wrapMode: Text.Wrap
-        text: root.seq.inputs.length
-              ? "La toma la escribe el motor en un WAV, se ve como onda en Pistas y entra en Mezcla. Entrada: " + (root.rec ? root.rec.input : "—") + "."
-              : "El dispositivo de audio actual no tiene entradas. Pulsa «Audio» (arriba o aquí) y elige uno que sí (ASIO4ALL, Windows Audio con micrófono…)."
-        color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 500
+    Hint {
+        width: root.width; color: Theme.ink
+        icon: root.seq.inputs.length ? "voz" : "aviso"
+        text: root.seq.inputs.length ? (root.rec ? root.rec.input : "—") : "Sin entradas de audio: pulsa «Audio»"
+        more: root.seq.inputs.length ? "Entrada de grabación. La toma se guarda en WAV y entra como clip de su pista." : "El dispositivo actual no tiene entradas. Elige uno que sí: ASIO4ALL, Windows Audio con micrófono…"
     }
     Component.onCompleted: seq.refreshInputs()
 }

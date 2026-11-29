@@ -294,6 +294,7 @@ Window {
         "track.newVoice": function () { addMore("cinta") },
         "track.newAux": function () { arrange.addAux() },
         "track.new": function () { newTrack("") },
+        "track.layers": function () { newTrack("layer") },
         "track.generate": function () { newTrack("gen") },
         "track.interp": function () { newTrack("interp") },
         "track.regenerate": function () { sq.regenerate(selTrackObj.uid) },
@@ -1159,6 +1160,25 @@ Window {
     }
     property int autoRev: 0                    // sube con cada punto escrito: el Arreglo redibuja sus curvas
     function seqSrc(type) { return sq.src[type] }
+    // Color de una pista, el mismo en el Arreglo, el Mezclador y el Inspector: el suyo (capas, scripts) o el de su tipo
+    // Familia de una pista: icono y color, los mismos en Arreglo, Mezclador e Inspector. Un instrumento lleva los
+    // de su sonido; una capa de IA, los de su instrumento.
+    readonly property var instKinds: [["piano", "piano"], ["bajo", "inst"], ["drum", "drums"], ["guitarra", "mezcla"], ["sinte", "fx"],
+        ["cuerdas", "fx"], ["coros", "master"], ["notas", "antes"], ["bajo", "inst"], ["sinte", "afina"], ["sinte", "afina"], ["audio", "audios"]]
+    function trackKind(t) {
+        if (!t) return ["audio", "pistas"]
+        if (t.gen && t.gen.kind === "part" && t.gen.cfg) { var k = sq.layerKind(t.gen.cfg.part); return [k[1], k[2]] }
+        if (t.type === "master") return ["nivel", "master"]
+        if (t.type === "aux") return ["bus", Theme.pc.fx ? "fx" : "pistas"]
+        if (t.type === "inst") return t.cfg && !t.cfg.plugin && instKinds[t.cfg.v] ? instKinds[t.cfg.v] : ["inst", "inst"]
+        if (t.gen) return ["cancion", sq.src[t.type] || "pistas"]
+        return [t.type === "drum" ? "drum" : t.type === "voz" ? "voz" : "audio", sq.src[t.type] || "pistas"]
+    }
+    function trackColor(t) {
+        if (!t) return Theme.pc.pistas
+        if (t.color && Theme.pc[t.color]) return Theme.pc[t.color]
+        return Theme.pc[trackKind(t)[1]] || Theme.pc.pistas
+    }
     // Pico [L, R] de una pista (el motor da un valor o un par)
     function trackLR(id) { var v = trackDb[String(id)]; return v === undefined ? [-100, -100] : v.length === 2 ? v : [v, v] }
     function toggleTrackFlag(uid, k) {
@@ -1371,6 +1391,17 @@ Window {
     // F6: Mezcla automática, orden del Mezclador (barra del Mezclador y menú Mezcla)
     MixAutoBox { id: mixBox; objectName: "mixAutoBox"; studio: win; mixer: mx }
     function newTrack(page) { newBox.openFor(page || "") }
+    // Ajustes de algo hecho con IA antes de regenerarlo: su página con lo que se pidió la otra vez
+    function genSettings(uid) {
+        var t = sq.trackOf(uid), c = t && t.gen ? t.gen.cfg || {} : null
+        if (!c) return
+        if (t.gen.kind === "part")
+            sq.draftLayer = { part: c.part || "Guitarra", motion: c.motion || "fijo", span: "todo", range: c.range || null, spanName: c.spanName || "",
+                              prompt: c.partPrompt || "", lyrics: c.partLyrics || "", style: c.style || "Libre" }
+        else sq.draftIa = Object.assign({}, sq.draftIa, c)
+        sq.genUid = uid
+        newTrack(t.gen.kind === "part" ? "layer" : "gen")
+    }
     // Clic derecho en el Arreglo: el clip (o la pista) ya está elegido; sale su menú donde está el ratón
     // Tutorial, «Muéstrame»: rodea un control (por su objectName) y, si está en un panel que se desplaza, lo trae
     function findNamed(it, name) {
@@ -1480,17 +1511,17 @@ Window {
                 }
                 NeoButton {                         // G1
                     objectName: "loopBtn"
-                    text: "Bucle"
+                    Icon { name: "bucle"; size: 20; color: win.loop.on ? Theme.pressedInk : Theme.ink }
                     tip: win.loop.on ? "Bucle encendido: repite " + arrange.fmtTime(win.loop.start) + " – " + arrange.fmtTime(win.loop.end) + ". Clic: apagarlo (L). Arrastra en la regla para cambiar el tramo"
-                       : win.loopSet ? "Repetir " + arrange.fmtTime(win.loop.start) + " – " + arrange.fmtTime(win.loop.end) + " (L). Arrastra en la regla para cambiar el tramo"
-                       : "Repetir la sección del cursor (L) o el tramo que arrastres en la regla del Arreglo"
+                       : win.loopSet ? "Bucle: repetir " + arrange.fmtTime(win.loop.start) + " – " + arrange.fmtTime(win.loop.end) + " (L). Arrastra en la regla para cambiar el tramo"
+                       : "Bucle: repetir la sección del cursor (L) o el tramo que arrastres en la regla del Arreglo"
                     pressedState: win.loop.on
                     color: win.loop.on ? Theme.pressedBg : Theme.button; textColor: win.loop.on ? Theme.pressedInk : Theme.ink
                     onClicked: win.toggleLoop()
                 }
                 NeoButton {                         // G1
                     objectName: "clickBtn"
-                    text: "Metrónomo"
+                    Icon { name: "metro"; size: 20; color: win.clickOn ? Theme.pressedInk : Theme.ink }
                     tip: (win.clickOn ? "Metrónomo encendido: clic en cada tiempo. Clic: apagarlo (C)" : "Metrónomo: clic en cada tiempo, más fuerte en el primero del compás (C)")
                          + ". Suena por tu salida; no entra al exportar"
                     pressedState: win.clickOn
@@ -1548,7 +1579,8 @@ Window {
                 spacing: 6
                 anchors.right: parent.right
                 NeoButton {
-                    text: "⚙ Audio"
+                    text: "Audio"
+                    Icon { name: "altavoz"; size: 18 }
                     tip: "Driver (Windows Audio, DirectSound, ASIO4ALL…), dispositivo, frecuencia y búfer (Ctrl+,)"
                     onClicked: win.openAudioSettings()
                 }
@@ -1670,7 +1702,7 @@ Window {
                 x: 12; y: 10; width: parent.width - 24; height: parent.height - 20
                 contentWidth: mixBody.width; contentHeight: mixBody.height
                 clip: true; boundsBehavior: Flickable.StopAtBounds
-                MixBody { id: mixBody; width: Math.max(mixFlick.width, 700); fitHeight: mixFlick.height; mixer: mx; studio: win }
+                MixBody { id: mixBody; width: Math.max(mixFlick.width, 560); fitHeight: mixFlick.height; mixer: mx; studio: win }
             }
         }
         DropArea {                                  // arrastrar audios desde el Explorador
@@ -1837,7 +1869,7 @@ Window {
         height: toastText.height + 16
         color: Theme.tipBg; border.width: 1; border.color: Theme.accent
         Text {
-            id: toastText
+            id: toastText; objectName: "toastText"
             x: 14; y: 8; width: Math.min(implicitWidth, win.width * 0.9 - 28)
             wrapMode: Text.Wrap
             color: Theme.tipInk; font.family: Theme.font; font.pixelSize: 14; font.weight: 600

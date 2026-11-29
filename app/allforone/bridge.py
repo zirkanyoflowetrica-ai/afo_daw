@@ -1862,10 +1862,42 @@ class Bridge(QObject):
             return _err("El proyecto está vacío: la parte se genera sobre lo que ya suena.")
         src = output_dir() / ".contexto_parte.wav"
         src.parent.mkdir(parents=True, exist_ok=True)
-        if not eng.render_to_wav(str(src)):
+        mute = int(opts.pop("exclude", 0) or 0)     # al regenerar no se escucha a sí misma
+        if mute in self.host.tracks and len([t for t in self.host.tracks if t != 0]) > 1:
+            eng.set_track_mute(mute, True)
+        else:
+            mute = 0
+        try:
+            heard = eng.render_to_wav(str(src))
+        finally:
+            if mute:
+                eng.set_track_mute(mute, False)
+        if not heard:
             return _err("No se pudo escuchar el proyecto (render)")
         import soundfile as sf
+        from .ai_music import max_seconds
         secs = sf.info(str(src)).duration
+        rng = opts.get("range")                     # H2: solo un tramo (una sección o el bucle), en segundos
+        if rng:
+            a, b = max(0.0, float(rng[0])), min(secs, float(rng[1]))
+            if b - a < 2.0:
+                return _err("En ese tramo no suena nada todavía: la parte se genera sobre lo que ya suena")
+            if b - a > max_seconds():
+                return _err(f"El tramo dura {b - a:.0f} s y tu equipo genera hasta {max_seconds():.0f} s: elige uno más corto")
+            # La IA oye unos compases antes y lo que sigue (hasta 24 s si la canción los tiene): con poco contexto
+            # se va de tono. Dura segundos enteros (así los pide el motor); del resultado se guarda desde `a`.
+            import math
+            import numpy as np
+            bar = 240.0 / float(opts.get("bpm") or 120.0)
+            top = max_seconds()
+            want = min(top, max(24.0, b - a), max(b - a, secs))
+            back = min(a, max(min(8.0, want - (b - a)), a + want - secs))
+            lead = math.floor(back / bar + 1e-6) * bar if math.ceil(b - a + back) <= top else 0.0
+            x, sr = sf.read(str(src), start=int(round((a - lead) * sf.info(str(src)).samplerate)), dtype="float32", always_2d=True)
+            n = int(min(top, max(10, math.ceil(want), math.ceil(lead + b - a)))) * sr
+            x = x[:n] if len(x) >= n else np.concatenate([x, np.zeros((n - len(x), x.shape[1]), np.float32)])
+            sf.write(str(src), x, sr, subtype="PCM_16")
+            opts["range"], opts["lead"], secs = [a, b], lead, n / sr
         opts["duration"] = min(240.0, max(5.0, secs))
         try:
             return _ok(**self.ai.generate_part(opts, src), seconds=round(secs, 1))

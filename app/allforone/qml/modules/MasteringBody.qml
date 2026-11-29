@@ -73,11 +73,12 @@ Column {
         NeoButton { text: "Master automático…"; tip: "Abre el dispositivo Master automático del master en Efectos"
                     onClicked: root.studio.goTo("mastia") }
     }
-    Note {
+    Hint {
         width: root.width
-        text: root.st ? "Último master automático: entrada " + (root.st.input_lufs).toFixed(1) + " LUFS → " + root.st.lufs_i.toFixed(1) +
-                        " LUFS, pico " + root.st.max_peak_db.toFixed(1) + " dB, techo " + root.st.ceiling_db.toFixed(1) + " dB" +
-                        (root.st.compressed ? ", con compresión de master" : "") + ". " + root.st.note
-                      : "Los efectos del master están en Efectos, canal Master, con el dispositivo Master automático. Cada master queda como versión, aquí debajo, para elegirlo y exportarlo."
+        icon: root.st ? "hecho" : "info"
+        text: root.st ? root.st.input_lufs.toFixed(1) + " → " + root.st.lufs_i.toFixed(1) + " LUFS · pico " + root.st.max_peak_db.toFixed(1) + " dB"
+                      : "Sin master automático todavía"
+        more: root.st ? "Techo " + root.st.ceiling_db.toFixed(1) + " dB" + (root.st.compressed ? ", con compresión de master" : "") + ". " + root.st.note
+                      : "Los efectos están en Efectos, canal Master. Cada master queda como versión, aquí debajo, para elegirlo y exportarlo."
     }
 }

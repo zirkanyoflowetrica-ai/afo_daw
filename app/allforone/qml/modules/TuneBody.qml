@@ -147,13 +147,11 @@ Column {
         }
     }
 
-    Text {
-        visible: !root.studio || !root.studio.engineOk || root.trackId < 0 || !root.fx
-        width: root.width; wrapMode: Text.Wrap
-        text: !root.studio || !root.studio.engineOk ? "Motor nativo no disponible: el afinador corre en el motor."
-              : root.trackId < 0 ? "Sin pistas: carga o graba una voz y elígela aquí."
-              : "«" + root.trackName() + "» no tiene afinador. «Insertar afinador» lo pone al principio de su cadena; corrige mientras suena y al exportar."
-        color: Theme.ink; font.family: Theme.font; font.pixelSize: 13
+    Hint {
+        visible: !root.studio || !root.studio.engineOk || root.trackId < 0 || !root.fx; width: root.width; color: Theme.ink
+        icon: root.studio && root.studio.engineOk ? "tono" : "aviso"
+        text: !root.studio || !root.studio.engineOk ? "Motor nativo no disponible" : root.trackId < 0 ? "Sin pistas" : "«" + root.trackName() + "» sin afinador"
+        more: !root.studio || !root.studio.engineOk ? "El afinador corre en el motor." : root.trackId < 0 ? "Carga o graba una voz y elígela aquí." : "«Insertar afinador» lo pone al principio de su cadena; corrige mientras suena y al exportar."
     }
 
     // ---------------- pantalla ----------------
@@ -262,12 +260,12 @@ Column {
             }
         }
         Text { anchors.right: parent.right; anchors.rightMargin: 8; y: 6
-               text: "blanco: lo que se canta · color: la nota de la escala"
+               text: "blanco: voz · color: escala"
                color: Theme.lcdSoft; font.family: Theme.font; font.pixelSize: 11 }
         Text { anchors.centerIn: parent; visible: !root.hist.some(function (q) { return q[0] > 0 })
                text: !root.fx ? "Sin afinador en la pista"
                      : root.hist.length && root.studio.playing ? "Sin voz en este tramo"
-                     : "Pulsa Reproducir: aquí se dibuja el tono de la voz y su corrección"
+                     : "Pulsa Reproducir"
                color: Theme.lcdSoft; font.family: Theme.font; font.pixelSize: 13 }
     }
 
@@ -353,11 +351,12 @@ Column {
         Column {
             id: offCol
             x: 10; y: 8; width: parent.width - 20; spacing: 6
-            Text { width: parent.width; wrapMode: Text.Wrap; textFormat: Text.StyledText
-                   text: root.tn.method !== "psola"
-                         ? "<b>Al mezclar con IA · en vivo</b>: pone este afinador (AF-60) en las voces marcadas con la tonalidad confirmada, la intensidad elegida, velocidad según el tempo y rango según la voz. No toca el audio y se ajusta aquí después."
-                         : "<b>Al mezclar con IA · precisa</b>: afina las voces marcadas sin conexión (PSOLA, la más exacta en las pruebas) y pone en su pista una copia <i>_afinada</i>; el original queda intacto."
-                   color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 13 }
+            Hint {
+                width: parent.width; color: Theme.deviceInk; bold: true
+                icon: root.tn.method !== "psola" ? "tiempo" : "hecho"
+                text: root.tn.method !== "psola" ? "Mezcla automática: en vivo" : "Mezcla automática: precisa"
+                more: root.tn.method !== "psola" ? "Pone este afinador (AF-60) en las voces marcadas con la tonalidad confirmada, la intensidad elegida, velocidad según el tempo y rango según la voz. No toca el audio." : "Afina las voces marcadas sin conexión (PSOLA, la más exacta en las pruebas) y pone en su pista una copia _afinada; el original queda intacto."
+            }
             Row {                              // la mezcla automática solo afina con una tonalidad confirmada
                 spacing: 8
                 NeoButton {
