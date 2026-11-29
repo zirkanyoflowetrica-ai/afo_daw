@@ -57,3 +57,6 @@ La versión vigente es 0.1.1. Leer VOICE_FILE_CHECK.md: lectura float64 nativa y
 
 ## UX-01 vigente
 Cantoria 0.2.0 usa la experiencia descrita en DISENO_EXPERIENCIA.md y UX_HANDOFF.md. El coordinador anterior conserva las operaciones; el arranque normal muestra Inicio, sin formularios técnicos. No confundir el rediseño con homologación del micrófono o currículo completo.
+
+## EX-01 vigente
+Versión 0.3.0: leer EXERCISES_HANDOFF.md. Ejercicios por escala con modos Predeterminados, Personalizado y Libre. No se puntúa Libre y no se ha demostrado voz real en la entrada (pruebas ASIO en silencio).

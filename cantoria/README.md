@@ -1,8 +1,8 @@
 # Cantoria · Academia de voz y canto
 
-Nombre provisional adoptado el 29-11-2026. Fusiona Training M y Vocalis y retira las demás disciplinas de la aplicación activa. AllForOne sigue siendo el DAW independiente. Versión 0.2.0: primera entrega funcional, no academia completa homologada.
+Nombre provisional adoptado el 29-11-2026. Fusiona Training M y Vocalis y retira las demás disciplinas de la aplicación activa. AllForOne sigue siendo el DAW independiente. Versión 0.3.0: primera entrega funcional, no academia completa homologada.
 
-Entradas en E:/AFO: `Cantoria.exe`; `TrainingM.exe` y `Vocalis.exe` son alias compatibles. `AFHub.exe` abre el panel Cantoria + AllForOne. No requieren Python del sistema. Instalador: `release/Cantoria-0.2.0-Setup.exe`.
+Entradas en E:/AFO: `Cantoria.exe`; `TrainingM.exe` y `Vocalis.exe` son alias compatibles. `AFHub.exe` abre el panel Cantoria + AllForOne. No requieren Python del sistema. Instalador: `release/Cantoria-0.3.0-Setup.exe`.
 
 ## Uso
 
@@ -12,6 +12,8 @@ Entradas en E:/AFO: `Cantoria.exe`; `TrainingM.exe` y `Vocalis.exe` son alias co
 4. La práctica muestra notas a seguir, voz real y corrección sencilla. Detener guarda la toma; una práctica sin señal no recibe puntuación. Usar auriculares.
 5. Mi voz permite grabar, abrir un archivo y explorar sus tramos y curva. Canciones reúne base, letras LRC y melodía MIDI. Los detalles técnicos quedan detrás de una acción explícita.
 6. Progreso conserva resultados reales y actividad guiada en SQLite. La adaptación usa tres últimos resultados por módulo; los límites cómodos los confirma la persona.
+
+7. Ejercicios ofrece 15 escalas y 9 patrones, un editor personal con notas/silencios y duraciones y guardado local. Libre usa la escala como guía para cantar una canción propia: nota y curva en vivo, sin objetivo fijo ni puntuación. Las notas fuera de la escala se describen sin penalización. El menú junto a Guardar exporta melodías MIDI de los ejercicios con secuencia.
 
 Datos: `%LOCALAPPDATA%/Cantoria/`, sobrescribible con `CANTORIA_DATA`. No se borran `E:/AFO/data`, proyectos ni modelos. Los datos de teoría anteriores no se reinterpretan como habilidades de canto.
 
