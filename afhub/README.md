@@ -1,4 +1,4 @@
-# AF Hub 0.4.0
+# AF Hub 0.5.0
 
 Biblioteca nativa de escritorio para instalar y abrir Cantoria y AllForOne. Instalador completo offline: `release/AFHub-0.4.0-Setup.exe`, 472931073 bytes (aprox. 473 MB). Incluye ambos paquetes; los programas se instalan después desde el Hub, según elección del usuario. No hay servidor ni descargas remotas simuladas.
 

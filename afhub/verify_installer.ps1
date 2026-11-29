@@ -5,7 +5,7 @@ $allowed=[IO.Path]::GetFullPath((Join-Path $root '.cache'))+[IO.Path]::Directory
 if(-not $target.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase)){throw 'Destino fuera del workspace'}
 if(Test-Path $target){throw 'Destino existente; conservar antes de repetir'}
 $before=(Get-FileHash "$root/EXE/AllForOne.exe").Hash
-$p=Start-Process -FilePath "$root/release/AFHub-0.4.0-Setup.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/DIR=$target","/LOG=$root/logs/afhub/install.log" -PassThru -WindowStyle Hidden
+$p=Start-Process -FilePath "$root/release/AFHub-0.5.0-Setup.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/DIR=$target","/LOG=$root/logs/afhub/install.log" -PassThru -WindowStyle Hidden
 if(-not $p.WaitForExit(60000)){throw 'Instalación excedió tiempo esperado'}
 if($p.ExitCode -ne 0){throw "Instalador código $($p.ExitCode)"}
 $env:AFHUB_DATA=Join-Path $root 'logs/afhub/installed-library'

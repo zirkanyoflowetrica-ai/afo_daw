@@ -4,7 +4,7 @@ DAW modular gratuito para Windows: la interfaz original `templates/AllForOne/PLA
 aplicación de escritorio nativa (Qt Quick, sin navegador interno) con motor de audio nativo C++ (JUCE + Tracktion Engine), lógica en Python
 y la mezcla automática integrado por fases.
 
-**Versión actual: 0.3.0 (beta).** La interfaz nativa (sin navegador interno) se describe en `docs/INTERFAZ_NATIVA.md`.
+**Versión actual: 0.4.0 (beta).** La interfaz nativa (sin navegador interno) se describe en `docs/INTERFAZ_NATIVA.md`.
 
 ## Compilar y abrir (Windows 11 x64)
 
