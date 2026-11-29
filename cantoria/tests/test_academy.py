@@ -83,3 +83,27 @@ def test_guided_activity_and_rest(tmp_path):
     assert ex['events'][4]['beat']==8
     ex=generate(LESSONS[20],'Frase y pausa',repeats=2)
     assert ex['events'][7]['beat']==14
+
+def test_real_format_float64_stereo_and_odd_chunk(tmp_path):
+    import struct
+    rate=48000;count=rate//2
+    # The left channel is silent: the decoder must select the right one.
+    data=b''.join(struct.pack('<dd',0.,.2*math.sin(2*math.pi*220*i/rate)) for i in range(count))
+    fmt=struct.pack('<HHIIHH',3,2,rate,rate*16,16,64)
+    payload=b'WAVEJUNK'+struct.pack('<I',1)+b'x\0'+b'fmt '+struct.pack('<I',16)+fmt+b'data'+struct.pack('<I',len(data))+data
+    path=tmp_path/'voz con acentos á.wav';path.write_bytes(b'RIFF'+struct.pack('<I',len(payload))+payload)
+    result=native.analyze_file(str(path))
+    assert result['decoder']=='WAV IEEE float64'
+    assert result['channels']==2
+    assert result['seconds']==.5
+    assert all(abs(f['midi']-57)<.1 for f in result['frames'])
+    path.write_bytes(path.read_bytes()[:-1])
+    with pytest.raises(RuntimeError):native.analyze_file(str(path))
+
+def test_activity_regions_exclude_silence_and_group_short_pauses():
+    from cantoria.academy import activity_regions
+    frames=[dict(time=i*.04,rms=.02 if 25<=i<=50 or 60<=i<=75 or 120<=i<=130 else 0) for i in range(150)]
+    regions=activity_regions(frames)
+    assert len(regions)==2
+    assert regions[0]['start']==1.
+    assert regions[0]['end']==3.08

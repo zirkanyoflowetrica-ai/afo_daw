@@ -1,8 +1,8 @@
 # Cantoria · Academia de voz y canto
 
-Nombre provisional adoptado el 29-11-2026. Fusiona Training M y Vocalis y retira las demás disciplinas de la aplicación activa. AllForOne sigue siendo el DAW independiente. Versión 0.1.0: primera entrega funcional, no academia completa homologada.
+Nombre provisional adoptado el 29-11-2026. Fusiona Training M y Vocalis y retira las demás disciplinas de la aplicación activa. AllForOne sigue siendo el DAW independiente. Versión 0.1.1: primera entrega funcional, no academia completa homologada.
 
-Entradas en E:/AFO: `Cantoria.exe`; `TrainingM.exe` y `Vocalis.exe` son alias compatibles. `AFHub.exe` abre el panel Cantoria + AllForOne. No requieren Python del sistema. Instalador: `release/Cantoria-0.1.0-Setup.exe`.
+Entradas en E:/AFO: `Cantoria.exe`; `TrainingM.exe` y `Vocalis.exe` son alias compatibles. `AFHub.exe` abre el panel Cantoria + AllForOne. No requieren Python del sistema. Instalador: `release/Cantoria-0.1.1-Setup.exe`.
 
 ## Uso
 

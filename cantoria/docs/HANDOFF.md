@@ -51,3 +51,6 @@ La puntuación de módulos guiados no se presenta como evaluación objetiva de e
 ## Precauciones para el siguiente lote
 
 No activar el runtime histórico de Training M en accesos directos nuevos. No borrar datos antiguos ni redefinir aciertos de teoría como afinación. No añadir DSP Python. La cola SPSC descarta muestras cuando se llena: una evaluación con pérdidas se invalida. El laboratorio de archivo toma el primer canal: usar voz mono aislada. La ventana YIN es de 80 ms con salto de 40 ms, con límites aproximados 55–1200 Hz. No prometer latencia física no medida.
+
+## Actualización VOZ-02
+La versión vigente es 0.1.1. Leer VOICE_FILE_CHECK.md: lectura float64 nativa y corrección de solicitud de canales ASIO; la entrada abre, pero las pruebas de 2 s recibieron silencio. Los 29 tests actuales pasan. La afirmación anterior de que ASIO no activaba entradas estaba afectada por un fallo de configuración ya corregido.

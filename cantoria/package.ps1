@@ -17,7 +17,7 @@ $env:PYTHONPATH=$PSScriptRoot
 if($LASTEXITCODE -ne 0){throw 'Pruebas fallidas; no publicar'}
 & $py -m PyInstaller --noconfirm --clean --windowed --onedir --name CantoriaApp --paths $PSScriptRoot --collect-submodules cantoria --distpath "$Root/.cache/cantoria-dist" --workpath "$Root/.cache/cantoria-build" --specpath "$Root/.cache/cantoria-spec" run.py
 if($LASTEXITCODE -ne 0){throw 'Error al empaquetar aplicación'}
-$destination=Join-Path $Root 'Programs/Cantoria-0.1.0'
+$destination=Join-Path $Root 'Programs/Cantoria-0.1.1'
 if(Test-Path $destination){throw 'Destino existente. Versiona antes de reemplazar.'}
 Copy-Item -LiteralPath "$Root/.cache/cantoria-dist/CantoriaApp" -Destination $destination -Recurse
 Copy-Item "$Root/LICENSE","$Root/THIRD_PARTY_NOTICES.md" -Destination $destination

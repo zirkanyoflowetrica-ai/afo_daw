@@ -6,7 +6,7 @@ $allowed=[IO.Path]::GetFullPath((Join-Path $root '.cache'))+[IO.Path]::Directory
 if(-not $target.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase)){throw 'Destino de prueba fuera del workspace'}
 if(Test-Path $target){throw 'La prueba necesita un destino nuevo; conservar el anterior antes de repetir'}
 $before=(Get-FileHash "$root/EXE/AllForOne.exe").Hash
-$p=Start-Process -FilePath "$root/release/Cantoria-0.1.0-Setup.exe" -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/DIR=$target","/LOG=$root/logs/cantoria/install.log") -WindowStyle Hidden -PassThru
+$p=Start-Process -FilePath "$root/release/Cantoria-0.1.1-Setup.exe" -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/DIR=$target","/LOG=$root/logs/cantoria/install.log") -WindowStyle Hidden -PassThru
 if(-not $p.WaitForExit(60000)){throw 'Instalación excedió tiempo esperado'}
 if($p.ExitCode -ne 0){throw "Instalador código $($p.ExitCode)"}
 $env:CANTORIA_DATA=Join-Path $target 'user-data'

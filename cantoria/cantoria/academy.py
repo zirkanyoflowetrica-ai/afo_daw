@@ -74,6 +74,16 @@ def score(events, frames, bpm, latency=0., tolerance=50):
                             onset_ms=(voiced[0]["time"]-start)*1000 if voiced else None))
     return dict(score=round(100*statistics.mean([r["accuracy"] for r in results]),1) if results else 0, notes=results, measured_frames=len(frames))
 
+def activity_regions(frames,threshold=.003,gap=.6):
+    """Group observed level activity; not transcription or speaker identity."""
+    regions=[]
+    for f in frames:
+        if f['rms']<threshold:continue
+        start=f['time'];end=start+.08
+        if regions and start-regions[-1]['end']<=gap:regions[-1]['end']=end
+        else:regions.append(dict(start=start,end=end))
+    return [r for r in regions if r['end']-r['start']>=.25]
+
 class Profile:
     def __init__(self,path):
         Path(path).parent.mkdir(parents=True,exist_ok=True)

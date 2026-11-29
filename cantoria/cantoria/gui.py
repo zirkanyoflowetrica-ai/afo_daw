@@ -12,8 +12,8 @@ from PySide6.QtCore import Qt, QTimer, QUrl, Signal, QObject
 from PySide6.QtGui import QColor, QPainter, QPen, QFont, QShortcut, QKeySequence, QValidator
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QPushButton,QComboBox,QSpinBox,QDoubleSpinBox,QListWidget,QTabWidget,QTextBrowser,QFileDialog,QProgressBar,QSplitter)
 from PySide6.QtMultimedia import QMediaPlayer,QAudioOutput
-from .academy import LESSONS,Profile,generate,score,export_midi,import_midi
-from . import cantoria_native as native
+from .academy import LESSONS,Profile,generate,score,export_midi,import_midi,activity_regions
+from . import cantoria_native as native, __version__
 
 COLORS=dict(bg='#101823',panel='#1b2e3c',text='#eff4f8',muted='#b0bfcd',accent='#5ddac6',voice='#ffce73')
 NAMES=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si']
@@ -55,7 +55,7 @@ class Plot(QWidget):
             if previous:p.drawLine(*previous,*point)
             previous=point
         p.setPen(QColor(COLORS['text']));p.drawLine(int(x(self.cursor)),0,int(x(self.cursor)),self.height())
-        p.drawText(left,self.height()-5,'Objetivo: turquesa  ·  Tu voz: ámbar  ·  Ventana: 12 s')
+        p.drawText(left,self.height()-5,('Objetivo: turquesa  ·  ' if self.events else '')+'Tu voz: ámbar  ·  Ventana: 12 s')
 
 class Signals(QObject):
     analyzed=Signal(object,str)
@@ -67,7 +67,7 @@ class Window(QMainWindow):
         self.setWindowTitle('Cantoria · Academia de voz y canto');self.resize(1240,840);self.setMinimumSize(1000,720)
         self.setStyleSheet(f"QWidget{{background:{COLORS['bg']};color:{COLORS['text']};font:14px 'Segoe UI';}} QLabel{{background:transparent;}} QPushButton,QComboBox,QSpinBox,QDoubleSpinBox{{background:{COLORS['panel']};border:1px solid #55717d;border-radius:6px;padding:7px;min-height:26px;}} QPushButton:hover{{border-color:{COLORS['accent']};}} QPushButton:disabled{{color:#94a4b4;}} QListWidget,QTextBrowser{{background:{COLORS['panel']};border:0;padding:8px;}} QListWidget::item{{padding:9px;}} QListWidget::item:selected{{background:#35505e;}} QTabBar::tab{{padding:12px;}} QTabBar::tab:selected{{color:{COLORS['accent']};}}")
         central=QWidget();self.setCentralWidget(central);layout=QVBoxLayout(central)
-        header=QHBoxLayout();title=QLabel('CANTORIA');title.setStyleSheet('font-size:28px;font-weight:700;color:#5ddac6;');header.addWidget(title);header.addWidget(QLabel('Tu voz. Tu ritmo. Tu camino.'));header.addStretch();header.addWidget(QLabel('Academia hermana de AllForOne · 0.1'));layout.addLayout(header)
+        header=QHBoxLayout();title=QLabel('CANTORIA');title.setStyleSheet('font-size:28px;font-weight:700;color:#5ddac6;');header.addWidget(title);header.addWidget(QLabel('Tu voz. Tu ritmo. Tu camino.'));header.addStretch();header.addWidget(QLabel('Academia hermana de AllForOne · '+__version__));layout.addLayout(header)
         self.tabs=QTabWidget();layout.addWidget(self.tabs)
         practice=QWidget();self.tabs.addTab(practice,'Academia');body=QHBoxLayout(practice)
         self.modules=QListWidget();self.modules.setMaximumWidth(245)
@@ -111,6 +111,7 @@ class Window(QMainWindow):
     def build_audio(self):
         tab=QWidget();self.tabs.addTab(tab,'Audio');v=QVBoxLayout(tab);form=QFormLayout();v.addLayout(form)
         self.driver=QComboBox();self.input=QComboBox();self.output_device=QComboBox();self.channel=QSpinBox();self.channel.setRange(1,64)
+        self.channel.setValue(int(self.profile.get('audio_channel',1)))
         form.addRow('Controlador',self.driver);form.addRow('Entrada',self.input);form.addRow('Salida',self.output_device);form.addRow('Canal del micrófono',self.channel)
         self.latency=QDoubleSpinBox();self.latency.setRange(-500,1000);self.latency.setSuffix(' ms');self.latency.setValue(float(self.profile.get('latency',0)));form.addRow('Compensación temporal manual',self.latency)
         self.add_button(v,'Actualizar dispositivos',self.refresh);self.add_button(v,'Abrir dispositivo',self.open_audio);self.add_button(v,'Comprobar entrada / laboratorio en vivo',self.monitor)
@@ -118,15 +119,24 @@ class Window(QMainWindow):
         info=QLabel('Usa auriculares. Escuchar y cantar son pasos separados para que la referencia no puntúe como tu voz.\nElige ASIO o Windows Audio si aparecen disponibles. La prueba física de latencia requiere tu equipo.\nLa compensación desplaza la ventana de evaluación; no modifica el audio.');info.setWordWrap(True);v.addWidget(info);v.addStretch()
         self.driver.currentIndexChanged.connect(self.driver_changed);self.refresh()
     def refresh(self):
-        self.devices=self.audio.devices();self.driver.clear();self.driver.addItems([d['driver'] for d in self.devices]);self.driver_changed()
+        self.devices=self.audio.devices();self.driver.clear();self.driver.addItems([d['driver'] for d in self.devices])
+        saved=self.driver.findText(self.profile.get('audio_driver','Windows Audio'))
+        if saved>=0:self.driver.setCurrentIndex(saved)
+        self.driver_changed()
     def driver_changed(self):
         index=self.driver.currentIndex();self.input.clear();self.output_device.clear()
         if 0<=index<len(self.devices):
             self.input.addItems(self.devices[index]['inputs']);self.output_device.addItems(self.devices[index]['outputs'])
+            if self.driver.currentText()==self.profile.get('audio_driver',''):
+                for control,key in [(self.input,'audio_input'),(self.output_device,'audio_output')]:
+                    saved=control.findText(self.profile.get(key,''))
+                    if saved>=0:control.setCurrentIndex(saved)
     def open_audio(self):
         self.stop();error=self.audio.open(self.driver.currentText(),self.input.currentText(),self.output_device.currentText(),self.channel.value()-1)
         if error:raise RuntimeError(error)
-        info=self.audio.info();self.device_label.setText(str(info));self.profile.set('latency',self.latency.value());self.notice('Dispositivo abierto. Comprueba que el nivel responde a tu voz.')
+        info=self.audio.info();self.device_label.setText(str(info));self.profile.set('latency',self.latency.value())
+        for key,value in [('audio_driver',self.driver.currentText()),('audio_input',self.input.currentText()),('audio_output',self.output_device.currentText()),('audio_channel',self.channel.value())]:self.profile.set(key,value)
+        self.notice('Entrada abierta. Comprueba que el nivel responde a tu voz.' if info.get('inputs') else 'Salida abierta; no hay entrada de micrófono disponible.')
     def choose(self,index):
         self.stop();self.lesson=LESSONS[max(0,index)];self.heading.setText(self.lesson.title);self.help.setText(self.lesson.instruction)
         self.variant.blockSignals(True);self.variant.clear();self.variant.addItems(list(self.lesson.patterns));self.variant.blockSignals(False);self.regenerate()
@@ -207,19 +217,30 @@ class Window(QMainWindow):
             try:self.audio.save(str(path));self.take_path=path;self.statusBar().showMessage('Toma guardada: '+str(path))
             except Exception as e:self.statusBar().showMessage('No se guardó la toma: '+str(e))
         if hasattr(self,'player'):self.player.stop()
+        self.region_end=None
     def build_lab(self):
         tab=QWidget();self.tabs.addTab(tab,'Laboratorio y canciones');v=QVBoxLayout(tab)
         self.lab_live=QLabel('Sin audio observado');v.addWidget(self.lab_live);self.spectrum=QLabel('El espectro aparecerá al capturar audio.');self.spectrum.setWordWrap(True);v.addWidget(self.spectrum)
         row=QHBoxLayout();self.add_button(row,'Analizar archivo',self.analyze_file);self.add_button(row,'Escuchar última toma',self.play_take);self.add_button(row,'Importar melodía MIDI',self.load_midi);v.addLayout(row)
         row=QHBoxLayout();self.add_button(row,'Abrir base de karaoke',self.load_backing);self.add_button(row,'Abrir letras LRC',self.load_lyrics);self.add_button(row,'Reproducir base',lambda:self.player.play());self.add_button(row,'Detener',self.stop);v.addLayout(row)
         self.lyric=QLabel('Letras sincronizadas · Abre un archivo LRC');self.lyric.setWordWrap(True);self.lyric.setStyleSheet('font-size:24px;color:#ffce73;');v.addWidget(self.lyric)
+        self.lab_plot=Plot();v.addWidget(self.lab_plot)
         self.report=QTextBrowser();v.addWidget(self.report,1)
+        seek=QHBoxLayout();self.regions=QComboBox();self.regions.setMinimumWidth(260);seek.addWidget(self.regions)
+        self.seek=QDoubleSpinBox();self.seek.setRange(0,600);self.seek.setDecimals(2);self.seek.setSuffix(' s');seek.addWidget(QLabel('Ver desde'));seek.addWidget(self.seek)
+        self.seek.valueChanged.connect(self.seek_file);self.regions.activated.connect(self.select_region)
+        self.add_button(seek,'Escuchar este tramo',self.play_region);self.add_button(seek,'Reabrir último archivo',lambda:self.load_file(self.profile.get('last_file','')));v.addLayout(seek)
         label=QLabel('Archivos: voz monofónica aislada para análisis. La base de karaoke se reproduce sin puntuación automática.\nLa FFT muestra energía espectral; pYIN, formantes LPC y medición dedicada de vibrato siguen pendientes.');label.setWordWrap(True);v.addWidget(label)
     def analyze_file(self):
         if self.busy:return
         path,_=QFileDialog.getOpenFileName(self,'Analizar voz aislada','','Audio (*.wav *.flac *.aiff *.mp3)')
         if not path:return
+        self.load_file(path)
+    def load_file(self,path):
+        if self.busy:return
+        if not Path(path).is_file():raise ValueError('No se encuentra el archivo de voz')
         self.stop();self.busy=True;self.notice('Analizando archivo local…')
+        self.analysis_path=str(path);self.profile.set('last_file',path)
         def work():
             try:self.signals.analyzed.emit(native.analyze_file(path),'')
             except Exception as e:self.signals.analyzed.emit(None,str(e))
@@ -229,7 +250,26 @@ class Window(QMainWindow):
         if error:self.notice(error);return
         self.file_result=result;self.frames=result['frames'];self.plot.frames=self.frames;self.plot.offset=0;self.plot.cursor=0;self.plot.update()
         voiced=[f['midi'] for f in self.frames if f['midi']>0];summary=dict(seconds=result['seconds'],windows=len(self.frames),voiced=len(voiced),median_midi=statistics.median(voiced) if voiced else None,dispersion_cents=statistics.pstdev(voiced)*100 if len(voiced)>1 else None)
-        self.report.setText(json.dumps(summary,ensure_ascii=False,indent=2));self.notice('Archivo analizado. Estadísticas descriptivas; no se ha guardado como progreso cantado.')
+        regions=activity_regions(self.frames);self.regions.clear()
+        def stamp(t):return f'{int(t//60):02d}:{t%60:05.2f}'
+        for r in regions:self.regions.addItem(f'{stamp(r["start"])} – {stamp(r["end"])}',r)
+        if voiced:
+            ordered=sorted(voiced);self.plot.low=max(12,int(ordered[len(ordered)//20])-2);self.plot.high=min(120,int(ordered[len(ordered)*19//20])+2)
+        self.lab_plot.frames=self.frames;self.lab_plot.low=self.plot.low;self.lab_plot.high=self.plot.high
+        first=regions[0]['start'] if regions else 0;self.seek.setValue(first);self.seek_file(first)
+        details='\n'.join(f'{stamp(r["start"])} – {stamp(r["end"])}' for r in regions)
+        self.report.setPlainText(f'{Path(self.analysis_path).name}\nDuración: {stamp(result["seconds"])} · Ventanas con altura fiable: {len(voiced)} ({len(voiced)*.04:.1f} s aprox.)\n\nTramos de actividad vocal estimada:\n{details or "Sin señal suficiente"}\n\nActividad estimada por nivel; no transcribe palabras ni distingue cantantes.\nNo se guardó como progreso de micrófono.\n\n'+json.dumps(summary,ensure_ascii=False,indent=2))
+        self.lab_live.setText(f'Archivo real analizado · {len(regions)} tramos de actividad · {len(voiced)} ventanas con altura')
+        self.notice('Archivo recibido y analizado. Elige un tramo para ver su curva y escucharlo.')
+    def seek_file(self,value):
+        if not self.file_result:return
+        for plot in (self.plot,self.lab_plot):plot.cursor=value+3;plot.offset=0;plot.update()
+    def select_region(self,index):
+        region=self.regions.itemData(index)
+        if region:self.seek.setValue(region['start'])
+    def play_region(self):
+        if not self.file_result:raise ValueError('Analiza primero un archivo')
+        self.stop();region=self.regions.currentData();self.region_end=region['end'] if region else None;self.player.setSource(QUrl.fromLocalFile(self.analysis_path));self.player.setPosition(round(self.seek.value()*1000));self.player.play()
     def play_take(self):
         if not self.take_path:raise ValueError('Aún no hay una toma grabada en esta sesión')
         self.stop();self.player.setSource(QUrl.fromLocalFile(str(self.take_path)));self.player.play()
@@ -245,6 +285,7 @@ class Window(QMainWindow):
                 for minute,second in marks:self.lyrics.append((int(minute)*60+float(second),text))
             self.lyrics.sort();self.notice(f'{len(self.lyrics)} líneas sincronizadas cargadas')
     def update_lyrics(self,position):
+        if getattr(self,'region_end',None) is not None and position/1000>=self.region_end:self.player.stop();self.region_end=None
         lines=[text for t,text in self.lyrics if t<=position/1000];self.lyric.setText(lines[-1] if lines else '…')
     def load_midi(self):
         path,_=QFileDialog.getOpenFileName(self,'Melodía vocal monofónica','','MIDI (*.mid *.midi)')
@@ -273,6 +314,11 @@ def main():
     app=QApplication.instance() or QApplication(sys.argv)
     data=Path(os.environ.get('CANTORIA_DATA',str(Path(os.environ.get('LOCALAPPDATA',Path.home()))/'Cantoria')))
     window=Window(data);window.show()
+    if '--open-audio' in sys.argv:QTimer.singleShot(0,lambda:window.safe(window.open_audio))
+    if '--analyze-file' in sys.argv:
+        index=sys.argv.index('--analyze-file')
+        if index+1<len(sys.argv):
+            path=sys.argv[index+1];window.tabs.setCurrentIndex(2);QTimer.singleShot(0,lambda:window.safe(lambda:window.load_file(path)))
     if '--smoke-test' in sys.argv:
         QTimer.singleShot(1500,lambda:window.grab().save(str(data/'smoke.png')))
         QTimer.singleShot(2200,window.close)
