@@ -18,9 +18,7 @@ Source: "..\Programs\Cantoria-0.3.0\*"; DestDir: "{app}\Programs\Cantoria-0.3.0"
 Source: "..\Cantoria.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\TrainingM.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\Vocalis.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\AFHub.exe"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{group}\Cantoria"; Filename: "{app}\Cantoria.exe"
-Name: "{group}\AF Hub"; Filename: "{app}\AFHub.exe"
 [Run]
 Filename: "{app}\Cantoria.exe"; Description: "Abrir Cantoria"; Flags: nowait postinstall skipifsilent

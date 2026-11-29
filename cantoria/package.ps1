@@ -24,7 +24,7 @@ Copy-Item "$Root/LICENSE","$Root/THIRD_PARTY_NOTICES.md" -Destination $destinati
 & cl.exe /nologo /std:c++20 /O2 /MT /EHsc native/launcher.cpp /Fe:"$Root/.cache/Cantoria.exe" /Fo:"$Root/.cache/cantoria-launcher.obj" /link /SUBSYSTEM:WINDOWS user32.lib
 if($LASTEXITCODE -ne 0){throw 'Error al compilar launcher'}
 $stamp=Get-Date -Format yyyyMMdd-HHmmss
-foreach($name in @('Cantoria.exe','TrainingM.exe','Vocalis.exe','AFHub.exe')){
+foreach($name in @('Cantoria.exe','TrainingM.exe','Vocalis.exe')){
  if(Test-Path "$Root/$name"){Copy-Item -LiteralPath "$Root/$name" -Destination "$Root/logs/cantoria/$name.$stamp.before"}
  Copy-Item -LiteralPath "$Root/.cache/Cantoria.exe" -Destination "$Root/$name"
 }
