@@ -117,3 +117,8 @@ Hecho también: C9 preescucha del laboratorio con pistas reales (borrador → en
 Hecho también: C11 perfil del equipo (la IA elige modelo y descansa la gráfica según tu PC).
 Hecho también: C12 «Rehacer con IA» en Pistas (divide el clip con S, pulsa el botón; Ctrl+Z lo deshace).
 Hecho también: C10 sampler nativo: los pads de Batería suenan con golpes grabados (botón «Golpes del laboratorio»).
+
+
+## Ecosistema · 28-11-2026
+| ID | dueño | estado | archivos | hecho cuando |
+| ECO-01 | X | ✓ c9b3691 | `app/afcore/`, `app/training_m/`, `app/af_hub/`, `tests/test_ecosystem.py`, `Documentation/`, `CLAUDE.md`, `TrainingM.bat`, `AFHub.bat`, `AGENTS.md` (solo apéndice), `docs/TAREAS.md` (solo apéndice) | Núcleo y ejercicios iniciales, instalación local verificada con activación atómica, regresiones registradas y relevo; no equivale al producto completo |

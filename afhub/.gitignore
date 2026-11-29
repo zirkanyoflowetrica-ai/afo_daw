@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+*.res
+assets/*.bmp
+assets/*.png
+assets/*.ico

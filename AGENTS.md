@@ -56,3 +56,6 @@ Pruebas de mezcla, afinación y master: **proyectos completos** de varios géner
 El tablero es `docs/TAREAS.md`, una línea por tarea: `ID | dueño | estado | archivos | hecho cuando`.
 Cada IA solo toca los archivos de sus tareas abiertas; para tocar otros, primero se apunta en el
 tablero. Una tarea se cierra con commit en `main` («ID: …») y la prueba de su línea pasada.
+
+## Ecosistema AllForOne + Training M + AFCore + AF Hub (28-11-2026)
+El alcance nuevo está en `Documentation/MASTER_PLAN.md`; leer `Documentation/HANDOFF.md` y continuar usando `docs/TAREAS.md` como único tablero. Conservar estructura y cambios existentes de AFO. Las apps nuevas están en `app/training_m` y `app/af_hub`; contratos en `app/afcore`. No trasladar DSP a Python. Documentar cada lote en CHANGELOG, DECISIONS y TESTING de Documentation/ y actualizar HANDOFF. No equiparar prototipos iniciales con academias o distribución terminadas.

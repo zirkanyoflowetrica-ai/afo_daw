@@ -1,0 +1,2 @@
+# Entrada para Claude
+Leer AGENTS.md, Documentation/HANDOFF.md y docs/TAREAS.md. El tablero existente es único; reclamar archivos antes de editar. Conservar cambios previos y no cerrar tareas sin evidencia. Plan del ecosistema: Documentation/MASTER_PLAN.md; fases y criterios: Documentation/ROADMAP.md. Registrar cambios, decisiones, pruebas reales y siguiente tarea en Documentation/. AFO mantiene sus reglas de motor nativo y UI QML.
