@@ -14,7 +14,7 @@ Qué hay en cada carpeta, quién manda en cada tema y qué sobra. Si una carpeta
 | `afhub/` | AF Hub vigente: biblioteca, instalación, actualización |
 | `cantoria/` | Cantoria (academia de voz) |
 | `templates/` | Temas |
-| `ejemplos/` | Proyecto del tutorial |
+| `ejemplos/` | Proyecto del tutorial y la instrumental del productor (DEMO IA) |
 | `scripts/` | Guiones para el usuario (menú Scripts) |
 | `tests/`, `tools/`, `cmake/`, `installer/` | Pruebas, construcción y empaquetado |
 

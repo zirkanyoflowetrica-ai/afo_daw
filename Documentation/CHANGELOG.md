@@ -5,3 +5,7 @@ Objetivo: establecer coordinación y primera sección funcional sin alterar los 
 Archivos: app/afcore/*, app/training_m/*, app/af_hub/*, tests/test_ecosystem.py, TrainingM.bat, AFHub.bat, Documentation/*, CLAUDE.md; apéndices en AGENTS.md y docs/TAREAS.md.
 Decisiones: ECO-D01 a ECO-D04. Se conserva el diff previo en logs/ecosystem/existing-changes.patch y estado en git-before.txt; los archivos no rastreados originales permanecen en su sitio (el patch no los incluye).
 Resultados: consultar TESTING.md para comandos y evidencia. No se modifica ni se empaqueta el DAW. Pendientes: roadmap y handoff.
+
+## PRO-01 · 29-11-2026 · Claude
+Objetivo: el generador trabaja como un productor de samples. Archivos en docs/TAREAS.md; funcionamiento en docs/IA_LOCAL.md.
+Decisiones: el tono pedido manda si encaja casi igual que el medido; las pistas separadas sin sonido no se quedan; los coros generados entran como apoyo, no como voz principal; la mezcla automática baja juntas las voces si pasan de +2 dB sobre la música (medido en un proyecto real de 5 voces: de 4,8 a 2,5 dB; en trap, balada, reguetón y rock de prueba no cambia nada).

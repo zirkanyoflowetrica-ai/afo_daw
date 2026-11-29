@@ -1619,6 +1619,54 @@ def _h2_checks(rep, app, host, window, ev, walk, named) -> None:
               not busy and q == ["Cuerdas", "Percusión"] and log == [["Guitarra", "bad"]] and not ev("seq.layersBusy"), [q, log])
     ev("seq.layerLog = []")
     ev("layoutCommand('dropTrack', '%s', null)" % new["uid"])
+
+    # ---------------- PRO-01: el productor (sin motor de IA: se le dan los resultados) ----------------
+    ev("seq.setCfg('ia', 'inst', true)")
+    ev("seq.setCfg('ia', 'prompt', 'Trap con piano y 808 a 140 bpm en Fa menor; flauta en el coro que crece, guitarra eléctrica cortada en la intro')")
+    ev("newTrack('gen')")
+    _wait(app, lambda: False, 0.8, host)
+    names = {i.objectName(): i for i in walk(window.contentItem()) if i.objectName()}
+    rc = ev("seq.recipe")
+    tiny = [n for n, i in names.items() if n.startswith(("melSec_", "melMov_", "melTreat_", "melDel_", "pro_", "melodyAdd")) and min(i.width(), i.height()) < 24]
+    rep.check("PRO-01: el pedido se lee al escribir: base, tempo, tono y una melodía por instrumento nombrado",
+              rc["bpm"] == 140 and rc["key"] == "F" and {"base_808", "base_Piano", "melody_0", "melody_1", "pro_split"} <= set(names)
+              and [[x["label"], x["section"], x["motion"], x["treat"]] for x in rc["layers"]]
+              == [["Flauta", "Estribillo", "crece", ""], ["Guitarra eléctrica", "Intro", "fijo", "cortes"]] and not tiny,
+              [rc["base"], rc["layers"], tiny])
+    ev("seq.editRecipe(0, {section: 'Puente'})"), ev("seq.addRecipe('Violín')")
+    e2 = ev("seq.recipe.layers.map(function (x) { return [x.label, x.section, x.part] })")
+    ev("seq.editRecipe(2, null)"), ev("seq.editRecipe(0, {section: 'Estribillo'})")
+    rep.check("PRO-01: las melodías se cambian de sección, se añaden y se quitan",
+              e2[0][1] == "Puente" and e2[2] == ["Violín", "Estribillo", "Cuerdas"] and len(ev("seq.recipe.layers")) == 2, e2)
+    window.grabWindow().save(str(paths.logs_dir() / "selftest_productor.png"))
+    ev("newBox.close()")
+    m0, t0, k0 = ev("markers"), ev("bpm"), ev("songKey")
+    ev("setSongInfo([], [{label:'Intro',start:0,end:8},{label:'Estrofa',start:8,end:16},{label:'Estribillo',start:16,end:24},{label:'Estribillo',start:24,end:32}], null)")
+    ls = ev("seq.recipeLayers(seq.recipe.layers, 'Trap')")
+    rep.check("PRO-01: cada melodía va a todas las secciones pedidas, con su tramo y su nombre",
+              [[x["label"], x["range"], x["spanName"]] for x in ls]
+              == [["Flauta", [16, 24], "Estribillo 1"], ["Flauta", [24, 32], "Estribillo 2"], ["Guitarra eléctrica", [0, 8], "Intro"]], ls)
+    n1 = len(ev("tracks"))
+    stems = []
+    for j, lab in enumerate(("Bombo", "Otros")):
+        p = tmp / (lab + ".wav")
+        sf.write(str(p), np.column_stack([0.2 * np.sin(2 * np.pi * (60 + 200 * j) * np.arange(32 * 48000) / 48000)] * 2), 48000)
+        ev("seq.addGenerated(%s, %s, %s)" % (json.dumps(str(p)), json.dumps(lab), json.dumps(lab)))
+        tr = ev("tracks[tracks.length - 1]")
+        stems.append({"label": lab, "path": str(p), "uid": tr["uid"], "id": tr["id"]})
+    ev("seq.producer = %s" % json.dumps({"step": "arrange", "parent": "", "sections": ev("markers"), "seconds": 32, "stems": stems, "recipe": {"layers": [], "style": "Trap"}}))
+    ev("seq.onProducer({type:'producer', phase:'arranged', ok:true, keep:{'Bombo': [[8, 24]], 'Otros': [[0, 32]]}, muted: []})")
+    _wait(app, lambda: False, 0.4, host)
+    cl = ev("seq.trackOf('%s').aclips.map(function (c) { return [c.start, c.length, c.offset] })" % stems[0]["uid"])
+    rep.check("PRO-01: el arreglo recorta el bombo a sus secciones y el paso queda hecho",
+              len(cl) == 1 and all(abs(a - b) < 0.02 for a, b in zip(cl[0], (8, 16, 8))) and ev("seq.producer.step") == "done", cl)
+    tc = ev("[seq.treatClips({start:16,length:8,offset:0}, 'cortes').length, seq.treatClips({start:16,length:8,offset:0}, 'grave')[0].semitones, seq.applyMuffle('%s')]" % stems[1]["uid"])
+    rep.check("PRO-01: samples cortado, grave y filtrado", tc[0] > 8 and tc[1] == -12 and tc[2] is True, tc)
+    for s in stems:
+        ev("layoutCommand('dropTrack', '%s', null)" % s["uid"])
+    ev("seq.producer = null")
+    ev("setSongInfo([], %s, null)" % json.dumps(m0))
+    rep.check("PRO-01: no toca tempo ni tono de un proyecto con música", ev("bpm") == t0 and ev("songKey") == k0 and len(ev("tracks")) == n1, [t0, k0])
     shutil.rmtree(tmp, ignore_errors=True)
 
 

@@ -711,6 +711,7 @@ QtObject {
     // F5: lo generado recuerda cómo se hizo (gen) y «Regenerar» pone otra versión como toma de su pista
     property string genUid: ""          // pista que recibe la próxima generación como toma ("" = pista nueva)
     property string genKind: "song"     // song | part
+    property var songCfg: ({})          // con qué ajustes se pidió la canción que se está generando
     function regenerate(uid) {
         var t = trackOf(uid)
         if (!t || !t.gen) { studio.toast("Esa pista no salió de «Generar con IA»"); return false }
@@ -723,31 +724,34 @@ QtObject {
         return true
     }
     function applyGenerated(ev) {
-        var kind = genKind, cfg = Object.assign({}, kind === "part" && genCfg ? genCfg : draftIa), t = trackOf(genUid)
+        var kind = genKind, cfg = Object.assign({}, kind === "part" && genCfg ? genCfg : songCfg), t = trackOf(genUid)
         var fit = ev.meta && ev.meta.fit ? ev.meta.fit : null
         if (ev.meta && ev.meta.range) cfg.range = ev.meta.range
         genUid = ""
         aiMsg = ev.message
         if (!t) {
-            if (!addGenerated(ev.path, ev.title, kind === "part" ? cfg.part.replace(" / teclados", "") + (cfg.spanName ? " · " + cfg.spanName : "") : "")) return
+            if (!addGenerated(ev.path, ev.title, kind === "part" ? (cfg.label || cfg.part.replace(" / teclados", "")) + (cfg.spanName ? " · " + cfg.spanName : "") : "")) return
             var nt = studio.tracks[studio.tracks.length - 1]
             replace(nt.uid, { gen: { kind: kind, cfg: cfg, fit: fit } })
             if (kind === "part") {
                 replace(nt.uid, { color: layerKind(cfg.part)[2] })
                 nt = trackOf(nt.uid)
-                var pc = partClip(ev, nt.len), pe = studio.call("clipEdit", nt.id, JSON.stringify({ op: "set", clips: [pc] }))
+                var pc = partClip(ev, nt.len), pe = studio.call("clipEdit", nt.id, JSON.stringify({ op: "set", clips: treatClips(pc, cfg.treat) }))
                 if (pe.ok) replace(nt.uid, { aclips: pe.clips }); else studio.toast(pe.error)
                 if (fit && fit.gain) studio.setTrackMixUid(nt.uid, MD.dbToFader(fit.gain), 50)
                 applyMotion(nt.uid, cfg.motion, pc.start, pc.start + pc.length)
+                if (cfg.treat === "filtrado") applyMuffle(nt.uid)
+                if (cfg.part === "Coros") studio.mixer.setTrackRole(nt.id, "B")   // acompañan: no son la voz principal
             }
             studio.toast("Pista nueva: " + nt.name)
+            if (kind === "song" && producer && producer.step === "compose") producerMeasure(nt.uid, ev)
             return
         }
         var before = t.aclips || []
         var r = studio.call("trackSetSource", t.id, ev.path)
         if (!r.ok) { studio.toast(r.error); return }
         var at = before.length ? before[0].start : 0, len = r.track.length_seconds || t.len
-        var ce = studio.call("clipEdit", t.id, JSON.stringify({ op: "set", clips: [kind === "part" && ev.meta ? partClip(ev, len) : { start: at, length: len, offset: 0 }] }))
+        var ce = studio.call("clipEdit", t.id, JSON.stringify({ op: "set", clips: kind === "part" && ev.meta ? treatClips(partClip(ev, len), cfg.treat) : [{ start: at, length: len, offset: 0 }] }))
         var clips = ce.ok ? ce.clips : r.clips
         replace(t.uid, { aclips: clips, peaks: ce.peaks || r.track.peaks || [], len: len, gen: { kind: kind, cfg: cfg, fit: fit } })
         var name = takeName(t, "Generada")
@@ -756,13 +760,14 @@ QtObject {
         studio.markDirty()
         studio.toast("Toma «" + name + "» en " + t.name + " · Ctrl+Z la quita")
     }
-    function generate() {
+    function generate(over) {
         if (generating) return
         genKind = "song"
-        var c = draftIa
+        var c = Object.assign({}, draftIa, over || {})
+        songCfg = c
         var r = studio.call("aiGenerate", JSON.stringify({
             prompt: c.prompt, style: c.style, duration: c.dur, key: c.key, instrumental: c.inst, lyrics: c.lyrics,
-            creativity: c.cre, bpm: c.bpmSync ? studio.bpm : 0, seed: -1 }))
+            creativity: c.cre, bpm: c.bpm || (c.bpmSync ? studio.bpm : 0), seed: c.seed === undefined ? -1 : c.seed }))
         if (!r.ok) { studio.toast(r.error); aiMsg = r.error; return }
         generating = true; aiProgress = 0.01; aiMsg = "Preparando…"
     }
@@ -801,6 +806,11 @@ QtObject {
     property var layerLog: []            // hechas o falladas en esta tanda: {part, span, state, text}
     readonly property bool layersBusy: !!layerNow || layerQueue.length > 0
     function setLayer(k, v) { var d = Object.assign({}, draftLayer); d[k] = v; if (k === "span") d.range = null; draftLayer = d }
+    // Cada pista separada, con el color de su familia (como las capas)
+    function stemColor(label) {
+        return layerKind(({ "Bombo": "Batería", "Caja / Clap": "Batería", "Platos": "Batería", "Piano": "Piano / teclados", "Voz": "Voz cantada",
+                            "Otros": "Sintetizador" })[label] || label)[2]
+    }
     function layerKind(part) { for (var i = 0; i < layerKinds.length; i++) if (layerKinds[i][0] === part) return layerKinds[i]; return [part, "capas", "ia"] }
     // Los tramos que se pueden pedir: toda la canción, el bucle y cada sección → [id, nombre, icono, [inicio, fin] o null]
     function layerSpans() {
@@ -812,7 +822,7 @@ QtObject {
     function layerCfg(d) {
         var sp = layerSpans().filter(function (x) { return x[0] === d.span })[0]
         return { part: d.part, partPrompt: d.prompt || "", partLyrics: d.lyrics || "", style: d.style || "Libre", key: draftIa.key,
-                 motion: d.motion || "fijo", range: d.range || (sp ? sp[3] : null), spanName: d.spanName || (sp && sp[3] ? sp[1] : ""),
+                 motion: d.motion || "fijo", label: d.label || "", treat: d.treat || "", range: d.range || (sp ? sp[3] : null), spanName: d.spanName || (sp && sp[3] ? sp[1] : ""),
                  seed: d.seed === undefined ? -1 : d.seed }
     }
     function addLayers(list) {
@@ -832,10 +842,11 @@ QtObject {
     }
     function layerEnd(state, text) {
         if (!layerNow) return
-        var l = layerLog.slice(); l.push({ part: layerNow.part, span: layerNow.spanName, state: state, text: text }); layerLog = l
+        var l = layerLog.slice(); l.push({ part: layerNow.part, label: layerNow.label, span: layerNow.spanName, state: state, text: text }); layerLog = l
         layerNow = null
         if (state === "stop") layerQueue = []
         Qt.callLater(nextLayer)
+        if (producer && producer.step === "layers" && !layerQueue.length) producerStep(state === "stop" ? "stop" : "done")
     }
     function regenLayer() {              // la página «Capas» abierta desde una pista: otra versión con lo que diga ahora
         var uid = genUid, t = trackOf(uid)
@@ -882,6 +893,158 @@ QtObject {
         studio.autoRev++
         return true
     }
+    // ---------------- PRO-01: productor. Un pedido → instrumental → medirla → pistas → arreglo → melodías por sección ----------------
+    property var recipe: null            // lo entendido del pedido (producerPlan): {base, layers, style, bpm, key, asked…}
+    property var producer: null          // {step, parent, sections, stems}; step: compose|measure|split|arrange|layers|done|bad|stop
+    readonly property bool producing: !!producer && ["compose", "measure", "split", "arrange", "layers"].indexOf(producer.step) >= 0
+    readonly property var producerSteps: [["compose", "cancion", "Componer"], ["measure", "metro", "Medir tempo, tono y secciones"], ["split", "capas", "Dividir en pistas"],
+                                          ["arrange", "plan", "Arreglar: quién calla en cada sección"], ["layers", "notas", "Melodías por sección"]]
+    readonly property var treats: [["", "Entero", "Suena tal cual", "fijo"], ["cortes", "Cortado", "Sample troceado en corcheas y reordenado", "piezas"],
+                                   ["filtrado", "Filtrado", "Sin graves ni brillo, como de vinilo", "abre"], ["grave", "Octava −", "Una octava más grave", "bajo"]]
+    readonly property var sectionNames: ["Intro", "Estrofa", "Pre", "Estribillo", "Puente", "Drop", "Final"]
+    function readRecipe() {
+        var r = studio.call("producerPlan", draftIa.prompt || "", draftIa.style || "")
+        recipe = r.ok ? r : null
+    }
+    function readRecipeOnce() { if (!recipe) readRecipe() }
+    function editRecipe(i, ch) {         // ch null = quitarla
+        if (!recipe) return
+        var l = recipe.layers.slice()
+        if (ch === null) l.splice(i, 1); else l[i] = Object.assign({}, l[i], ch)
+        recipe = Object.assign({}, recipe, { layers: l })
+    }
+    function instrumentLayer(label) { var r = studio.call("producerPlan", label + " en el coro", ""); return r.ok && r.layers.length ? r.layers[0] : null }
+    function addRecipe(label) {
+        var k = recipe && recipe.layers.length < 8 ? instrumentLayer(label) : null
+        if (k) recipe = Object.assign({}, recipe, { layers: recipe.layers.concat([k]) })
+    }
+    function producerStep(step, text) {
+        if (!producer) return
+        producer = Object.assign({}, producer, { step: step, failed: step === "bad" || step === "stop" ? producer.step : "", text: text || "" })
+        if (step === "bad") studio.toast(text)
+        if (step === "done") {
+            var ok = layerLog.filter(function (x) { return x.state === "ok" || x.state === "warn" }).length, bad = layerLog.filter(function (x) { return x.state !== "ok" }).length
+            aiMsg = "Instrumental lista: " + producer.stems.length + " pistas y " + ok + " melodías" + (bad ? " · " + bad + " por revisar" : "")
+            studio.toast(aiMsg)
+        }
+    }
+    function producerStop() { layerQueue = []; if (splitting) studio.call("stemsCancel"); producerStep("stop", "Cancelado") }
+    function projectHasSound() { return studio.tracks.some(function (t) { return t.id >= 0 && (isSynth(t) ? (t.midi || []).length || Object.keys(t.roll || {}).length || Object.keys(t.pat || {}).length : (t.aclips || []).length) }) }
+    function produce(seed) {
+        if (generating || producing || splitting) { studio.toast("Ya hay un trabajo de IA en marcha"); return false }
+        readRecipeOnce()
+        var p = recipe
+        if (!p) return false
+        var empty = !projectHasSound(), word = function (k, s) { return k + (s.indexOf("Menor") === 0 ? " minor" : " major") }
+        if (empty && p.bpm) studio.applyTempo(p.bpm)
+        var key = p.key ? word(p.key, p.scale) : !empty && studio.songKey.key ? word(studio.songKey.key, studio.songKey.scale) : draftIa.key
+        layerLog = []
+        producer = { step: "compose", parent: "", sections: [], stems: [], empty: empty, text: "", recipe: p }
+        generate({ prompt: p.prompt, style: p.style || "Libre", inst: true, lyrics: "", key: key, bpm: !empty ? studio.bpm : p.bpm || (draftIa.bpmSync ? studio.bpm : 0),
+                   dur: p.seconds || draftIa.dur, seed: seed === undefined ? -1 : seed })
+        if (!generating) { producerStep("bad", aiMsg); return false }
+        return true
+    }
+    function producerMeasure(uid, ev) {
+        var m = ev.meta && ev.meta.composed ? ev.meta.composed : {}
+        producer = Object.assign({}, producer, { step: "measure", parent: uid })
+        var r = studio.call("producerPrepare", ev.path, Number(m.bpm) || studio.bpm, m.keyscale || "")
+        if (!r.ok) producerStep("bad", r.error)
+    }
+    function onProducer(ev) {
+        if (!producing) return
+        if (!ev.ok) { producerStep("bad", ev.error); return }
+        if (ev.phase === "prepared") {
+            var t = trackOf(producer.parent)
+            if (!t) { producerStep("bad", "La pista de la instrumental ya no está"); return }
+            var r = studio.call("trackSetSource", t.id, ev.path)
+            if (!r.ok) { producerStep("bad", r.error); return }
+            if (producer.empty) studio.applyTempo(ev.bpm)
+            var ce0 = studio.call("clipEdit", t.id, JSON.stringify({ op: "set", clips: [{ start: 0, length: ev.seconds, offset: 0 }] }))
+            replace(t.uid, { aclips: ce0.ok ? ce0.clips : studio.clipsOf(t.id), peaks: r.track.peaks || t.peaks, len: ev.seconds })
+            if (producer.empty) {
+                if (ev.key) studio.setSongKey(ev.key, ev.scale)
+                studio.setSongInfo([], ev.sections, null)
+            } else {
+                if (!studio.markers.length) studio.setSongInfo(studio.chords, ev.sections, null)
+                if (Math.abs(ev.bpm - studio.bpm) > 0.4) studio.toast("La instrumental va a " + ev.bpm + " BPM y el proyecto a " + studio.bpm)
+            }
+            producer = Object.assign({}, producer, { sections: ev.sections, seconds: ev.seconds, step: "split", path: ev.path })
+            if (draftIa.split === false) { producerLayers(); return }
+            splitStems(t.id)
+            if (!splitting) producerStep("bad", "No se pudo dividir en pistas")
+        } else if (ev.phase === "arranged") {
+            (ev.silent || []).forEach(function (l) {       // sin sonido: no ocupa pista
+                var s = producer.stems.filter(function (x) { return x.label === l })[0]
+                if (s) studio.layoutCommand("dropTrack", s.uid, null)
+            })
+            producer.stems.forEach(function (s) {
+                var k = ev.keep[s.label], st = trackOf(s.uid)
+                if (!k || !st) return
+                var ce = studio.call("clipEdit", s.id, JSON.stringify({ op: "set", clips: k.map(function (x) {
+                    return { start: x[0], length: x[1] - x[0], offset: x[0], fade_in: x[0] > 0 ? 0.01 : 0, fade_out: 0.02 } }) }))
+                if (ce.ok) replace(s.uid, { aclips: ce.clips }); else studio.toast(ce.error)
+            })
+            producerLayers()
+        }
+    }
+    function producerArrange(stems) {
+        producer = Object.assign({}, producer, { stems: stems, step: "arrange" })
+        if (draftIa.arrange === false || !stems.length) { producerLayers(); return }
+        var r = studio.call("producerArrange", JSON.stringify({ stems: stems, sections: producer.sections, seconds: producer.seconds }))
+        if (!r.ok) producerStep("bad", r.error)
+    }
+    // Las secciones reales que tocan a lo pedido; si esa sección no existe, la más parecida
+    function sectionsFor(name) {
+        var m = studio.markers, same = function (n) { return m.filter(function (x) { return x.label.toLowerCase().indexOf(n.toLowerCase()) === 0 }) }
+        var alt = ({ "Pre": ["Estrofa"], "Puente": ["Estrofa"], "Drop": ["Estribillo"], "Estribillo": ["Coro", "Drop"], "Estrofa": ["Verso", "Puente"], "Final": ["Outro"] })[name] || []
+        var out = same(name)
+        for (var i = 0; !out.length && i < alt.length; i++) { out = same(alt[i]); if (out.length > 1) out = [out[out.length - 1]] }
+        if (!out.length && m.length) out = [name === "Intro" ? m[0] : name === "Final" ? m[m.length - 1] : m[Math.floor(m.length / 2)]]
+        return out.slice(0, 2)
+    }
+    function recipeLayers(list, style) {
+        var out = []
+        list.forEach(function (x) {
+            var secs = sectionsFor(x.section)
+            ;(secs.length ? secs : [null]).forEach(function (s, i) {
+                out.push({ part: x.part, label: x.label, prompt: x.prompt, motion: x.motion, treat: x.treat, style: style || "Libre", lyrics: "",
+                           span: "todo", range: s ? [s.start, s.end] : null, spanName: s ? s.label + (secs.length > 1 ? " " + (i + 1) : "") : "" })
+            })
+        })
+        return out.slice(0, 8)
+    }
+    function producerLayers() {
+        var l = draftIa.melodies === false ? [] : recipeLayers(producer.recipe.layers, producer.recipe.style)
+        producer = Object.assign({}, producer, { step: "layers" })
+        if (!l.length) { producerStep("done"); return }
+        if (!ai.partsReady) { producerStep("bad", "Faltan las melodías: descarga «Partes» en Capas"); return }
+        addLayers(l)
+    }
+    // Capas › «Pídelo»: cada instrumento nombrado es una capa, en su sección si se dice
+    function askLayers(text) {
+        var r = studio.call("producerPlan", text, draftLayer.style || "")
+        if (!r.ok) { studio.toast(r.error); return false }
+        var out = r.asked ? recipeLayers(r.layers, draftLayer.style) : []
+        r.base.forEach(function (n) {
+            var k = instrumentLayer(n)
+            if (k) out.push({ part: k.part, label: k.label, prompt: k.prompt, motion: draftLayer.motion || "fijo", treat: "", style: draftLayer.style, lyrics: "", span: draftLayer.span, range: null })
+        })
+        if (!out.length) { studio.toast("No reconozco ningún instrumento ahí"); return false }
+        return addLayers(out.slice(0, 8))
+    }
+    function treatClips(c, treat) {
+        if (treat === "cortes") { var r = studio.call("producerChops", c.start, c.length, c.offset, studio.bpm); if (r.ok && r.clips.length) return r.clips }
+        if (treat === "grave") return [Object.assign({}, c, { semitones: -12, speed: 1 })]
+        return [c]
+    }
+    function applyMuffle(uid) {
+        var t = trackOf(uid), f = t ? studio.call("fxAdd", t.id, "eq", -1) : { ok: false }
+        if (!f.ok) return false
+        studio.call("fxParam", f.effect.id, "hpf", 250); studio.call("fxParam", f.effect.id, "lpf", 3200)
+        studio.autoRev++
+        return true
+    }
     // ---------------- Dividir en pistas: separador Demucs local (stems.py) ----------------
     property bool splitting: false
     property real splitProgress: 0
@@ -901,7 +1064,7 @@ QtObject {
         splitting = true; splitProgress = 0.01; splitMsg = "Preparando el audio"
         studio.toast("Dividiendo en pistas con Demucs (≈ 5 s por cada segundo de audio)…")
     }
-    function cancelGenerate() { studio.call("aiCancel"); aiMsg = "Cancelando…" }
+    function cancelGenerate() { if (producing) producerStop(); studio.call("aiCancel"); aiMsg = generating ? "Cancelando…" : "Cancelado" }
     function download(pack) {
         var r = studio.call("aiDownload", pack)
         if (!r.ok) { studio.toast(r.error); return }
@@ -1045,12 +1208,16 @@ QtObject {
         if (ev.type === "stems") {
             if (ev.phase === "progress") { splitting = true; splitProgress = ev.progress; splitMsg = ev.message + " · " + Math.round(ev.progress * 100) + " %"; return }
             splitting = false; splitProgress = 0
+            var pro = producing && producer.step === "split", made = []
+            if (!ev.ok && pro) producerStep("bad", ev.error || ev.message)
             if (!ev.ok) { splitMsg = ev.cancelled ? ev.message : ev.error; if (!ev.cancelled) studio.toast(ev.error); return }
             var n = 0, parent = uidOfId(ev.trackId)
             ;(ev.stems || []).forEach(function (s) {       // en la carpeta de la original (Studio One)
-                var r = studio.call("addAudioPath", s.path, ev.name + " · " + s.label)
+                var r = studio.call("addAudioPath", s.path, pro ? s.label : ev.name + " · " + s.label)
                 if (!r.ok) { studio.toast(r.error); return }
                 studio.addTrack(r.track, true); n++
+                replace("a" + r.track.id, { color: stemColor(s.label) })
+                made.push({ label: s.label, path: s.path, uid: "a" + r.track.id, id: r.track.id })
                 if (parent) intoFolder(parent, "a" + r.track.id)
             })
             var t = studio.tracks.slice()                  // la original queda silenciada (no se borra)
@@ -1060,8 +1227,10 @@ QtObject {
             studio.markDirty()
             splitMsg = ev.message
             studio.toast(ev.message + " · en la carpeta de la original, que queda silenciada")
+            if (pro) producerArrange(made)
             return
         }
+        if (ev.type === "producer") { onProducer(ev); return }
         if (ev.type === "aiMidiDownload") {
             if (ev.phase === "progress") { midiDownloading = true; midiDlProgress = ev.progress; midiDlMsg = ev.message + " · " + (ev.got / 1073741824).toFixed(2) + " de " + (ev.size / 1073741824).toFixed(2) + " GB" }
             else { midiDownloading = false; midiDlMsg = ev.ok || ev.cancelled ? ev.message : ev.error; if (!ev.ok && !ev.cancelled) studio.toast(ev.error); midiRefresh() }
@@ -1093,7 +1262,8 @@ QtObject {
                 if (ev.ok && ev.repaint) applyRepaint(ev)
                 else if (ev.ok && ev.cover) applyCover(ev)
                 else if (ev.ok) applyGenerated(ev)
-                else { repaintUid = ""; coverUid = ""; genUid = ""; aiMsg = ev.cancelled ? ev.message : ev.error; if (!ev.cancelled) studio.toast(ev.error) }
+                else if (producing && producer.step === "compose") producerStep(ev.cancelled ? "stop" : "bad", ev.error || ev.message)
+                if (!ev.ok) { repaintUid = ""; coverUid = ""; genUid = ""; aiMsg = ev.cancelled ? ev.message : ev.error; if (!ev.cancelled) studio.toast(ev.error) }
                 aiRefresh()
                 if (layerNow) {
                     var ft = ev.ok && ev.meta ? ev.meta.fit : null

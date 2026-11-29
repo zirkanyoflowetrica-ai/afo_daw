@@ -164,6 +164,25 @@ o una sección de la regla) y **movimiento**; varias capas se ponen en cola y «
 `tests/test_ai_fit.py` (8 géneros, sin gráfica) y `tests/test_capas_ia.py` (trap, balada y house: dos capas reales
 cada una, mezcla y master). El encaje se mide; si gusta, hay que escucharlo.
 
+### El productor (PRO-01, 29-11-2026): de una frase a una instrumental por pistas
+Pista nueva › **Canción**: se escribe el pedido («Boom bap con piano y contrabajo a 86 bpm en La menor; flauta en el
+coro que crece, guitarra cortada en la intro») y debajo se ve lo entendido, editable: estilo, tempo, tono, duración,
+instrumentos de la base y una melodía por cada instrumento con **sección**, **movimiento** y **sample** (entero, cortes,
+filtrado, octava abajo). Sin melodías pedidas, propone las del estilo. Tres interruptores: Pistas, Arreglo, Melodías.
+«Pedir» en **Capas** entiende las mismas frases sobre un proyecto que ya tiene música.
+
+1. *Base*: ACE-Step genera la instrumental (`ai_music.py`).
+2. *Medida* (`ai_producer.prepare`): tempo, primer pulso (se alinea a la rejilla), secciones por repetición y energía, tono.
+   El modelo no siempre obedece el tono: el pedido manda si encaja casi igual; si no, el medido más cercano.
+3. *Pistas*: Demucs, en la carpeta de la original (silenciada). Una pista separada que no suena no se queda.
+4. *Arreglo*: bombo, caja o bajo callan en intro, puente y final, salvo que la sección quede vacía.
+5. *Melodías*: una capa por instrumento y sección con el encaje medido de H2. Si la sección no existe, la más parecida.
+
+`tests/test_productor.py` (texto, 8 géneros, cortes, puente) y `tools/producir.py instrumental "…" --out CARPETA` (la
+ventana real: genera, mezcla, masteriza, guarda y exporta). Ejemplo: `ejemplos/Boom bap del productor (DEMO IA)`.
+No va en git (33 MB): se rehace con `--ejemplo`.
+`tools/producir.py mezclar CARPETA` hace lo mismo con stems grabados; `tools/visuales.py` pinta el vídeo reactivo.
+
 ### Voz cantada (H1, 29-11-2026)
 La misma tarea `lego` con la pista `vocals` canta la letra que escriba el usuario (`vocal_language`, español
 de fábrica) encima de lo que suena. Sin letra no se lanza. Lo que canta no se transcribe en ninguna prueba:

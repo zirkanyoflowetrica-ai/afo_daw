@@ -24,3 +24,6 @@ No se afirma suite completa, audición humana, captura vocal, latencia de hardwa
 - No se ha recompilado desde cero ni empaquetado ninguno de los programas nuevos.
 
 Repetición tras cambios de interfaz: 12 pruebas nuevas aprobadas en 2,32 s (pytest-ecosystem-final.log); QML Training M recargado y capturado sin errores. Commit de implementación c9b3691 incluye exclusivamente ECO-01; los cambios previos del tablero se mantuvieron fuera del commit. Comparación del diff previo confirma preservación de cambios rastreados ajenos.
+
+## PRO-01 · 29-11-2026
+selftest 223/223; tests/test_productor.py, test_live_mix.py y test_live_automation.py: 28 aprobadas; test_ai_fit.py con el productor: 62. Producción real con IA en la ventana: 13/13, La menor, 86 BPM, −15,0 LUFS. Mezcla de 10 pistas reales: −14,7 LUFS, −2 dB. Nada se ha escuchado: son medidas.

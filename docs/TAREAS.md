@@ -127,4 +127,4 @@ Hecho también: C10 sampler nativo: los pads de Batería suenan con golpes graba
 | ID | dueño | estado | archivos | hecho cuando |
 | HUB-02 | C | ✓ | `afhub/` | Actualizar, modelos de IA comunes, bloqueo muerto, paquetes sin versión fija, ventana mínima sin botones encimados; 32 pruebas |
 | ORG-01 | C | ✓ | `docs/MAPA.md`, `README.md`, `.gitignore` | Mapa de carpetas y documentos, generados fuera de git, candidatos a limpiar sin borrar nada |
-| PRO-01 | C | > | `ai_music.py`, `ai_producer.py`, `bridge.py` (IA), `qml/` (generador), `tests/test_productor.py` | El generador hace de productor de samples: instrumental repartida en pistas e instrumentos pedidos en distintas secciones |
+| PRO-01 | C | ✓ | `ai_producer.py`, `live_mix.py` (equilibrio voz-música), `bridge.py` (productor), `qml/modules/ProducerBody`, `IaBody`, `LayerBody`, `state/Sequencer.qml`, `native_ui.py`, `tools/producir.py`, `tools/visuales.py`, `ejemplos/`, `tests/test_productor.py` | Una frase → instrumental por pistas, arreglada, con melodías pedidas por sección; selftest 223 ✓, 22 pruebas, producción real en la ventana 13/13; las voces ya no tapan la música (tope +2 dB, 5 proyectos) |

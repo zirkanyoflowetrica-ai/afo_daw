@@ -12,3 +12,6 @@ Bloqueos heredados: grabación/stems/congelación en autoprueba anterior, UMC22 
 Revisar TESTING.md para resultados actuales. ECO-01 cerrado como lote inicial con commit c9b3691 y verificaciones registradas. Las fases posteriores permanecen pendientes. No incluir cambios ajenos al preparar commit.
 
 Resultado nuevo: autoprueba AFO ejecutada, código 1; fallo de distribución del mezclador (tiras cortadas), no se tocó su QML. Ventanas nuevas cargadas y revisadas en captura. Priorizar diagnóstico del tamaño/scroll del mezclador en una tarea propia H antes de homologación final.
+
+## 29-11-2026 · Claude · PRO-01 cerrado
+Siguiente: paquete nuevo (EXE y HubPackages son del 27-11), y en las instrumentales dar a «Platos» y «Otros» un tipo propio en la mezcla automática (hoy entran como Otro).

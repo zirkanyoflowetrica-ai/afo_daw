@@ -264,10 +264,11 @@ Column {
             id: prompt
             width: parent.width; lines: 3
             text: root.c.prompt || ""
-            placeholder: "Piano oscuro con 808 profundo y hi-hats rápidos"
+            placeholder: "Trap oscuro con piano y 808; flauta en el coro"
             onEdited: function (v) { root.set("prompt", v) }
         }
     }
+    ProducerBody { id: pro; objectName: "producerBody"; visible: !!root.c.inst; width: root.width; seq: root.seq }
     Row {
         width: root.width; spacing: 10
         Column {
@@ -333,21 +334,22 @@ Column {
         width: root.width; spacing: 8
         NeoButton {
             id: gen
-            text: root.seq.generating ? "Generando…" : root.c.inst ? "Generar instrumental" : "Generar canción"
+            objectName: "songGen"
+            text: root.seq.generating || root.seq.producing ? "Generando…" : root.c.inst ? "Generar instrumental" : "Generar canción"
             color: root.accent; textColor: Theme.inkOnColor; padX: 14; padY: 8; shadow: 4
-            enabled: root.ready && !root.seq.generating
+            enabled: root.ready && !root.seq.generating && !root.seq.producing
             opacity: enabled ? 1 : 0.55
             tip: root.ready ? "Compone y sintetiza en tu tarjeta gráfica; el audio entra como pista en Pistas" : "Instala los modelos primero"
-            onClicked: root.seq.generate()
+            onClicked: if (root.c.inst && pro.active) root.seq.produce(); else root.seq.generate()
         }
-        NeoButton { visible: root.seq.generating; text: "Cancelar"; anchors.verticalCenter: gen.verticalCenter
+        NeoButton { visible: root.seq.generating || root.seq.producing; text: "Cancelar"; anchors.verticalCenter: gen.verticalCenter
                     onClicked: root.seq.cancelGenerate() }
     }
     Column {
         visible: root.seq.generating || root.seq.aiMsg.length > 0
         width: root.width; spacing: 4
-        Bar { width: parent.width; value: root.seq.aiProgress; visible: root.seq.generating }
-        Text { width: parent.width; wrapMode: Text.Wrap; text: root.seq.aiMsg
+        Bar { width: parent.width; value: root.seq.splitting ? root.seq.splitProgress : root.seq.aiProgress; visible: root.seq.generating || root.seq.splitting && root.seq.producing }
+        Text { width: parent.width; wrapMode: Text.Wrap; text: root.seq.splitting && root.seq.producing ? root.seq.splitMsg : root.seq.aiMsg
                color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 500 }
     }
 

@@ -27,3 +27,6 @@ Programs/
 
 # Audio suelto de pruebas
 /prueba_*
+
+# Ejemplo del productor: 33 MB de audio generado (tools/producir.py ... --ejemplo lo rehace)
+/ejemplos/Boom bap del productor (DEMO IA)/

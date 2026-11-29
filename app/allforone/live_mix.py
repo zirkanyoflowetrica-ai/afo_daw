@@ -197,6 +197,52 @@ def plan_track(m, stem: dict, opts: dict, lead: dict | None = None) -> dict:
             "power": 10 ** ((level + delta) / 10), "bands": a.bands, "crest_db": a.crest_db}
 
 
+VOICE_OVER = 2.0      # dB que la suma de las voces puede quedar por encima de la música mientras cantan
+VOICE_TRIM = 4.0
+
+
+def voice_over_music(m, tracks: list[dict]):
+    """Voces menos música (LUFS) en los tramos con voz, con las ganancias decididas. None si falta una de las dos.
+    Cada pista se lleva a su nivel por separado: con varias voces y poca música, la suma puede taparla."""
+    import numpy as np
+    from vocal_dsp import VOCALS
+    sums = {True: None, False: None}
+    for t in tracks:
+        x = np.atleast_2d(m.eng.load_stem(t["path"])) * 10 ** (t["gain_db"] / 20)
+        k, y = t["kind"] in VOCALS, sums[t["kind"] in VOCALS]
+        n = x.shape[-1] if y is None else min(y.shape[-1], x.shape[-1])
+        sums[k] = x if y is None else x[..., :n] + y[..., :n]
+    v, mu = sums[True], sums[False]
+    if v is None or mu is None:
+        return None
+    hop = int(.4 * m.eng.SR)
+    k = min(v.shape[-1], mu.shape[-1]) // hop
+    if k < 5:
+        return None
+    v, mu = v[..., :k * hop], mu[..., :k * hop]
+    env = np.sqrt((v.reshape(v.shape[0], k, hop) ** 2).mean((0, 2)))
+    on = np.repeat(env > env.max() * .1, hop)
+    meter = m.pyln.Meter(m.eng.SR)
+    d = [meter.integrated_loudness(x[..., on].T) for x in (v, mu)] if on.sum() > m.eng.SR else [math.inf, 0]
+    return d[0] - d[1] if all(math.isfinite(x) for x in d) else None
+
+
+def balance(m, tracks: list[dict]) -> float:
+    """Baja todas las voces a la vez si entre todas tapan la música. Devuelve lo que bajó (dB)."""
+    from vocal_dsp import VOCALS
+    over = voice_over_music(m, tracks)
+    cut = round(min(max((over or 0.0) - VOICE_OVER, 0.0), VOICE_TRIM), 2)
+    if cut < 0.3:
+        return 0.0
+    for t in tracks:
+        if t["kind"] in VOCALS:
+            t["gain_db"] = round(t["gain_db"] - cut, 2)
+            t["lufs_after"] -= cut
+            t["power"] *= 10 ** (-cut / 10)
+            t["notes"].append(f"voces −{cut:.1f} dB: juntas quedaban {over:.1f} dB sobre la música")
+    return cut
+
+
 def plan(m, stems: list[dict], opts: dict, progress=None) -> dict:
     """Plan de toda la mezcla. La voz principal se decide primero: los acompañamientos se escalonan con ella."""
     from vocal_dsp import VOCALS  # noqa: F401  (comprueba que la mezcla automática está cargada)
@@ -210,6 +256,7 @@ def plan(m, stems: list[dict], opts: dict, progress=None) -> dict:
         if lead is None and t.get("kind") == "Voz principal":
             lead = t
     tracks = [t for t in out if t and not t.get("skip")]
+    balance(m, tracks)
     buses = shared_reverbs(tracks) if opts.get("shared_reverb", True) else {}
     auto = automate(m, tracks, opts) if opts.get("automation", True) else {}
     # Bandas de la mezcla (para el master): suma de potencias de cada pista tras su ganancia

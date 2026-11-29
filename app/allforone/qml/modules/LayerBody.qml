@@ -18,6 +18,24 @@ Column {
     readonly property bool needLyrics: sung && !(d.lyrics || "").trim().length
     spacing: 12
 
+    // ---------------- pídelo con palabras (PRO-01) ----------------
+    Row {
+        id: askRow
+        visible: !root.regen && root.ready
+        width: parent.width; spacing: 8
+        Box { id: ask; objectName: "layerAsk"; width: parent.width - askBtn.width - 8; lines: 1
+              placeholder: "flauta en el coro que crece, guitarra cortada en la intro"
+              tip: "Cada instrumento que nombres es una capa; di su sección y cómo se mueve" }
+        NeoButton {
+            id: askBtn
+            objectName: "layerAskGo"
+            text: "Pedir"; padX: 12; padY: 7
+            enabled: ask.text.trim().length > 0 && !root.empty && !(root.seq.generating && !root.seq.layersBusy); opacity: enabled ? 1 : 0.55
+            tip: root.empty ? "Añade antes alguna pista: la IA toca sobre lo que ya suena" : "Genera esas capas en sus secciones"
+            onClicked: if (root.seq.askLayers(ask.text)) ask.text = ""
+            Icon { name: "chispa"; size: 18 }
+        }
+    }
     // ---------------- qué ----------------
     Grid {
         id: tiles
@@ -165,9 +183,9 @@ Column {
         Flow {
             width: parent.width; spacing: 6
             Repeater {
-                model: !root.seq ? [] : root.seq.layerLog.map(function (x) { return [x.part, x.span, x.state, x.text] })
-                       .concat(root.seq.layerNow ? [[root.seq.layerNow.part, root.seq.layerNow.spanName, "now", root.seq.aiMsg]] : [])
-                       .concat(root.seq.layerQueue.map(function (x) { return [x.part, x.spanName, "wait", "En espera"] }))
+                model: !root.seq ? [] : root.seq.layerLog.map(function (x) { return [x.part, x.span, x.state, x.text, x.label] })
+                       .concat(root.seq.layerNow ? [[root.seq.layerNow.part, root.seq.layerNow.spanName, "now", root.seq.aiMsg, root.seq.layerNow.label]] : [])
+                       .concat(root.seq.layerQueue.map(function (x) { return [x.part, x.spanName, "wait", "En espera", x.label] }))
                 Rectangle {
                     id: job
                     required property var modelData
@@ -181,7 +199,7 @@ Column {
                         anchors.centerIn: parent; spacing: 5
                         Rectangle { width: 22; height: 22; radius: 11; color: Theme.pcOf(root.seq.layerKind(job.modelData[0])[2]); anchors.verticalCenter: parent.verticalCenter
                                     Icon { anchors.centerIn: parent; size: 15; name: root.seq.layerKind(job.modelData[0])[1]; color: Theme.inkOnColor } }
-                        Text { text: job.modelData[0].replace(" / teclados", "") + (job.modelData[1] ? " · " + job.modelData[1] : ""); color: Theme.ink; anchors.verticalCenter: parent.verticalCenter
+                        Text { text: (job.modelData[4] || job.modelData[0].replace(" / teclados", "")) + (job.modelData[1] ? " · " + job.modelData[1] : ""); color: Theme.ink; anchors.verticalCenter: parent.verticalCenter
                                font.family: Theme.font; font.pixelSize: 12; font.weight: 600 }
                         Icon { visible: job.st !== "wait" && job.st !== "now"; size: 14; weight: 2.6; anchors.verticalCenter: parent.verticalCenter
                                name: job.st === "ok" ? "hecho" : job.st === "warn" ? "aviso" : "quitar"

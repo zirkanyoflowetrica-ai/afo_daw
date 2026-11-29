@@ -148,7 +148,7 @@ class Bridge(QObject):
             if ev.get("type") == "_pitched":        # interno: Pitch Editor terminó en su hilo
                 self._finish_pitch(ev)
                 continue
-            if str(ev.get("type", "")).startswith(("ai", "stems", "lab", "script")):   # IA local y scripts (F8)
+            if str(ev.get("type", "")).startswith(("ai", "stems", "lab", "script", "producer")):   # IA local y scripts (F8)
                 self.aiEvent.emit(_json(ev))
                 continue
             if ev.get("type") == "_plan":           # interno: la mezcla decidida se aplica en el motor aquí
@@ -1903,6 +1903,56 @@ class Bridge(QObject):
             return _ok(**self.ai.generate_part(opts, src), seconds=round(secs, 1))
         except Exception as exc:
             return _err(str(exc))
+
+    # --- PRO-01: productor (ai_producer.py): entiende el pedido, mide la base y decide el arreglo ---
+    @Slot(str, str, result=str)
+    @_safe
+    def producerPlan(self, text: str, style: str) -> str:
+        from . import ai_producer
+        return _ok(**ai_producer.plan(text, style), parts={r[0]: r[1] for r in ai_producer.INSTRUMENTS})
+
+    @Slot(str, float, str, result=str)
+    @_safe
+    def producerPrepare(self, path: str, bpm: float, key: str) -> str:
+        """Mide la instrumental y guarda la copia alineada; llega por `aiEvent` (type «producer», phase «prepared»)."""
+        if not Path(path).is_file():
+            return _err("No se encuentra la instrumental")
+
+        def work():
+            from . import ai_producer
+            try:
+                r = ai_producer.prepare(path, str(Path(path).with_name(Path(path).stem + "_alineada.wav")), float(bpm), key)
+                out = {"type": "producer", "phase": "prepared", "ok": True, **r}
+            except Exception as exc:
+                log.exception("Productor: medir la instrumental")
+                out = {"type": "producer", "phase": "prepared", "ok": False, "error": str(exc)}
+            self._mixer_events.put(out)
+        threading.Thread(target=work, name="afo-productor", daemon=True).start()
+        return _ok(started=True)
+
+    @Slot(str, result=str)
+    @_safe
+    def producerArrange(self, payload: str) -> str:
+        """{stems: [{label, path}], sections, seconds} → tramos en que suena cada pista (phase «arranged»)."""
+        d = json.loads(payload or "{}")
+
+        def work():
+            from . import ai_producer
+            try:
+                out = {"type": "producer", "phase": "arranged", "ok": True,
+                       **ai_producer.arrange(d["stems"], d["sections"], float(d["seconds"]))}
+            except Exception as exc:
+                log.exception("Productor: arreglo")
+                out = {"type": "producer", "phase": "arranged", "ok": False, "error": str(exc)}
+            self._mixer_events.put(out)
+        threading.Thread(target=work, name="afo-productor", daemon=True).start()
+        return _ok(started=True)
+
+    @Slot(float, float, float, float, result=str)
+    @_safe
+    def producerChops(self, start: float, length: float, offset: float, bpm: float) -> str:
+        from . import ai_producer
+        return _ok(clips=ai_producer.chops(start, length, offset, bpm))
 
     @Slot(result=str)
     @_safe
