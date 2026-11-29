@@ -54,3 +54,6 @@ No activar el runtime histórico de Training M en accesos directos nuevos. No bo
 
 ## Actualización VOZ-02
 La versión vigente es 0.1.1. Leer VOICE_FILE_CHECK.md: lectura float64 nativa y corrección de solicitud de canales ASIO; la entrada abre, pero las pruebas de 2 s recibieron silencio. Los 29 tests actuales pasan. La afirmación anterior de que ASIO no activaba entradas estaba afectada por un fallo de configuración ya corregido.
+
+## UX-01 vigente
+Cantoria 0.2.0 usa la experiencia descrita en DISENO_EXPERIENCIA.md y UX_HANDOFF.md. El coordinador anterior conserva las operaciones; el arranque normal muestra Inicio, sin formularios técnicos. No confundir el rediseño con homologación del micrófono o currículo completo.

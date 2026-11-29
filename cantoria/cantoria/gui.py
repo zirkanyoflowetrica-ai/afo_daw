@@ -313,7 +313,8 @@ class Window(QMainWindow):
 def main():
     app=QApplication.instance() or QApplication(sys.argv)
     data=Path(os.environ.get('CANTORIA_DATA',str(Path(os.environ.get('LOCALAPPDATA',Path.home()))/'Cantoria')))
-    window=Window(data);window.show()
+    from .experience import ExperienceWindow
+    window=ExperienceWindow(data);window.show()
     if '--open-audio' in sys.argv:QTimer.singleShot(0,lambda:window.safe(window.open_audio))
     if '--analyze-file' in sys.argv:
         index=sys.argv.index('--analyze-file')

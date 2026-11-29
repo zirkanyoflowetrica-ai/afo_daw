@@ -1,17 +1,17 @@
 # Cantoria · Academia de voz y canto
 
-Nombre provisional adoptado el 29-11-2026. Fusiona Training M y Vocalis y retira las demás disciplinas de la aplicación activa. AllForOne sigue siendo el DAW independiente. Versión 0.1.1: primera entrega funcional, no academia completa homologada.
+Nombre provisional adoptado el 29-11-2026. Fusiona Training M y Vocalis y retira las demás disciplinas de la aplicación activa. AllForOne sigue siendo el DAW independiente. Versión 0.2.0: primera entrega funcional, no academia completa homologada.
 
-Entradas en E:/AFO: `Cantoria.exe`; `TrainingM.exe` y `Vocalis.exe` son alias compatibles. `AFHub.exe` abre el panel Cantoria + AllForOne. No requieren Python del sistema. Instalador: `release/Cantoria-0.1.1-Setup.exe`.
+Entradas en E:/AFO: `Cantoria.exe`; `TrainingM.exe` y `Vocalis.exe` son alias compatibles. `AFHub.exe` abre el panel Cantoria + AllForOne. No requieren Python del sistema. Instalador: `release/Cantoria-0.2.0-Setup.exe`.
 
 ## Uso
 
-1. Audio → actualizar, seleccionar controlador, entrada, salida y canal → Abrir dispositivo.
-2. Comprobar entrada: el nivel y la nota deben reaccionar a tu señal. Si no hay entrada, no hay medición. ASIO/WASAPI dependen del dispositivo instalado.
-3. Academia → módulo, variante, tónica, tempo, vueltas y límites cómodos → Generar. Escuchar reproduce una referencia sintetizada en C++. Cantar apaga la referencia, cuenta dos segundos y sigue el reloj del ejercicio. Usar auriculares.
-4. Detener guarda una toma real en WAV. Una práctica interrumpida no recibe una puntuación de completada. Las técnicas guiadas registran actividad, sin certificar una técnica vocal.
-5. Laboratorio: analizar audio monofónico, reproducir la última toma, importar/exportar una melodía MIDI, reproducir una base y sincronizar letras LRC. Los archivos analizados no se convierten automáticamente en progreso cantado.
-6. Perfil: resultados medidos y actividad guiada en SQLite. La selección de dificultad usa los tres últimos resultados por módulo. Los límites de rango se confirman manualmente.
+1. Inicio → Empezar a cantar. Escucha la frase y pulsa Cantar ahora cuando sea tu turno.
+2. Probar mi voz comprueba tres segundos de señal real; la entrada silenciosa no se presenta como voz detectada. Configuración conserva las opciones avanzadas de dispositivo.
+3. Aprender agrupa los 24 módulos por objetivo. Personalizar práctica permite cambiar patrón, tono, velocidad, repeticiones, zona cómoda y exportar MIDI; también ofrece notas de referencia.
+4. La práctica muestra notas a seguir, voz real y corrección sencilla. Detener guarda la toma; una práctica sin señal no recibe puntuación. Usar auriculares.
+5. Mi voz permite grabar, abrir un archivo y explorar sus tramos y curva. Canciones reúne base, letras LRC y melodía MIDI. Los detalles técnicos quedan detrás de una acción explícita.
+6. Progreso conserva resultados reales y actividad guiada en SQLite. La adaptación usa tres últimos resultados por módulo; los límites cómodos los confirma la persona.
 
 Datos: `%LOCALAPPDATA%/Cantoria/`, sobrescribible con `CANTORIA_DATA`. No se borran `E:/AFO/data`, proyectos ni modelos. Los datos de teoría anteriores no se reinterpretan como habilidades de canto.
 
@@ -29,4 +29,4 @@ Desde PowerShell: `E:/AFO/cantoria/package.ps1`. Usa MSVC, CMake, JUCE y ASIO SD
 
 Pruebas: `PYTHONPATH=E:/AFO/cantoria` y `.venv/Scripts/python.exe -m pytest cantoria/tests -q` desde E:/AFO. Recorrido Qt: `python cantoria/verify_ui.py logs/cantoria/ui`. Autoprueba de ejecutable: `Cantoria.exe --smoke-test`. Esa opción solo abre, captura una imagen y cierra; no mide voz ni demuestra captura de hardware.
 
-Ver [estado y relevo](docs/HANDOFF.md) para limitaciones, evidencias y fases pendientes.
+Ver [diseño de experiencia](docs/DISENO_EXPERIENCIA.md), [estado y relevo](docs/HANDOFF.md) y [prueba de voz real](docs/VOICE_FILE_CHECK.md).
