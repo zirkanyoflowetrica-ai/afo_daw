@@ -42,11 +42,11 @@ B.Popup {
 
     modal: false
     focus: true
-    readonly property real maxH: (parent ? parent.height : 800) - 110
+    readonly property real maxH: (parent ? parent.height : 800) - 130
     width: Math.min(page === "lab" ? 1220 : 660, (parent ? parent.width : 900) - 40)
-    height: page === "" ? implicitHeight : page === "lab" ? maxH : Math.min(maxH, col.implicitHeight + fl.contentHeight + 44)
+    height: page === "" ? implicitHeight : page === "lab" ? (studio && studio.lab && studio.lab.state ? maxH : Math.min(maxH, 560)) : Math.min(maxH, col.implicitHeight + fl.contentHeight + 44)
     x: ((parent ? parent.width : 900) - width) / 2
-    y: 60
+    y: 84                                      // bajo la cabecera: no tapa el transporte
     padding: 14
     closePolicy: B.Popup.CloseOnEscape | B.Popup.CloseOnPressOutside
     background: Rectangle { color: Theme.s2; border.width: 1; border.color: Theme.line; radius: Theme.radius }

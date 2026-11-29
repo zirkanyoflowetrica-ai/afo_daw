@@ -8,42 +8,41 @@ QtObject {
     id: th
 
     // Familia de temas (docs/FLUJO_PROFESIONAL.md §6): Oscuro (de fábrica), Grafito y Claro comparten
-    // matiz, acento ámbar, colores con significado, colores de pista, letra y forma; un theme.json solo
+    // matiz, acento azul-violeta, colores con significado, colores de pista, letra y forma; un theme.json solo
     // cambia la luz (superficies, texto, acento). Lo que no diga sale de aquí (Oscuro).
     readonly property var base: ({
         name: "Oscuro", dark: true, font: "Space Grotesk",
         colors: {
             // superficies 0 (fondo) · 1 (zona) · 2 (tarjeta) · 3 (control), texto y acento
-            s0: "#181612", s1: "#201e1a", s2: "#282622", s3: "#32302c",
-            inkDim: "#a7a49f", inkOnAccent: "#111111", inkOnColor: "#111111",
-            bg: "#181612", pn2: "#3c3a35", ink: "#eae7e3", line: "#0d0c0a", button: "#32302c", header: "#201e1a",
-            input: "#181612", dot: "#26241f", help: "#282622", mdl: "#32302c", grip: "#4a4842", accent: "#f0b135",
-            focus: "#ffd27a", pressedBg: "#f0b135", pressedInk: "#111111",
-            canvas: "#181612", panelHead: "#201e1a", panelHeadInk: "#eae7e3", panelBorder: "#0d0c0a", panelBody: "#201e1a",
-            chip: "#282622", chipInk: "#a7a49f", shadow: "#000000",
-            device: "#282622", deviceHead: "#32302c", deviceInk: "#eae7e3", deviceBorder: "#0d0c0a",
-            knobArc: "#f0b135", knobTrack: "#181612", knobValue: "#eae7e3", chain: "#201e1a",
-            lcd: "#f0b135", lcdSoft: "#f6d08a", lcdBg: "#141310",
-            screen: "#141310", screenCard: "#282622", screenHover: "#32302c", screenLine: "#3e3b36",
-            screenInk: "#eae7e3", screenDim: "#a7a49f",
-            sidebar: "#201e1a", tipBg: "#32302c", tipInk: "#eae7e3",
+            s0: "#15161c", s1: "#1c1e24", s2: "#24262c", s3: "#2e3036",
+            inkDim: "#a2a4ac", inkOnAccent: "#111111", inkOnColor: "#111111",
+            bg: "#15161c", pn2: "#383a41", ink: "#e5e7ef", line: "#0b0c10", button: "#2e3036", header: "#1c1e24",
+            input: "#15161c", dot: "#22242a", help: "#24262c", mdl: "#2e3036", grip: "#46484f", accent: "#9eaee8",
+            focus: "#c0ccf6", pressedBg: "#9eaee8", pressedInk: "#111111",
+            canvas: "#15161c", panelHead: "#1c1e24", panelHeadInk: "#e5e7ef", panelBorder: "#0b0c10", panelBody: "#1c1e24",
+            chip: "#24262c", chipInk: "#a2a4ac", shadow: "#000000",
+            device: "#24262c", deviceHead: "#2e3036", deviceInk: "#e5e7ef", deviceBorder: "#0b0c10",
+            knobArc: "#9eaee8", knobTrack: "#15161c", knobValue: "#e5e7ef", chain: "#1c1e24",
+            lcd: "#acbbef", lcdSoft: "#cdd6f6", lcdBg: "#121318",
+            screen: "#121318", screenCard: "#24262c", screenHover: "#2e3036", screenLine: "#393b42",
+            screenInk: "#e5e7ef", screenDim: "#a2a4ac",
+            sidebar: "#1c1e24", tipBg: "#2e3036", tipInk: "#e5e7ef",
             // colores con significado: iguales en todos los temas
-            rec: "#e6443d", recInk: "#ff8a80", ai: "#b699eb", meterOk: "#6ed274", meterWarn: "#edcc48", meterPeak: "#f9423d",
+            rec: "#e6443d", recInk: "#ff8a80", ai: "#b699eb", meterOk: "#74c48a", meterWarn: "#d9c56a", meterPeak: "#ee5a58",
             ledOff: "#4a1d1a",
             // teclado (piano roll y afinador) y perillas metálicas (temas de usuario con knob: "metal")
-            keyWhite: "#f2efe9", keyWhite2: "#d9d5ce", keyBlack: "#16140f", keyBlackDown: "#55524c", keyLabel: "#55524c",
+            keyWhite: "#edeff8", keyWhite2: "#d3d5de", keyBlack: "#12141a", keyBlackDown: "#505259", keyLabel: "#505259",
             metalDark: "#5a5a5a", metalLight: "#e6e6e6"
         },
-        // 12 colores de pista: mismo brillo y croma (OKLCH L 0,72 C 0,11), solo cambia el matiz
-        tracks: ["#e18881", "#da915f", "#c49f4d", "#a9ab54", "#77b779", "#4abba1",
-                 "#35b9c0", "#57afe0", "#83a3ea", "#a996e2", "#c88ccb", "#d887ae"],
+        // 12 colores de pista: OKLCH L 0,75 / 0,68 alternadas y C 0,085, de rojo a violeta sin naranjas
+        tracks: ["#df9898", "#c183a0", "#9cb980", "#72a77c", "#76c0a4", "#53a9a0", "#68bdcc", "#61a1c5", "#8db0e4", "#9092cc", "#bba0d9", "#b685b1"],
         style: { frame: 0, border: 1, shadow: 0, buttonShadow: 0, buttonBorder: 1, radius: 3, headHeight: 32,
                  titleSize: 13, upperTitles: false, bodyTint: 0.0, canvas: "grid", knob: "arc", gridStep: 24, accentStripe: 3 },
         // Colores de las zonas y funciones: sacados de los colores de pista (la IA, del color «IA»)
         modules: {
-            piano: "#83a3ea", inst: "#e18881", drums: "#a9ab54", cinta: "#da915f", ia: "#b699eb",
-            pistas: "#c49f4d", mezcla: "#4abba1", master: "#d887ae",
-            audios: "#57afe0", afina: "#35b9c0", mastia: "#b699eb", antes: "#c88ccb", fx: "#a996e2", fxm: "#a996e2"
+            piano: "#89ade1", inst: "#db9595", drums: "#84ba8f", cinta: "#d495b2", ia: "#b699eb",
+            pistas: "#98a8e1", mezcla: "#67bcb3", master: "#ca98c5",
+            audios: "#74b4d9", afina: "#65bac8", mastia: "#b699eb", antes: "#b89dd6", fx: "#a2a5e0", fxm: "#a2a5e0"
         }
     })
     property var spec: base                    // tema cargado (con lo que falte tomado de `base`)

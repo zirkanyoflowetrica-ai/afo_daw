@@ -29,7 +29,7 @@ Rectangle {
         if (from >= 0 && to !== from) rk.move(id, to)
         return to
     }
-    width: rk.width; height: Math.max(300, rk.cardNeed + 12)
+    width: rk.width; height: Math.max(212, rk.cardNeed + 12, rk.fitH)
     color: Theme.chain; radius: Theme.radius
     border.width: 1; border.color: Theme.line
     Flickable {
@@ -58,12 +58,12 @@ Rectangle {
                     readonly property bool picked: modelData.id === rk.sel
                     readonly property var knobs: desc ? desc.params.filter(function (p) { return !p.choices.length }) : []
                     readonly property var picks: desc ? desc.params.filter(function (p) { return p.choices.length > 0 }) : []
-                    readonly property int cols: Math.max(2, Math.ceil(knobs.length / 2))
+                    readonly property int cols: Math.max(1, Math.ceil(knobs.length / 2))
                     readonly property bool isFolded: !!rk.folded[modelData.id]
                     readonly property bool labPart: rk.isLabPart(modelData.key)
                     readonly property var lab: modelData.lab || null   // FX Lab: start | A | split | B | end
-                    width: isFolded ? 36 : labPart ? 150 : modelData.key === "vst3" ? 200 : Math.max(200, cols * 64 + 16)
-                    readonly property int needH: isFolded ? 0 : devHead.height + 6 + cardBody.implicitHeight + 10
+                    width: isFolded ? 36 : labPart ? 150 : modelData.key === "vst3" ? 200 : 170 + 16 + (knobs.length ? cols * 64 + 4 : 0)
+                    readonly property int needH: isFolded ? 0 : devHead.height + 6 + Math.max(26 + 56 + (pickFlow.implicitHeight > 0 ? pickFlow.implicitHeight + 6 : 0), knobGrid.implicitHeight) + 10
                     onNeedHChanged: if (needH > rk.cardNeed) rk.cardNeed = needH
                     clip: true
                     height: devRow.height
@@ -176,7 +176,7 @@ Rectangle {
                     Column {
                         id: cardBody
                         visible: !card.isFolded
-                        x: 8; y: devHead.height + 6; width: parent.width - 16; spacing: 6
+                        x: 8; y: devHead.height + 6; width: card.knobs.length ? 154 : parent.width - 16; spacing: 6
                         opacity: card.modelData.enabled ? 1 : 0.55
                         Rectangle {                  // FX Lab: a qué rama pertenece este efecto
                             visible: !!card.lab && (card.lab.role === "A" || card.lab.role === "B")
@@ -209,7 +209,9 @@ Rectangle {
                         }
                         Canvas {                     // pantalla del dispositivo: lo que hará con estos valores
                             visible: !!card.desc
-                            width: parent.width; height: visible ? 64 : 0
+                            width: parent.width
+                            height: visible ? Math.max(56, card.height - devHead.height - 16 - 26 - (pickFlow.implicitHeight > 0 ? pickFlow.implicitHeight + 6 : 0) - (card.lab && (card.lab.role === "A" || card.lab.role === "B") ? 26 : 0)) : 0
+                            onHeightChanged: requestPaint()
                             property var fx: card.modelData
                             property var live: rk.cardLive[card.modelData.id]
                             onFxChanged: requestPaint()
@@ -217,33 +219,8 @@ Rectangle {
                             onWidthChanged: requestPaint()
                             onPaint: { FG.setPalette(Theme.lcd, Theme.lcdSoft, Theme.screen, Theme.meterOk, Theme.screenDim, Theme.meterPeak); if (card.desc) FG.draw(getContext("2d"), width, height, fx, card.desc, live) }
                         }
-                        Grid {                       // perillas en dos filas
-                            columns: card.cols; columnSpacing: 4; rowSpacing: 2
-                            Repeater {
-                                model: card.knobs
-                                Column {
-                                    id: kc
-                                    required property var modelData
-                                    readonly property int pi: rk.paramIndex(card.desc, modelData.id)
-                                    readonly property real v: card.modelData.values[pi] !== undefined ? card.modelData.values[pi] : modelData.def
-                                    readonly property bool auto: (card.modelData.automated || []).indexOf(modelData.id) >= 0
-                                    width: 60; spacing: 0
-                                    Knob {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        value: rk.toPos(kc.modelData, kc.v)
-                                        label: kc.modelData.name + (kc.auto ? " ∿" : "")
-                                        labelColor: kc.auto ? Theme.knobArc : Theme.deviceInk
-                                        tip: kc.modelData.help
-                                        onMoved: function (pos) { rk.setParamOf(card.modelData, kc.pi, rk.fromPos(kc.modelData, pos)) }
-                                        onReleased: rk.studio.autoRelease("fx", card.modelData.id, kc.modelData.id, kc.v)
-                                    }
-                                    Text { anchors.horizontalCenter: parent.horizontalCenter
-                                           text: rk.fmtVal(kc.modelData, kc.v); color: Theme.deviceInk
-                                           font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
-                                }
-                            }
-                        }
-                        Flow {                       // parámetros de elegir (modo, tipo…)
+                        Flow {
+                            id: pickFlow             // parámetros de elegir (modo, tipo…)
                             width: parent.width; spacing: 6
                             Repeater {
                                 model: card.picks
@@ -255,7 +232,7 @@ Rectangle {
                                     spacing: 1
                                     Text { text: pcol.modelData.name; color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 11; font.weight: 600 }
                                     Select {
-                                        width: 96; fontSize: 10; padY: 2; padX: 4
+                                        width: 74; fontSize: 10; padY: 2; padX: 4
                                         fill: Theme.deviceHead; ink: Theme.deviceInk
                                         options: pcol.modelData.choices.map(function (c, i) { return [String(i), c] })
                                         current: String(Math.round(pcol.v))
@@ -266,10 +243,39 @@ Rectangle {
                             }
                         }
                     }
+                    Grid {                       // perillas en dos filas, a la derecha de la pantalla
+                        id: knobGrid
+                        visible: !card.isFolded
+                        x: 8 + 154 + 8; y: devHead.height + 6; opacity: card.modelData.enabled ? 1 : 0.55
+                        columns: card.cols; columnSpacing: 4; rowSpacing: 2
+                        Repeater {
+                            model: card.knobs
+                            Column {
+                                id: kc
+                                required property var modelData
+                                readonly property int pi: rk.paramIndex(card.desc, modelData.id)
+                                readonly property real v: card.modelData.values[pi] !== undefined ? card.modelData.values[pi] : modelData.def
+                                readonly property bool auto: (card.modelData.automated || []).indexOf(modelData.id) >= 0
+                                width: 60; spacing: 0
+                                Knob {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    value: rk.toPos(kc.modelData, kc.v)
+                                    label: kc.modelData.name + (kc.auto ? " ∿" : "")
+                                    labelColor: kc.auto ? Theme.knobArc : Theme.deviceInk
+                                    tip: kc.modelData.help
+                                    onMoved: function (pos) { rk.setParamOf(card.modelData, kc.pi, rk.fromPos(kc.modelData, pos)) }
+                                    onReleased: rk.studio.autoRelease("fx", card.modelData.id, kc.modelData.id, kc.v)
+                                }
+                                Text { anchors.horizontalCenter: parent.horizontalCenter
+                                       text: rk.fmtVal(kc.modelData, kc.v); color: Theme.deviceInk
+                                       font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
+                            }
+                        }
+                    }
                 }
             }
             Rectangle {                              // hueco final: agregar efecto
-                width: 150; height: devRow.height
+                width: 110; height: devRow.height
                 color: "transparent"; radius: Theme.radius
                 border.width: 1; border.color: Theme.deviceBorder
                 Column {

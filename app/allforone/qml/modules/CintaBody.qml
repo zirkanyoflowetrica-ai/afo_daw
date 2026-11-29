@@ -17,38 +17,6 @@ Column {
     width: parent ? parent.width : 380
     spacing: 0
 
-    Rectangle {                                 // .reels
-        width: root.width; height: 92 + 28 + 6
-        color: Theme.screen; border.width: Theme.border; border.color: Theme.line
-        Rectangle { anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.width: Theme.buttonBorder; border.color: Theme.screenLine }
-        Row {
-            anchors.centerIn: parent
-            spacing: 34
-            Repeater {
-                model: 2
-                Canvas {                         // .reel: radios claros y oscuros alternos, buje central
-                    width: 92; height: 92
-                    onPaint: {
-                        var ctx = getContext("2d"), c = 46, r = 42
-                        ctx.reset()
-                        var seg = [[0, .12, String(Theme.screen)], [.12, .33, String(Theme.inkDim)], [.33, .45, String(Theme.screen)], [.45, .66, String(Theme.inkDim)],
-                                   [.66, .78, String(Theme.screen)], [.78, 1, String(Theme.inkDim)]]
-                        for (var i = 0; i < seg.length; i++) {
-                            ctx.beginPath(); ctx.moveTo(c, c)
-                            ctx.arc(c, c, r, -Math.PI / 2 + seg[i][0] * 2 * Math.PI, -Math.PI / 2 + seg[i][1] * 2 * Math.PI)
-                            ctx.closePath(); ctx.fillStyle = seg[i][2]; ctx.fill()
-                        }
-                        ctx.beginPath(); ctx.arc(c, c, r * .22, 0, 2 * Math.PI); ctx.fillStyle = String(Theme.ink); ctx.fill()
-                        ctx.beginPath(); ctx.arc(c, c, r * .12, 0, 2 * Math.PI); ctx.fillStyle = String(Theme.line); ctx.fill()
-                        ctx.beginPath(); ctx.arc(c, c, 44, 0, 2 * Math.PI); ctx.lineWidth = 4; ctx.strokeStyle = String(Theme.line); ctx.stroke()
-                    }
-                    RotationAnimation on rotation { from: 0; to: 360; duration: Math.round(120000 / Math.max(1, root.studio.bpm)); loops: Animation.Infinite; running: root.go }
-                }
-            }
-        }
-    }
-    Item { width: 1; height: 10 }
-
     Row {                                       // .vst
         width: root.width; spacing: 10; bottomPadding: 10
         Lcd {

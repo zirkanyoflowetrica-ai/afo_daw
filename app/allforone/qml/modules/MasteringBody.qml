@@ -17,31 +17,35 @@ Column {
 
     function f(v) { return v > -99 ? v.toFixed(1) : "—" }
 
-    VuMeter { width: Math.min(root.width, 300); vu: root.studio.vu; anchors.horizontalCenter: parent.horizontalCenter }
-
-    Row {                                       // sonoridad del master en vivo (las 3 medidas)
-        width: root.width; spacing: 6; bottomPadding: 6
-        Repeater {
-            model: [["LUFS", 3, "corto plazo"], ["RMS", 1, "300 ms"], ["PICO", 0, "dBFS"]]
-            Column {
-                required property var modelData
-                width: (root.width - 12) / 3; spacing: 2
-                Lcd { text: root.f(root.ml[modelData[1]]); fontSize: 16; width: parent.width }
-                Text { text: modelData[0] + " · " + modelData[2]; width: parent.width; elide: Text.ElideRight; color: Theme.ink
-                       font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
+    Row {                                       // aguja VU y las tres medidas, juntas
+        width: root.width; spacing: 8; bottomPadding: 8
+        VuMeter { id: vum; width: Math.min(150, root.width * 0.52); vu: root.studio.vu }
+        Column {
+            width: root.width - vum.width - 8; spacing: 4
+            Repeater {
+                model: [["LUFS", 3, "Corto plazo (3 s)"], ["RMS", 1, "300 ms"], ["PICO", 0, "dBFS"]]
+                Row {
+                    id: rd
+                    required property var modelData
+                    spacing: 6
+                    Text { width: 38; anchors.verticalCenter: parent.verticalCenter; text: rd.modelData[0]; color: Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 700
+                           HoverHandler { id: rh }
+                           ToolTipLite { text: rd.modelData[2]; show: rh.hovered } }
+                    Lcd { text: root.f(root.ml[rd.modelData[1]]); fontSize: 13; width: root.width - vum.width - 8 - 44 }
+                }
             }
         }
     }
     Text {
-        width: root.width; bottomPadding: 12; wrapMode: Text.Wrap
-        text: "Integrada desde que suena: " + root.f(root.ml[4]) + " LUFS · momentánea " + root.f(root.ml[2]) + " LUFS"
+        width: root.width; bottomPadding: 10; elide: Text.ElideRight
+        text: "Integrada " + root.f(root.ml[4]) + " · momentánea " + root.f(root.ml[2]) + " LUFS"
         color: Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 600
     }
 
     Row {                                       // fader master, medidores y sección master del motor
-        spacing: 18; bottomPadding: 12
+        spacing: 12; bottomPadding: 10
         Row {
-            spacing: 6
+            spacing: 5
             Fader { height: 190; value: root.studio.masterPos; tip: "Volumen master (70 = 0 dB)"
                     onMoved: function (v) { root.studio.setMaster(v) } }
             Meter { width: 16; height: 190; level: root.studio.playing ? MD.dbToPct(root.studio.masterDb[0]) : 0 }
@@ -49,7 +53,7 @@ Column {
         }
         Column {
             spacing: 10
-            Lcd { text: MD.faderDbText(root.studio.masterPos); fontSize: 18; width: Math.max(implicitWidth, 138) }
+            Lcd { text: MD.faderDbText(root.studio.masterPos); fontSize: 15; width: root.width - 92 }
             Row {
                 spacing: 16
                 Knob { label: "Saturación"; value: root.studio.masterDrive; tip: "Saturación suave del master (tanh)"
@@ -58,7 +62,8 @@ Column {
                        onMoved: function (v) { root.studio.setMasterProcessing(root.studio.masterDrive, v, root.studio.limiter) } }
             }
             NeoButton {
-                text: "Limitador: " + (root.studio.limiter ? "activo" : "apagado")
+                text: root.studio.limiter ? "● Limitador" : "○ Limitador"; width: root.width - 92
+                pressedState: root.studio.limiter; color: root.studio.limiter ? Theme.pressedBg : Theme.button; textColor: root.studio.limiter ? Theme.pressedInk : Theme.ink
                 tip: "Limitador de seguridad del master: techo −1 dBFS, o el del master automático (también al exportar)"
                 onClicked: root.studio.setMasterProcessing(root.studio.masterDrive, root.studio.masterTone, !root.studio.limiter)
             }

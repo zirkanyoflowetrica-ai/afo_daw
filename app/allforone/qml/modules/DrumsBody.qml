@@ -16,33 +16,9 @@ Column {
     width: parent ? parent.width : 700
     spacing: 0
 
-    Row {                                       // .vst
-        width: root.width; spacing: 10; bottomPadding: 10
-        Lcd { id: one; text: "1 instancia"; anchors.verticalCenter: parent.verticalCenter }
-        Hint {
-            width: root.width - one.width - 10; anchors.verticalCenter: parent.verticalCenter; color: Theme.ink
-            icon: "drum"
-            text: "Un patrón por pista"
-            more: "Una sola caja de ritmos; cada pista de batería guarda su patrón."
-        }
-    }
     TrackTabs { seq: root.seq; type: "drum" }
     DashedBox { visible: !root.t; width: root.width; height: visible ? implicitHeight : 0
                 text: "Crea una pista de batería para editar su patrón." }
-
-    Item {                                      // .drtop
-        visible: !!root.t
-        width: root.width; height: visible ? Math.max(name.height, knobs.height) + 10 : 0
-        Lcd { id: name; text: root.t ? root.t.name : ""; anchors.verticalCenter: knobs.verticalCenter }
-        Row {
-            id: knobs
-            anchors.right: parent.right; spacing: 16
-            Knob { label: "Volumen"; value: root.t ? root.t.cfg.vol : 80; onMoved: function (v) { root.seq.setCfg("drum", "vol", v) } }
-            Knob { label: "Afinación"; value: root.t ? root.t.cfg.tun : 50; onMoved: function (v) { root.seq.setCfg("drum", "tun", v) } }
-            Knob { label: "Swing"; value: root.t ? root.t.cfg.sw : 20; tip: "Retrasa las semicorcheas pares (100 % = media semicorchea)"
-                   onMoved: function (v) { root.seq.setCfg("drum", "sw", v) } }
-        }
-    }
 
     // ---------------- drum pad: 8 pads tocables (teclas 1–8) ----------------
     property bool padRec: false                 // grabar los golpes en el patrón mientras suena
@@ -102,9 +78,16 @@ Column {
             Shortcut { sequence: String(index + 1); enabled: root.visible && !!root.t; onActivated: root.hit(index) }
         }
     }
+    Grid {
+    id: two
+    readonly property bool wide: root.width >= 1000
+    readonly property real cw: wide ? Math.floor((root.width - 12) / 2) : root.width
+    columns: wide ? 2 : 1; columnSpacing: 12
+    Column {
+    width: two.cw
     Item {
         visible: !!root.t
-        width: root.width; height: visible ? padHead.height + pads.height + 14 : 0
+        width: two.cw; height: visible ? padHead.height + pads.height + 14 : 0
         Row {
             id: padHead
             spacing: 8
@@ -135,7 +118,7 @@ Column {
             id: pads
             y: padHead.height + 8
             columns: 4; columnSpacing: 8; rowSpacing: 8
-            readonly property real pw: (root.width - 3 * 8) / 4 - 3
+            readonly property real pw: (two.cw - 3 * 8) / 4 - 3
             Repeater {
                 model: root.seq.dn
                 Item {
@@ -229,9 +212,12 @@ Column {
                onMoved: function (v) { root.setLane(4, v) } }
     }
 
+    }
+    Column {
+    width: two.cw
     Rectangle {                                 // .seq
         visible: !!root.t
-        width: root.width; height: visible ? seqCol.height + 16 + 6 : 0
+        width: two.cw; height: visible ? seqCol.height + 16 + 6 : 0
         color: Theme.screen; border.width: Theme.border; border.color: Theme.line
         Rectangle { anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.width: Theme.buttonBorder; border.color: Theme.screenLine }
         Column {
@@ -320,5 +306,22 @@ Column {
             tip: "Los pasos con probabilidad eligen de nuevo cuándo suenan (la misma variación suena igual al exportar)"
             onClicked: root.seq.setCfg("drum", "seed", ((root.t.cfg.seed || 0) + 1) % 100000)
         }
+    }
+    Item {                                      // .drtop
+        visible: !!root.t
+        width: two.cw; height: visible ? Math.max(name.height, knobs.height) + 10 : 0
+        Text { id: name; text: "GENERAL"; color: Theme.ink; anchors.verticalCenter: knobs.verticalCenter
+               font.family: Theme.font; font.pixelSize: 13; font.weight: 700; font.letterSpacing: 0.6 }
+        Row {
+            id: knobs
+            anchors.right: parent.right; spacing: 16
+            Knob { label: "Volumen"; value: root.t ? root.t.cfg.vol : 80; onMoved: function (v) { root.seq.setCfg("drum", "vol", v) } }
+            Knob { label: "Afinación"; value: root.t ? root.t.cfg.tun : 50; onMoved: function (v) { root.seq.setCfg("drum", "tun", v) } }
+            Knob { label: "Swing"; value: root.t ? root.t.cfg.sw : 20; tip: "Retrasa las semicorcheas pares (100 % = media semicorchea)"
+                   onMoved: function (v) { root.seq.setCfg("drum", "sw", v) } }
+        }
+    }
+
+    }
     }
 }

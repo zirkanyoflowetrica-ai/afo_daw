@@ -3,40 +3,30 @@ import "../theme"
 import "../controls"
 import "../state/mixdata.js" as MD
 
-// Inspector › Pista (X17, DISENO_DAW §2): los ajustes de la pista elegida en el Arreglo o el Mezclador:
-// volumen, paneo, Solo / Mute, rol de voz para la mezcla automática, envíos a los buses Aux y su cadena de
-// efectos. Lo mismo que la tira del Mezclador, pero de una sola pista y siempre a la vista.
+// Inspector › Pista (X17, DISENO_DAW §2): la tira de la pista elegida, entera y sin huecos. A la izquierda
+// paneo, fader con su medidor, Solo y Mute; a la derecha rol, inserts y envíos (los mismos del Mezclador:
+// StripInserts y StripSends). Llena el alto de la sección.
 Column {
     id: root
     property var studio
     property var mixer
+    property var mix                             // el Mezclador (MixBody): inserts y envíos del motor
+    property real fitH: 400
     property bool shown: true
-    width: parent ? parent.width : 400
+    width: parent ? parent.width : 280
     spacing: 8
 
     readonly property var track: studio && studio.selected >= 0 && studio.selected < studio.tracks.length ? studio.tracks[studio.selected] : null
     readonly property int tid: track ? track.id : -1
     readonly property bool live: tid > 0
+    readonly property bool isAux: !!track && track.type === "aux"
     readonly property color cc: studio ? studio.trackColor(track) : Theme.pc.pistas
-    readonly property var auxes: (studio ? studio.tracks : []).filter(function (t) { return t.type === "aux" && t.id > 0 && t.id !== root.tid })
-    property var sends: []                       // [{aux, db, pre}] del motor
-    readonly property var chain: { if (!mixer || !live) return []; var l = mixer.live[tid]; return l ? (l.chain || []) : [] }
-
-    function reload() {
-        if (!studio || !studio.engineOk || tid <= 0) { sends = []; return }
-        var r = studio.call("sendList", tid)
-        sends = r.ok ? r.sends : []
-    }
-    function sendOf(auxId) { for (var i = 0; i < sends.length; i++) if (sends[i].aux === auxId) return sends[i]; return null }
-    function setSend(auxId, db, pre) {
-        var r = studio.call("sendSet", tid, auxId, db, pre)
-        if (!r.ok) { studio.toast(r.error); return }
-        sends = r.sends; studio.dirty = true
-    }
-    function sendDb(pos) { return pos <= 0.02 ? -100 : -48 + 54 * pos / 100 }
-    function sendPos(db) { return db <= -99 ? 0 : Math.max(3, Math.min(100, (db + 48) / 54 * 100)) }
-    onTidChanged: reload()
-    onShownChanged: if (shown) reload()
+    readonly property real stripH: Math.max(280, fitH - head.height - 8 - (genRow.visible ? genRow.height + 8 : 0))
+    readonly property real val: studio && live ? studio.stripValue(tid) : -100
+    readonly property var lr: studio && live ? studio.trackLR(tid) : [-100, -100]
+    Binding { target: root.mix; property: "watched"; value: root.shown; when: !!root.mix }
+    onShownChanged: if (shown && mix) mix.refresh()
+    onTidChanged: if (shown && mix) mix.refresh()
 
     Hint {
         visible: !root.track; width: root.width; color: Theme.ink
@@ -47,16 +37,19 @@ Column {
 
     // ---------------- cabecera de la pista ----------------
     Rectangle {
+        id: head
         visible: !!root.track
-        width: root.width; height: 40; radius: Theme.radius
-        color: Theme.chip; border.width: Theme.buttonBorder; border.color: Theme.line
-        Rectangle { width: 6; height: parent.height; radius: Theme.radius; color: root.cc }
-        Text { x: 14; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-               text: root.track ? root.track.name : ""; color: Theme.chipInk
-               font.family: Theme.font; font.pixelSize: 16; font.weight: 700 }
+        width: root.width; height: 32; radius: Theme.radius
+        color: root.cc
+        Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 18; color: Theme.inkOnColor
+               name: root.studio && root.track ? root.studio.trackKind(root.track)[0] : "" }
+        Text { x: 34; width: parent.width - 44; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
+               text: root.track ? root.track.name : ""; color: Theme.inkOnColor
+               font.family: Theme.font; font.pixelSize: 15; font.weight: 700 }
     }
     // Lo hecho con IA: cómo encaja (H2), regenerar (entra como toma) y sus ajustes
     Row {
+        id: genRow
         visible: !!root.track && !!root.track.gen
         spacing: 6
         FitMarks { objectName: "inspFit"; fit: root.track && root.track.gen ? root.track.gen.fit : null; anchors.verticalCenter: parent.verticalCenter }
@@ -76,81 +69,80 @@ Column {
         more: "La pista aún no está en el motor: no se puede mezclar."
     }
 
-    // ---------------- volumen, paneo, solo y mute ----------------
+    // ---------------- la tira ----------------
     Row {
         visible: root.live
-        spacing: 18
-        Column {
-            spacing: 4
-            Fader { objectName: "inspVol"; height: 120; value: root.track && root.track.vol !== undefined ? root.track.vol : 70
-                    tip: "Volumen de " + (root.track ? root.track.name : "")
-                    onMoved: function (v) { root.studio.setTrackMixUid(root.track.uid, v, root.track.pan) }
-                    onReleased: root.studio.trackRelease(root.track.uid) }
-            Text { text: MD.faderDbText(root.track && root.track.vol !== undefined ? root.track.vol : 70); color: Theme.ink
-                   font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
+        width: root.width; height: root.stripH; spacing: 10
+        Rectangle {
+            id: left
+            width: 104; height: parent.height; radius: Theme.radius
+            color: Theme.device; border.width: 1; border.color: Theme.line
+            Column {
+                x: 8; y: 8; width: parent.width - 16; spacing: 6
+                PanBar { width: parent.width; value: root.track && root.track.pan !== undefined ? root.track.pan : 50
+                         tip: "Paneo: izquierda ↔ derecha"
+                         onMoved: function (v) { root.studio.setTrackMixUid(root.track.uid, root.track.vol, v) }
+                         onReleased: root.studio.trackRelease(root.track.uid) }
+                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter
+                       text: MD.faderDbText(root.track && root.track.vol !== undefined ? root.track.vol : 70); color: Theme.ink
+                       font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
+                    Fader { objectName: "inspVol"; height: Math.max(120, left.height - 16 - 24 - 18 - 16 - 26 - 4 * 6)
+                            value: root.track && root.track.vol !== undefined ? root.track.vol : 70
+                            tip: "Volumen de " + (root.track ? root.track.name : "")
+                            onMoved: function (v) { root.studio.setTrackMixUid(root.track.uid, v, root.track.pan) }
+                            onReleased: root.studio.trackRelease(root.track.uid) }
+                    StereoMeter { height: parent.height; color2: root.cc
+                                  l: root.studio && root.studio.playing ? MD.dbToPct(root.studio.meterMode === "dB" ? root.lr[0] : root.val) : 0
+                                  r: root.studio && root.studio.playing ? MD.dbToPct(root.studio.meterMode === "dB" ? root.lr[1] : root.val) : 0 }
+                }
+                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter
+                       text: root.studio ? (root.studio.playing && root.val > -99 ? root.val.toFixed(1) : "—") + " " + root.studio.meterMode : ""
+                       color: Theme.knobValue; font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
+                Row {
+                    spacing: 6
+                    Repeater {
+                        model: [["solo", "S", "Escuchar solo esta pista"], ["mute", "M", "Silenciar esta pista"]]
+                        NeoButton {
+                            required property var modelData
+                            readonly property bool on: !!(root.track && root.track[modelData[0]])
+                            width: 41; text: modelData[1]; fontSize: 12; padX: 4; padY: 3; shadow: 0
+                            color: on ? Theme.pressedBg : Theme.button; textColor: on ? Theme.pressedInk : Theme.ink; pressedState: on
+                            tip: modelData[2]; onClicked: root.studio.toggleTrackFlag(root.track.uid, modelData[0])
+                        }
+                    }
+                }
+            }
         }
         Column {
-            spacing: 10
-            Knob { label: "Paneo"; value: root.track && root.track.pan !== undefined ? root.track.pan : 50
-                   tip: "Paneo: izquierda ↔ derecha (doble clic al centro)"
-                   onMoved: function (v) { root.studio.setTrackMixUid(root.track.uid, root.track.vol, v) }
-                   onReleased: root.studio.trackRelease(root.track.uid) }
+            id: right
+            width: parent.width - left.width - 10; height: parent.height; spacing: 8
             Row {
-                spacing: 6
-                NeoButton { text: "Solo"; fontSize: 12; padX: 8; padY: 3; shadow: 2
-                            readonly property bool on: !!(root.track && root.track.solo)
-                            color: on ? Theme.pressedBg : Theme.button; textColor: on ? Theme.pressedInk : Theme.ink; pressedState: on
-                            tip: "Escuchar solo esta pista"; onClicked: root.studio.toggleTrackFlag(root.track.uid, "solo") }
-                NeoButton { text: "Mute"; fontSize: 12; padX: 8; padY: 3; shadow: 2
-                            readonly property bool on: !!(root.track && root.track.mute)
-                            color: on ? Theme.pressedBg : Theme.button; textColor: on ? Theme.pressedInk : Theme.ink; pressedState: on
-                            tip: "Silenciar esta pista"; onClicked: root.studio.toggleTrackFlag(root.track.uid, "mute") }
-            }
-            Column {
-                spacing: 4
-                Text { text: "Rol de voz (Mezcla automática)"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 12; font.weight: 600 }
-                Select { width: 120; options: MD.ROLES; current: root.mixer ? root.mixer.roleOfTrack(root.tid) : "—"; tip: MD.roleTip()
+                id: roleRow
+                width: parent.width; height: 28; spacing: 6
+                Text { width: 34; text: "Rol"; color: Theme.ink; anchors.verticalCenter: parent.verticalCenter
+                       font.family: Theme.font; font.pixelSize: 12; font.weight: 600 }
+                Select { width: parent.width - 40; fontSize: 12; padY: 4; options: MD.ROLES; current: root.mixer ? root.mixer.roleOfTrack(root.tid) : "—"; tip: MD.roleTip()
+                         anchors.verticalCenter: parent.verticalCenter
                          onPicked: function (v) { root.mixer.setTrackRole(root.tid, v) } }
             }
-        }
-    }
-
-    // ---------------- envíos ----------------
-    Text { visible: root.live; topPadding: 6; text: "Envíos a buses Aux"; color: Theme.ink
-           font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
-    Hint { visible: root.live && !root.auxes.length; width: root.width; icon: "bajar"; text: "Sin buses Aux"
-           more: "Crea uno en el Mezclador («+ AUX») para compartir una reverb o un delay entre pistas." }
-    Repeater {
-        model: root.live ? root.auxes : []
-        Row {
-            id: sr
-            required property var modelData
-            readonly property var s: root.sendOf(modelData.id)
-            spacing: 10
-            Knob { label: sr.modelData.name; value: sr.s ? root.sendPos(sr.s.db) : 0
-                   tip: "Envío a " + sr.modelData.name + (sr.s ? ": " + sr.s.db.toFixed(1) + " dB" : ": apagado")
-                   onMoved: function (v) { root.setSend(sr.modelData.id, root.sendDb(v), sr.s ? sr.s.pre : false) } }
-            Column {
-                anchors.verticalCenter: parent.verticalCenter; spacing: 4
-                Text { text: sr.s ? sr.s.db.toFixed(1) + " dB" : "apagado"; color: Theme.ink
-                       font.family: Theme.font; font.pixelSize: 12; font.weight: 700 }
-                NeoButton { visible: !!sr.s; text: sr.s && sr.s.pre ? "Pre-fader" : "Post-fader"; fontSize: 11; padX: 6; padY: 2; shadow: 2
-                            tip: "Pre: el envío no sigue al fader de la pista. Post: sí"
-                            onClicked: root.setSend(sr.modelData.id, sr.s.db, !sr.s.pre) }
+            StripInserts {
+                mix: root.mix; tid: root.tid; name: root.track ? root.track.name : ""
+                width: parent.width
+                height: right.height - roleRow.height - 8 - fxBtn.height - 8 - sendsBox.height - 8
+            }
+            NeoButton { id: fxBtn; width: parent.width; text: "Cadena de efectos"; fontSize: 12; padY: 4; shadow: 0
+                        tip: "Abre la cadena de efectos de la pista en el editor"
+                        onClicked: { root.studio.rackTrack = root.tid; root.studio.goTo("fx") } }
+            Item {
+                id: sendsBox
+                width: parent.width; height: root.mix && root.mix.sendsH > 0 ? root.mix.sendsH : addAux.height
+                StripSends { mix: root.mix; visible: !!root.mix && root.mix.sendsH > 0; tid: root.tid; name: root.track ? root.track.name : ""; isAux: root.isAux }
+                NeoButton { id: addAux; visible: !root.mix || root.mix.sendsH === 0; width: parent.width; text: "+ Envío"; fontSize: 12; padY: 4; shadow: 0
+                            tip: "Crea un bus Aux (reverb o eco compartidos) para mandarle señal"
+                            onClicked: if (root.mix) root.mix.addAux() }
             }
         }
     }
-
-    // ---------------- efectos ----------------
-    Text { visible: root.live; topPadding: 6; text: "Efectos"; color: Theme.ink
-           font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
-    Hint {
-        visible: root.live; width: root.width; color: Theme.ink
-        icon: "ajustes"
-        text: root.chain.length ? root.chain.join(" → ") : "Sin efectos"
-        more: root.chain.length ? "" : "Añádelos desde el Navegador › Efectos."
-    }
-    NeoButton { visible: root.live; text: "Ver la cadena abajo"; fontSize: 12; padY: 3
-                tip: "Abre la cadena de efectos de la pista en el panel de detalle"
-                onClicked: { root.studio.rackTrack = root.tid; root.studio.goTo("fx") } }
 }

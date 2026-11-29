@@ -93,7 +93,7 @@ $nargs = @('-m', 'nuitka',
     '--enable-plugin=pyside6',
     '--include-package=allforone',
     "--include-data-dir=$Root\app\allforone\qml=allforone/qml",
-    '--include-qt-plugins=qml',
+    '--include-qt-plugins=qml,multimedia',                   # multimedia: visuales y master en Inicio
     # librosa y numba van ademas como codigo Python en pylibs\ (ver mas abajo); Nuitka los sigue para
     # meter sus dependencias. Con numba de verdad (su JIT) en vez del modo sin JIT de Nuitka.
     '--module-parameter=numba-disable-jit=no',

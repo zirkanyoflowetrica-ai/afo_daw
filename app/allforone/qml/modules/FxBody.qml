@@ -15,6 +15,8 @@ Column {
     id: root
     property var studio
     property bool shown: true                   // la página está a la vista (si no, no se consulta el motor)
+    property var mixer
+    property real fitH: 0                       // alto de la página: la cadena lo llena
     property bool master: false                 // Rack FX-M: siempre la pista 0
     property bool libOpen: false                // biblioteca abierta con «+ Agregar efecto»
     property int menuFor: -1                    // efecto con el menú ⋮ abierto
@@ -273,32 +275,24 @@ Column {
         }
     }
 
-    // ---------------- cabecera: «VOZ P / CADENA DE EFECTOS» · «RACK VOZ P» ----------------
-    Row {
-        width: root.width; spacing: 10; bottomPadding: 10
-        Column {
-            width: root.width - (pickBox.visible ? pickBox.width + 10 : 0)
-            Text { width: parent.width; elide: Text.ElideRight
-                   text: root.targetName.toUpperCase() + " / CADENA DE EFECTOS"
-                   color: Theme.ink; font.family: Theme.font; font.pixelSize: 15; font.weight: 700; font.letterSpacing: 0.6 }
-            Text { width: parent.width; elide: Text.ElideRight
-                   text: "RACK " + root.targetName.toUpperCase() + " · " + root.chain.length + (root.chain.length === 1 ? " efecto" : " efectos")
-                         + " · " + (root.target === 0 ? "antes del limitador" : "antes del fader")
-                   color: Theme.ink; opacity: 0.75; font.family: Theme.font; font.pixelSize: 11; font.weight: 700; font.letterSpacing: 0.4 }
-        }
-        Column {
-            id: pickBox
-            visible: !root.master
-            width: 190; spacing: 2
-            Text { text: "Cadena que se ve"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 600 }
-            Select { width: parent.width; fontSize: 12; padY: 4; options: root.targets; current: String(root.target)
-                     onPicked: function (v) { root.pickTarget(Number(v), true) } }
+    // ---------------- cadena de dispositivos (como un DAW: en fila, en orden de señal) ----------------
+    // y a su lado Antes / Después: las dos pantallas de esa misma cadena (debajo si no cabe)
+    Item {
+        readonly property bool wide: root.width >= 1150
+        width: root.width
+        height: wide ? chainView.height : chainView.height + 8 + review.height
+        DeviceChain { id: chainView; rk: root; width: parent.wide ? root.width - 338 : root.width }
+        ReviewBody {
+            id: review
+            objectName: "review"
+            x: parent.wide ? root.width - 330 : 0; y: parent.wide ? 0 : chainView.height + 8
+            width: parent.wide ? 330 : root.width
+            mixer: root.mixer; studio: root.studio; shown: root.shown
+            beside: true; boxH: parent.wide ? chainView.height : 160
+            src: root.target === 0 ? "master" : "rack"
         }
     }
-
-    // ---------------- cadena de dispositivos (como un DAW: en fila, en orden de señal) ----------------
-    DeviceChain { id: chainView; rk: root }
-    Item { width: 1; height: 10 }
+    Item { width: 1; height: 8 }
 
     // ---------------- editor del efecto abierto ----------------
     Loader {                                    // AF-60: su propio editor (el del Afinador) en vez del genérico

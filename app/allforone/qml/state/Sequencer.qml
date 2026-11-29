@@ -521,6 +521,9 @@ QtObject {
     function freeze(uid, on) {
         var t = trackOf(uid)
         if (!t) return false
+        if (on && !recording && armedUid === uid) {     // una pista de voz se arma sola: se suelta para congelarla
+            studio.call("recArm", -1, "", false); armedUid = ""; extraUids = []
+        } else if (on && extraUids.indexOf(uid) >= 0) armExtra(uid, false)
         var r = studio.call("trackFreeze", t.id, !!on)
         if (!r.ok) { studio.toast(r.error); return false }
         replace(uid, { frozen: r.frozen })

@@ -16,26 +16,6 @@ Column {
 
     function f(v) { return v === null || v === undefined || v <= -99 ? "—" : (+v).toFixed(1) }
 
-    // ---------------- pletina: dos carretes y la versión que suena ----------------
-    Rectangle {
-        width: root.width; height: 118
-        color: Theme.screenCard; border.width: Theme.border; border.color: Theme.line
-        Row {
-            anchors.centerIn: parent; spacing: 18
-            Reel { spinning: root.studio.playing && !!root.cur }
-            Column {
-                spacing: 6; anchors.verticalCenter: parent.verticalCenter
-                width: root.width - 2 * 76 - 2 * 18 - 30
-                Lcd { width: parent.width; fontSize: 14; padX: 8
-                      text: root.cur ? root.cur.name : "SIN VERSIÓN" }
-                Text { width: parent.width; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
-                       text: root.cur ? root.f(root.cur.lufs) + " LUFS · pico " + root.f(root.cur.peak) + " dB" : "masteriza para llenar la cinta"
-                       color: Theme.screenInk; font.family: Theme.font; font.pixelSize: 11; font.weight: 600 }
-            }
-            Reel { spinning: root.studio.playing && !!root.cur }
-        }
-    }
-
     Text { text: "VERSIONES DE MASTER (" + root.vs.length + ")"; color: Theme.ink
            font.family: Theme.font; font.pixelSize: 12; font.weight: 700; font.letterSpacing: 0.5 }
 
@@ -95,23 +75,5 @@ Column {
         fontSize: 14; fontWeight: 700; padY: 9; shadow: 4; color: Theme.accent; textColor: Theme.inkOnAccent
         tip: "WAV de toda la sesión con la versión elegida en el master"
         onClicked: root.mixer.versionSel >= 0 ? root.mixer.exportVersion(root.mixer.versionSel) : root.studio.exportMix()
-    }
-
-    component Reel: Rectangle {
-        property bool spinning: false
-        width: 76; height: 76; radius: 38
-        color: Theme.keyWhite; border.width: Theme.border; border.color: Theme.line
-        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-        Item {
-            anchors.fill: parent
-            RotationAnimator on rotation { from: 0; to: 360; duration: 2400; loops: Animation.Infinite; running: spinning }
-            Repeater {
-                model: 3
-                Rectangle { required property int index
-                            x: 38 - 4; y: 8; width: 8; height: 22; radius: 3; color: Theme.keyBlack
-                            transform: Rotation { origin.x: 4; origin.y: 30; angle: index * 120 } }
-            }
-            Rectangle { anchors.centerIn: parent; width: 16; height: 16; radius: 8; color: Theme.keyBlack }
-        }
     }
 }

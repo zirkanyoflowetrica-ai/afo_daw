@@ -2,10 +2,10 @@ import QtQuick
 import "../theme"
 import "../controls"
 
-// Panel de inicio (X11), como el de un DAW: la Biblioteca en tres columnas, Artistas · Lanzamientos
-// del artista · Canciones del lanzamiento. «+ Nuevo» pide el nombre en el sitio (sin ventanas) y
+// Panel de inicio (X11), como el de un DAW: a la izquierda Artistas y sus Lanzamientos; a la derecha las
+// canciones con su portada, para abrirlas o ver sus visuales y oír su master sin salir. «+ Nuevo» pide el nombre en el sitio (sin ventanas) y
 // «Quitar» se confirma con un segundo clic (va a la papelera de la biblioteca, no se borra).
-// Doble clic en una canción la abre; abajo, Recientes, «Proyecto suelto» y «Abrir .afo…».
+// Doble clic en una canción la abre; arriba, «Proyecto suelto» y «Abrir .afo…»; abajo, Recientes.
 Rectangle {
     id: root
     property var studio
@@ -50,8 +50,16 @@ Rectangle {
         reload()
     }
     function openSong(s) { if (s && pj.openSong(s)) studio.view = "arrange" }
-    onVisibleChanged: if (visible) reload()
+    function play(s, what) { media.show(s[what], s.cover, s.name, what === "video") }
+    onVisibleChanged: if (visible) reload(); else media.stop()
     Component.onCompleted: reload()
+
+    component Cover: Rectangle {                   // portada de la canción (sin ella, su icono)
+        property alias source: img.source
+        color: Theme.screen; clip: true
+        Icon { anchors.centerIn: parent; visible: img.status !== Image.Ready; name: "cancion"; size: Math.min(64, parent.width * 0.5); color: Theme.screenDim }
+        Image { id: img; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 640; smooth: true; mipmap: true }
+    }
 
     // ---------- una columna ----------
     component Col: Rectangle {
@@ -63,6 +71,7 @@ Rectangle {
         property string empty: ""
         property bool canAdd: true
         property string addTip: ""
+        property bool cards: false                // canciones: tarjetas con portada
         property bool single: false               // lanzamiento: elegir Álbum / Single al crearlo
         signal picked(var it)
         signal opened(var it)
@@ -117,12 +126,56 @@ Rectangle {
             Text { visible: !col.items.length; width: parent.width; wrapMode: Text.Wrap; text: col.empty
                    color: Theme.ink; opacity: 0.8; font.family: Theme.font; font.pixelSize: 13 }
         }
+        GridView {
+            id: grid
+            visible: col.cards
+            x: 12; y: 52 + (col.adding ? 76 : 0); width: parent.width - 12; height: parent.height - y - 8
+            clip: true
+            readonly property int n: Math.max(1, Math.floor(width / 360))
+            cellWidth: Math.floor(width / n); cellHeight: Math.round((cellWidth - 28) * 9 / 16) + 96
+            model: col.cards ? col.items : []
+            delegate: Item {
+                id: cell
+                required property var modelData
+                readonly property bool on: modelData.path === col.current
+                width: grid.cellWidth; height: grid.cellHeight
+                Rectangle {
+                    width: parent.width - 12; height: parent.height - 12; radius: Theme.radius
+                    color: ch.hovered ? Theme.pn2 : Theme.device
+                    border.width: cell.on ? 2 : 1; border.color: cell.on ? Theme.accent : Theme.line
+                    HoverHandler { id: ch }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: col.picked(cell.modelData); onDoubleClicked: col.opened(cell.modelData) }
+                    Cover { id: cv; x: 8; y: 8; width: parent.width - 16; height: Math.round(width * 9 / 16); source: cell.modelData.cover || "" }
+                    Text { x: 10; y: cv.y + cv.height + 6; width: parent.width - 20; elide: Text.ElideRight; text: cell.modelData.name
+                           color: Theme.ink; font.family: Theme.font; font.pixelSize: 15; font.weight: 700 }
+                    Row {
+                        x: 8; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; spacing: 6
+                        NeoButton { text: "Abrir"; fontSize: 12; padY: 4; padX: 10; color: Theme.accent; textColor: Theme.inkOnAccent
+                                    tip: cell.modelData.hasAfo ? "Abrir el proyecto · guardado " + cell.modelData.modified : "Sin proyecto todavía: ábrela para empezar"
+                                    onClicked: { col.picked(cell.modelData); col.opened(cell.modelData) } }
+                        NeoButton { objectName: "songVideo"; visible: !!cell.modelData.video; text: "▶ Visuales"; fontSize: 12; padY: 4; padX: 8
+                                    tip: "Ver el vídeo de la canción aquí mismo"; onClicked: root.play(cell.modelData, "video") }
+                        NeoButton { objectName: "songMaster"; visible: !!cell.modelData.master; text: "▶ Master"; fontSize: 12; padY: 4; padX: 8
+                                    tip: "Oír el master exportado"; onClicked: root.play(cell.modelData, "master") }
+                    }
+                    NeoButton {
+                        id: rm2
+                        anchors.right: parent.right; anchors.rightMargin: 12; y: 12
+                        visible: ch.hovered || arming
+                        text: arming ? "¿Quitar?" : "✕"; confirm: "¿Quitar?"; fontSize: 11; padY: 2; padX: 6
+                        tip: "Va a la papelera de la biblioteca (no se borra). Pulsa otra vez para confirmar"
+                        onClicked: root.removeItem(cell.modelData.path)
+                    }
+                }
+            }
+        }
         ListView {
             id: list
+            visible: !col.cards
             x: 6; y: 52 + (col.adding ? 76 : 0) + (!col.items.length ? 40 : 0)
             width: parent.width - 12; height: parent.height - y - 8
             clip: true; spacing: 2
-            model: col.items
+            model: col.cards ? [] : col.items
             delegate: Rectangle {
                 id: row
                 required property var modelData
@@ -156,37 +209,56 @@ Rectangle {
 
     // ---------- distribución ----------
     Column {
-        x: 16; y: 14; width: parent.width - 32; spacing: 12
-        Row {
-            width: parent.width; spacing: 12
-            Text { id: homeTitle; text: "Inicio"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 22; font.weight: 700 }
+        x: 16; y: 12; width: parent.width - 32; spacing: 12
+        Item {
+            id: top
+            width: parent.width; height: 32
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "Inicio"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 22; font.weight: 700 }
+            Row {
+                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                NeoButton { visible: root.studio && root.studio.tracks.length > 0; text: "Volver al proyecto"; fontSize: 12; padY: 4
+                            tip: "Seguir con el proyecto abierto (F5)"; onClicked: root.studio.view = "arrange" }
+                NeoButton { objectName: "homeTutorial"; text: "Tutorial"; fontSize: 12; padY: 4
+                            tip: "De cero a una canción con voz, mezclada y masterizada, paso a paso (F1)"
+                            onClicked: root.studio.runAction("help.tutorial") }
+                NeoButton { text: "Abrir .afo…"; fontSize: 12; padY: 4; tip: "Abrir un proyecto de cualquier carpeta (Ctrl+O)"
+                            onClicked: { if (root.pj.open("")) root.studio.view = "arrange" } }
+                NeoButton { text: "Proyecto suelto"; fontSize: 12; padY: 4
+                            tip: "Empezar sin artista ni canción (se guarda donde elijas)"
+                            onClicked: { root.pj.newLoose(); root.studio.view = "arrange" } }
+            }
         }
         Row {
             id: cols
             width: parent.width; spacing: 12
-            height: root.height - 14 - 34 - 12 - bottom.height - 12 - 14
-            Col {
-                width: (cols.width - 24) / 3; height: cols.height
-                title: "Artistas"; kind: "artist"; items: root.tree; current: root.artistPath
-                empty: "+ Nuevo: tu primer artista"
-                addTip: "Crear un artista"
-                onPicked: function (it) { root.artistPath = it.path; root.releasePath = it.releases.length ? it.releases[0].path : ""; root.songPath = "" }
+            height: root.height - 12 - top.height - 12 - (bottom.visible ? bottom.height + 12 : 0) - 14
+            readonly property real side: Math.max(250, Math.min(330, width * 0.2))
+            Column {
+                width: cols.side; height: cols.height; spacing: 12
+                Col {
+                    width: parent.width; height: Math.round((cols.height - 12) * 0.4)
+                    title: "Artistas"; kind: "artist"; items: root.tree; current: root.artistPath
+                    empty: "+ Nuevo: tu primer artista"
+                    addTip: "Crear un artista"
+                    onPicked: function (it) { root.artistPath = it.path; root.releasePath = it.releases.length ? it.releases[0].path : ""; root.songPath = "" }
+                }
+                Col {
+                    width: parent.width; height: cols.height - 12 - Math.round((cols.height - 12) * 0.4)
+                    title: "Álbumes y singles"
+                    kind: "release"; single: true; items: root.artist ? root.artist.releases : []; current: root.releasePath
+                    canAdd: !!root.artist
+                    empty: root.artist ? "+ Nuevo: álbum o single" : "Elige un artista"
+                    addTip: "Crear un álbum o un single de este artista"
+                    onPicked: function (it) { root.releasePath = it.path; root.songPath = "" }
+                }
             }
             Col {
-                width: (cols.width - 24) / 3; height: cols.height
-                title: root.artist ? "Álbumes y singles de " + root.artist.name : "Álbumes y singles"
-                kind: "release"; single: true; items: root.artist ? root.artist.releases : []; current: root.releasePath
-                canAdd: !!root.artist
-                empty: root.artist ? "+ Nuevo: álbum o single" : "Elige un artista."
-                addTip: "Crear un álbum o un single de este artista"
-                onPicked: function (it) { root.releasePath = it.path; root.songPath = "" }
-            }
-            Col {
-                width: (cols.width - 24) / 3; height: cols.height
-                title: root.release ? "Canciones de " + root.release.name : "Canciones"
-                kind: "song"; items: root.release ? root.release.songs : []; current: root.songPath
+                objectName: "homeSongs"
+                width: cols.width - cols.side - 12; height: cols.height
+                title: root.release ? (root.artist.name + " · " + root.release.name) : "Canciones"
+                kind: "song"; cards: true; items: root.release ? root.release.songs : []; current: root.songPath
                 canAdd: !!root.release && !(root.release.type === "single" && root.release.songs.length >= 1)
-                empty: root.release ? "+ Nuevo: canción (doble clic la abre)" : "Elige un álbum o un single."
+                empty: root.release ? "+ Nuevo: canción (doble clic la abre)" : "Elige un álbum o un single"
                 addTip: root.release && root.release.type === "single" && root.release.songs.length ? "Un single tiene una sola canción" : "Crear una canción"
                 onPicked: function (it) { root.songPath = it.path }
                 onOpened: function (it) { root.openSong(it) }
@@ -194,44 +266,34 @@ Rectangle {
         }
         Rectangle {
             id: bottom
-            width: parent.width; height: 118
+            visible: root.recent.length > 0
+            width: parent.width; height: 72
             color: Theme.panelBody; radius: Theme.radius; border.width: 1; border.color: Theme.line
-            Column {
-                x: 12; y: 10; width: parent.width - 24; spacing: 8
-                Row {
-                    spacing: 8
-                    Text { text: "Recientes"; anchors.verticalCenter: parent.verticalCenter; color: Theme.ink
-                           font.family: Theme.font; font.pixelSize: 15; font.weight: 700 }
-                    NeoButton { text: "Abrir canción"; fontSize: 12; padY: 3; enabled: !!root.song; opacity: enabled ? 1 : 0.5
-                                color: Theme.accent; textColor: Theme.inkOnAccent; tip: "Abrir la canción elegida (o doble clic en ella)"
-                                onClicked: root.openSong(root.song) }
-                    NeoButton { objectName: "homeTutorial"; text: "Tutorial: tu primera canción"; fontSize: 12; padY: 3
-                                tip: "De cero a una canción con voz, mezclada y masterizada, paso a paso (F1)"
-                                onClicked: root.studio.runAction("help.tutorial") }
-                    NeoButton { text: "Proyecto suelto"; fontSize: 12; padY: 3
-                                tip: "Empezar sin artista ni canción (se guarda donde elijas)"
-                                onClicked: { root.pj.newLoose(); root.studio.view = "arrange" } }
-                    NeoButton { text: "Abrir .afo…"; fontSize: 12; padY: 3; tip: "Abrir un proyecto de cualquier carpeta (Ctrl+O)"
-                                onClicked: { if (root.pj.open("")) root.studio.view = "arrange" } }
-                    NeoButton { visible: root.studio && root.studio.tracks.length > 0; text: "Volver al proyecto"; fontSize: 12; padY: 3
-                                tip: "Seguir con el proyecto abierto (F5)"; onClicked: root.studio.view = "arrange" }
-                }
-                Flow {
-                    width: parent.width; spacing: 6
-                    Text { visible: !root.recent.length; text: "Todavía no has abierto ni guardado proyectos."
-                           color: Theme.ink; opacity: 0.85; font.family: Theme.font; font.pixelSize: 13 }
-                    Repeater {
-                        model: root.recent
-                        NeoButton {
-                            required property var modelData
-                            text: (modelData.artist ? modelData.artist + " · " + modelData.release + " · " : "") + modelData.name
-                            fontSize: 12; padY: 3; padX: 8
-                            tip: modelData.path + " · " + modelData.modified
-                            onClicked: { if (root.pj.open(modelData.path)) root.studio.view = "arrange" }
+            Row {
+                x: 12; height: parent.height; spacing: 10; width: parent.width - 24; clip: true
+                Text { text: "Recientes"; anchors.verticalCenter: parent.verticalCenter; color: Theme.ink
+                       font.family: Theme.font; font.pixelSize: 14; font.weight: 700 }
+                Repeater {
+                    model: root.recent
+                    Rectangle {
+                        id: rc
+                        required property var modelData
+                        width: 220; height: 56; radius: Theme.radius; anchors.verticalCenter: parent.verticalCenter
+                        color: rcM.containsMouse ? Theme.pn2 : Theme.device; border.width: 1; border.color: Theme.line
+                        Cover { x: 4; y: 4; width: 48; height: 48; source: rc.modelData.cover || "" }
+                        Column {
+                            x: 60; width: parent.width - 66; anchors.verticalCenter: parent.verticalCenter
+                            Text { width: parent.width; elide: Text.ElideRight; text: rc.modelData.name; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
+                            Text { width: parent.width; elide: Text.ElideRight; text: rc.modelData.artist ? rc.modelData.artist + " · " + rc.modelData.release : rc.modelData.modified
+                                   color: Theme.inkDim; font.family: Theme.font; font.pixelSize: 11 }
                         }
+                        MouseArea { id: rcM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: { if (root.pj.open(rc.modelData.path)) root.studio.view = "arrange" } }
+                        ToolTipLite { text: rc.modelData.path + " · " + rc.modelData.modified; show: rcM.containsMouse }
                     }
                 }
             }
         }
     }
+    MediaBox { id: media; objectName: "mediaBox"; studio: root.studio; anchors.fill: parent; z: 5 }
 }

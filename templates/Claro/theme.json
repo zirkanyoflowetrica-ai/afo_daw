@@ -1,19 +1,19 @@
 {
   "name": "Claro",
-  "description": "Familia AllForOne con fondo claro (el crema de la plantilla): mismos colores; acento ámbar oscuro para que se lea.",
+  "description": "Familia AllForOne con fondo claro: mismos colores; acento azul-violeta oscuro para que se lea.",
   "dark": false,
   "family": true,
   "colors": {
-    "s0": "#f8f5ef", "s1": "#eeebe5", "s2": "#e2dfda", "s3": "#d7d4ce",
-    "ink": "#1c1a17", "inkDim": "#4f4d48", "line": "#a9a59e", "pn2": "#cbc8c2",
-    "accent": "#8e5400", "focus": "#8e5400", "pressedBg": "#8e5400", "pressedInk": "#ffffff", "inkOnAccent": "#ffffff",
-    "knobArc": "#8e5400", "recInk": "#b3261e",
-    "bg": "#f8f5ef", "canvas": "#f8f5ef", "header": "#eeebe5", "sidebar": "#eeebe5", "panelHead": "#eeebe5", "panelHeadInk": "#1c1a17",
-    "panelBody": "#eeebe5", "panelBorder": "#a9a59e", "button": "#f8f5ef", "input": "#ffffff", "dot": "#e2dfda",
-    "help": "#e2dfda", "mdl": "#d7d4ce", "grip": "#c4c0b9", "chip": "#e2dfda", "chipInk": "#4f4d48",
-    "device": "#e2dfda", "deviceHead": "#d7d4ce", "deviceInk": "#1c1a17", "deviceBorder": "#a9a59e",
-    "knobTrack": "#d7d4ce", "knobValue": "#1c1a17", "chain": "#eeebe5", "tipBg": "#1c1a17", "tipInk": "#f8f5ef"
+    "s0": "#f3f5fe", "s1": "#e9ebf4", "s2": "#dddfe7", "s3": "#d2d4dd",
+    "ink": "#191a1f", "inkDim": "#4b4d54", "line": "#a3a5ad", "pn2": "#c6c8d0",
+    "accent": "#48529d", "focus": "#48529d", "pressedBg": "#48529d", "pressedInk": "#ffffff", "inkOnAccent": "#ffffff",
+    "knobArc": "#48529d", "recInk": "#b3261e",
+    "bg": "#f3f5fe", "canvas": "#f3f5fe", "header": "#e9ebf4", "sidebar": "#e9ebf4", "panelHead": "#e9ebf4", "panelHeadInk": "#191a1f",
+    "panelBody": "#e9ebf4", "panelBorder": "#a3a5ad", "button": "#f3f5fe", "input": "#ffffff", "dot": "#dddfe7",
+    "help": "#dddfe7", "mdl": "#d2d4dd", "grip": "#bec0c9", "chip": "#dddfe7", "chipInk": "#4b4d54",
+    "device": "#dddfe7", "deviceHead": "#d2d4dd", "deviceInk": "#191a1f", "deviceBorder": "#a3a5ad",
+    "knobTrack": "#d2d4dd", "knobValue": "#191a1f", "chain": "#e9ebf4", "tipBg": "#191a1f", "tipInk": "#f3f5fe"
   },
-  "tracks": ["#bd615b", "#b66b31", "#a1790c", "#85861f", "#4d9351", "#00977c",
-             "#00959c", "#1b8abd", "#5d7dc8", "#8670c0", "#ad6eb0", "#bc6892"]
+  "tracks": ["#bc7171", "#aa6e8b", "#769556", "#558e63", "#469c7e", "#259088",
+             "#3099a9", "#4188ad", "#658ac2", "#7b7cb4", "#977ab7", "#a0709b"]
 }

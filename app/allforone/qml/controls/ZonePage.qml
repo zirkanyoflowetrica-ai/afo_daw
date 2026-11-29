@@ -12,6 +12,7 @@ Item {
     readonly property var zone: parent ? parent.parent : null
     readonly property bool shown: !!zone && zone.current === zid && !zone.folded
     default property alias body: content.data
+    readonly property real fitH: height - 16    // alto útil: los cuerpos que pueden, lo llenan
     // la zona dice dónde va (con secciones, debajo del título de la abierta)
     x: 0; y: zone ? zone.pageY : 0
     width: parent ? parent.width : 0
@@ -21,8 +22,8 @@ Item {
     Rectangle { anchors.fill: parent; color: Theme.panelColor(root.tint, Theme.pc[root.tint] || Theme.sidebar) }
     Flickable {
         id: flick
-        x: 12; y: 10
-        width: parent.width - 24; height: parent.height - 20
+        x: 10; y: 8
+        width: parent.width - 20; height: parent.height - 16
         contentWidth: content.width
         contentHeight: content.childrenRect.height
         clip: true

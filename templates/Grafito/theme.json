@@ -4,14 +4,14 @@
   "dark": true,
   "family": true,
   "colors": {
-    "s0": "#3a3833", "s1": "#45423e", "s2": "#4f4d48", "s3": "#5a5853",
-    "ink": "#f4f1ed", "inkDim": "#d4d0cb", "line": "#26241f", "pn2": "#65635e",
-    "bg": "#3a3833", "canvas": "#3a3833", "header": "#45423e", "sidebar": "#45423e", "panelHead": "#45423e", "panelHeadInk": "#f4f1ed",
-    "panelBody": "#45423e", "panelBorder": "#26241f", "button": "#5a5853", "input": "#3a3833", "dot": "#43413c",
-    "help": "#4f4d48", "mdl": "#5a5853", "grip": "#6c6a64", "chip": "#4f4d48", "chipInk": "#d4d0cb",
-    "device": "#4f4d48", "deviceHead": "#5a5853", "deviceInk": "#f4f1ed", "deviceBorder": "#26241f",
-    "knobTrack": "#3a3833", "knobValue": "#f4f1ed", "chain": "#45423e",
-    "lcdBg": "#2a2824", "screen": "#2a2824", "screenCard": "#45423e", "screenHover": "#4f4d48", "screenLine": "#5a5853",
-    "screenInk": "#f4f1ed", "screenDim": "#d4d0cb", "tipBg": "#5a5853", "tipInk": "#f4f1ed", "recInk": "#ffb3ab"
+    "s0": "#36383f", "s1": "#404249", "s2": "#4b4d54", "s3": "#56585f",
+    "ink": "#eff1f9", "inkDim": "#ced0d9", "line": "#22242a", "pn2": "#61636a",
+    "bg": "#36383f", "canvas": "#36383f", "header": "#404249", "sidebar": "#404249", "panelHead": "#404249", "panelHeadInk": "#eff1f9",
+    "panelBody": "#404249", "panelBorder": "#22242a", "button": "#56585f", "input": "#36383f", "dot": "#3f4148",
+    "help": "#4b4d54", "mdl": "#56585f", "grip": "#686a71", "chip": "#4b4d54", "chipInk": "#ced0d9",
+    "device": "#4b4d54", "deviceHead": "#56585f", "deviceInk": "#eff1f9", "deviceBorder": "#22242a",
+    "knobTrack": "#36383f", "knobValue": "#eff1f9", "chain": "#404249",
+    "lcdBg": "#26282e", "screen": "#26282e", "screenCard": "#404249", "screenHover": "#4b4d54", "screenLine": "#56585f",
+    "screenInk": "#eff1f9", "screenDim": "#ced0d9", "tipBg": "#56585f", "tipInk": "#eff1f9", "recInk": "#ffb3ab"
   }
 }

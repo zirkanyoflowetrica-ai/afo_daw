@@ -722,6 +722,7 @@ def _f6_checks(rep, app, host, window, call, snap) -> None:
 def build_native_window(host):
     """Crea la ventana QML. Devuelve (engine, window, bridge)."""
     from PySide6.QtCore import QUrl
+    import PySide6.QtMultimedia  # noqa: F401  el reproductor de Inicio (MediaBox): Nuitka lo empaqueta por aquí
     from PySide6.QtGui import QIcon
     from PySide6.QtQml import QQmlApplicationEngine
 
@@ -903,7 +904,7 @@ def _native_daw_checks(rep, app, host, window, bridge, track_id) -> None:
     zi = lay("fold", "insp", True)
     zd = lay("fold", "detail", True)
     rep.check("plegar navegador, inspector y detalle agranda la vista principal",
-              zi["principal"]["w"] > z0["principal"]["w"] + 600 and zd["principal"]["h"] > z0["principal"]["h"] + 100
+              zi["principal"]["w"] > z0["principal"]["w"] + 440 and zd["principal"]["h"] > z0["principal"]["h"] + 100
               and zf["navegador"]["w"] < 40 and lay("overlaps") == [], {"antes": z0["principal"], "después": zd["principal"]})
     for k in ("nav", "insp", "detail"):
         lay("fold", k, False)
@@ -1334,6 +1335,7 @@ def run_native_selftest(app, host, report_path: str | None, screenshot_path: str
             return _finish(rep, report_path)
     try:
         engine, window, bridge = build_native_window(host)
+        window.setTitle("Autoprueba · no tocar — AllForOne")      # se cierra sola al acabar
     except Exception as exc:
         rep.check("interfaz QML cargada", False, str(exc))
         return _finish(rep, report_path)

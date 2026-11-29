@@ -31,7 +31,12 @@ Column {
     readonly property int sendsH: auxes.length ? 20 + sendRows * 28 : 0
     readonly property int sendCount: { var n = 0; for (var k in sends) n += (sends[k] || []).length; return n }
     readonly property int insertCount: { var n = 0; for (var k in lanes) n += (lanes[k].inserts || []).length; return n }
-    readonly property int insertsH: 112
+    // los inserts ocupan lo que piden (hasta 8) si la vista es alta; el resto del alto es para los faders
+    readonly property int insertNeed: { var n = 1; for (var k in lanes) n = Math.max(n, (lanes[k].inserts || []).length); return 28 + Math.min(8, n) * 26 }
+    readonly property int fixedH: 38 + 18 + 24 + 18 + 16 + 24 + 7 * 5 + 8 + sendsH
+    readonly property real room: (fitHeight > 0 ? fitHeight - 50 : 520) - fixedH
+    readonly property int insertsH: Math.round(Math.max(80, Math.min(insertNeed, room - 150)))
+    readonly property real faderH: Math.max(90, Math.floor(room - insertsH))
     function refresh() {
         if (!studio || !studio.engineOk) return
         var ids = studio.tracks.filter(function (t) { return t.id >= 0 }).map(function (t) { return t.id })
@@ -84,7 +89,8 @@ Column {
         function onTracksChanged() { Qt.callLater(root.refresh); Qt.callLater(root.studio.refreshVcas) }   // G6: miembros del motor
         function onEngineOkChanged() { root.refresh() }
     }
-    Timer { interval: 2000; repeat: true; running: root.visible && !!root.studio && root.studio.engineOk; onTriggered: root.refresh() }
+    property bool watched: false                // el Inspector también lee de aquí
+    Timer { interval: 2000; repeat: true; running: (root.visible || root.watched) && !!root.studio && root.studio.engineOk; onTriggered: root.refresh() }
 
     // ---------------- consola: CANALES / MIXER ----------------
     Rectangle {
@@ -96,13 +102,11 @@ Column {
             id: console_
             x: 3; y: 3; width: parent.width - 6
             Rectangle {                              // cabecera: título, canal en el rack y medidores
-                width: parent.width; height: 40
+                width: parent.width; height: 34
                 color: Theme.panelBody
-                Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "MEZCLADOR"; color: Theme.ink; visible: x + width < barRow.x - 8
-                       font.family: Theme.font; font.pixelSize: 15; font.weight: 700; font.letterSpacing: 0.6 }
                 Row {
                     id: barRow
-                    anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                    x: 6; y: 5
                     spacing: 6
                     Chip {                           // F6: la mezcla automática es una orden del Mezclador
                         objectName: "mixAutoBtn"
@@ -141,14 +145,14 @@ Column {
                         }
                     }
                 }
-                Rectangle { y: parent.height - 3; width: parent.width; height: 3; color: Theme.line }
+                Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: Theme.line }
             }
             Item {
                 width: parent.width
-                height: root.stripH + 20
+                height: root.stripH + 10
             Flickable {                              // tiras (desplazamiento horizontal)
-                width: parent.width - 132; height: parent.height
-                contentWidth: strips.width + 20; contentHeight: height
+                width: parent.width - ms.width - 16; height: parent.height
+                contentWidth: strips.width + 12; contentHeight: height
                 flickableDirection: Flickable.HorizontalFlick
                 boundsBehavior: Flickable.StopAtBounds
                 interactive: contentWidth > width
@@ -156,8 +160,8 @@ Column {
                 onContentXChanged: root.studio.stripScroll = contentX     // los cables del Afinador siguen a las tiras
                 Row {
                     id: strips
-                    x: 10; y: 10
-                    spacing: 8
+                    x: 6; y: 5
+                    spacing: root.gapX
                     Repeater {
                         model: root.studio.tracks
                         Strip {
@@ -176,8 +180,8 @@ Column {
                     id: ms
                 objectName: "masterStrip"
                     readonly property bool racked: root.studio.rackTrack === 0
-                    x: parent.width - width - 12; y: 10
-                    width: 112; height: stripH
+                    x: parent.width - width - 6; y: 5
+                    width: Math.max(132, root.stripW); height: stripH
                     Rectangle { x: 3; y: 3; width: parent.width; height: parent.height; color: Theme.shadowColor; visible: Theme.buttonShadow > 0 }
                     Rectangle {
                         anchors.fill: parent
@@ -204,17 +208,17 @@ Column {
                             }
                         }
                         Column {
-                            x: 6; y: 38; width: parent.width - 12; spacing: 6
-                            Inserts { tid: 0; name: "Master" }
-                            Item { width: 1; height: root.sendsH }
+                            x: 6; y: 38; width: parent.width - 12; spacing: 5
+                            StripInserts { mix: root; height: root.insertsH + 18 + 5; tid: 0; name: "Master" }
+                            Item { width: 1; height: root.sendsH + 24 + (root.sendsH > 0 ? 5 : 0) }
                             Text { width: parent.width; horizontalAlignment: Text.AlignHCenter
                                    text: MD.faderDbText(root.studio.masterPos); color: Theme.ink
                                    font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
                             Row {
                                 spacing: 5; anchors.horizontalCenter: parent.horizontalCenter
-                                Fader { height: 170 + root.grow; value: root.studio.masterPos; tip: "Volumen master (70 = 0 dB)"
+                                Fader { height: root.faderH; value: root.studio.masterPos; tip: "Volumen master (70 = 0 dB)"
                                         onMoved: function (v) { root.studio.setMaster(v) } }
-                                StereoMeter { height: 170 + root.grow; color2: Theme.pc.mezcla
+                                StereoMeter { height: root.faderH; color2: Theme.pc.mezcla
                                               l: root.studio.playing ? MD.dbToPct(root.studio.masterDb[0]) : 0
                                               r: root.studio.playing ? MD.dbToPct(root.studio.masterDb[1]) : 0 }
                             }
@@ -233,10 +237,11 @@ Column {
 
     // F12: las tiras llenan el alto de la vista; lo que sobra alarga los faders
     property real fitHeight: 0
-    readonly property real baseStripH: 384 + insertsH + sendsH
-    // en pantallas bajas los faders se acortan (hasta 60 px) antes de cortar las tiras
-    readonly property real grow: fitHeight > 0 ? Math.max(-90, Math.floor(fitHeight - 66 - baseStripH)) : 0
-    readonly property real stripH: baseStripH + grow
+    // las tiras se reparten el ancho (112-150 px); si no caben, se desplazan
+    readonly property int gapX: 6
+    readonly property int stripN: Math.max(1, studio.tracks.length + studio.vcas.length)
+    readonly property int stripW: Math.max(112, Math.min(150, Math.floor((width - 170 - stripN * gapX) / stripN)))
+    readonly property real stripH: fixedH + insertsH + faderH
     readonly property string rackName: {
         if (root.studio.rackTrack === 0) return "Master"
         var t = root.studio.tracks
@@ -258,7 +263,7 @@ Column {
         readonly property color cc: root.studio.trackColor(track)
         readonly property var lr: root.studio.trackLR(tid)
         readonly property var vca: { root.studio.vcas; return root.studio.vcaOf(tid) }
-        width: 112; height: root.stripH
+        width: root.stripW; height: root.stripH
         Rectangle {                              // brillo de «trabajando» (mezcla automática)
             visible: strip.working
             anchors.fill: parent; anchors.margins: -5
@@ -312,25 +317,22 @@ Column {
                         }
                     }
                 }
-                Inserts { tid: strip.tid; name: strip.track.name; enabled: strip.tid >= 0 }
-                Sends { tid: strip.tid; name: strip.track.name; isAux: strip.isAux; visible: root.sendsH > 0 }
-                Knob {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    label: "PAN"; value: strip.track.pan
-                    tip: "Paneo " + strip.track.name
-                    onMoved: function (v) { root.studio.setTrackMixUid(strip.track.uid, strip.track.vol, v) }
-                    onReleased: root.studio.trackRelease(strip.track.uid)
-                }
+                StripInserts { mix: root; height: root.insertsH; tid: strip.tid; name: strip.track.name; enabled: strip.tid >= 0 }
+                StripSends { mix: root; height: root.sendsH; tid: strip.tid; name: strip.track.name; isAux: strip.isAux; visible: root.sendsH > 0 }
+                PanBar { width: parent.width; value: strip.track.pan
+                         tip: "Paneo " + strip.track.name
+                         onMoved: function (v) { root.studio.setTrackMixUid(strip.track.uid, strip.track.vol, v) }
+                         onReleased: root.studio.trackRelease(strip.track.uid) }
                 Text { width: parent.width; horizontalAlignment: Text.AlignHCenter
                        text: MD.faderDbText(strip.track.vol) + (strip.vca ? " ·V" : ""); color: Theme.ink
                        font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
                 Row {
                     spacing: 5; anchors.horizontalCenter: parent.horizontalCenter
-                    Fader { height: 150 + root.grow; value: strip.track.vol
+                    Fader { height: root.faderH; value: strip.track.vol
                             tip: "Volumen " + strip.track.name + (strip.vca ? " · en el grupo VCA «" + strip.vca.name + "»: el fader del grupo desplaza este" : "")
                             onMoved: function (v) { root.studio.setTrackMixUid(strip.track.uid, v, strip.track.pan) }
                             onReleased: root.studio.trackRelease(strip.track.uid) }
-                    StereoMeter { height: 150 + root.grow; color2: strip.cc
+                    StereoMeter { height: root.faderH; color2: strip.cc
                                   l: root.studio.playing ? MD.dbToPct(root.studio.meterMode === "dB" ? strip.lr[0] : root.studio.stripValue(strip.tid)) : 0
                                   r: root.studio.playing ? MD.dbToPct(root.studio.meterMode === "dB" ? strip.lr[1] : root.studio.stripValue(strip.tid)) : 0 }
                 }
@@ -361,7 +363,7 @@ Column {
         readonly property var members: root.studio.tracks.filter(function (t) { return t.id >= 0 && vs.vca.members.indexOf(t.id) >= 0 })
         readonly property var candidates: root.studio.tracks.filter(function (t) { return t.id >= 0 && t.type !== "aux" && vs.vca.members.indexOf(t.id) < 0 })
         objectName: "vcaStrip"
-        width: 112; height: root.stripH
+        width: root.stripW; height: root.stripH
         Rectangle { x: 3; y: 3; width: parent.width; height: parent.height; color: Theme.shadowColor; visible: Theme.buttonShadow > 0 }
         Rectangle {
             anchors.fill: parent
@@ -377,7 +379,7 @@ Column {
             Column {
                 x: 6; y: 38; width: parent.width - 12; spacing: 5
                 Item {
-                    width: parent.width; height: root.insertsH + root.sendsH + 23 + 5
+                    width: parent.width; height: root.insertsH + root.sendsH + 18 + 24 + 10 + (root.sendsH > 0 ? 5 : 0)
                     Text { id: vh; text: "PISTAS" + (vs.members.length ? " · " + vs.members.length : ""); color: Theme.ink
                            font.family: Theme.font; font.pixelSize: 11; font.weight: 800 }
                     Flickable {
@@ -424,7 +426,7 @@ Column {
                        text: MD.faderDbText(vs.vca.pos); color: Theme.ink
                        font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
                 Fader { anchors.horizontalCenter: parent.horizontalCenter
-                        height: 150 + root.grow; value: vs.vca.pos
+                        height: root.faderH; value: vs.vca.pos
                         tip: "Grupo VCA «" + vs.vca.name + "» (70 = 0 dB): sube o baja todas sus pistas a la vez sin mover sus faders"
                         onMoved: function (v) { root.studio.setVcaPos(vs.vca.id, Math.round(v)) } }
                 NeoButton { objectName: "vcaRemove"; anchors.horizontalCenter: parent.horizontalCenter
@@ -433,178 +435,6 @@ Column {
                             onClicked: root.studio.removeVca(vs.vca.id) }
             }
         }
-    }
-    // Inserts de una tira en orden de la señal (● encendido, tachado = puenteado, ∿ = automatizado).
-    // Doble clic: abrirlo en Efectos; «+»: Efectos con la biblioteca para añadir uno.
-    component Inserts: Item {
-        id: ins
-        property int tid: -1
-        property string name: ""
-        readonly property var list: root.info(tid).inserts || []
-        width: parent ? parent.width : 100; height: root.insertsH
-        Row {
-            id: insHead
-            width: parent.width; height: 24; spacing: 4
-            Text { width: parent.width - addIns.width - 4; anchors.verticalCenter: parent.verticalCenter
-                   text: "INSERTS" + (ins.list.length ? " · " + ins.list.length : ""); color: Theme.ink
-                   font.family: Theme.font; font.pixelSize: 11; font.weight: 800 }
-            Chip { id: addIns; text: "+"; enabled: ins.enabled
-                   tip: "Añadir un efecto a " + ins.name + " (abre Efectos con la biblioteca)"
-                   onClicked: root.openInFx(ins.tid, true) }
-        }
-        Flickable {
-            id: insF
-            y: insHead.height + 2; width: parent.width; height: parent.height - y
-            contentHeight: insCol.height; clip: true
-            boundsBehavior: Flickable.StopAtBounds; flickableDirection: Flickable.VerticalFlick
-            Column {
-                id: insCol
-                width: parent.width; spacing: 2
-                Repeater {
-                    model: ins.list
-                    Rectangle {
-                        required property var modelData
-                        width: insCol.width; height: 24; radius: 3
-                        color: modelData.enabled ? Theme.button : Theme.input
-                        border.width: 1; border.color: Theme.line
-                        Rectangle { x: 5; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4
-                                    color: modelData.enabled ? Theme.meterOk : Theme.inkDim; border.width: 1; border.color: Theme.line }
-                        Text { x: 17; width: parent.width - 21 - (aut.visible ? aut.width + 2 : 0) - (aim.visible ? aim.width + 3 : 0); anchors.verticalCenter: parent.verticalCenter
-                               elide: Text.ElideRight; text: modelData.label; color: Theme.ink
-                               font.family: Theme.font; font.pixelSize: 11; font.weight: 600
-                               font.strikeout: !modelData.enabled }
-                        Text { id: aut; visible: modelData.automated > 0; anchors.right: parent.right; anchors.rightMargin: 4
-                               anchors.verticalCenter: parent.verticalCenter; text: "∿"; color: Theme.ink
-                               font.pixelSize: 13; font.weight: 800 }
-                        AiMark { id: aim; visible: !!modelData.auto; size: 10; tip: ""   // F6: lo puso la mezcla automática
-                                 anchors.right: aut.visible ? aut.left : parent.right; anchors.rightMargin: 3; anchors.verticalCenter: parent.verticalCenter }
-                        MouseArea { id: ima; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onDoubleClicked: root.openInFx(ins.tid, false) }
-                        ToolTipLite { show: ima.containsMouse
-                                      text: modelData.label + (modelData.enabled ? "" : " (puenteado)")
-                                            + (modelData.automated ? " · " + modelData.automated + " parámetro(s) automatizado(s)" : "")
-                                            + (modelData.auto ? " · IA: puesto por la mezcla automática (Ctrl+Z en el Mezclador lo quita)" : "") + ". Doble clic: abrirlo en Efectos" }
-                    }
-                }
-                Text { visible: ins.list.length === 0; width: insCol.width; wrapMode: Text.Wrap
-                       text: "Sin inserts"; color: Theme.ink; opacity: 0.8
-                       font.family: Theme.font; font.pixelSize: 11 }
-            }
-        }
-        Text { visible: insF.contentHeight > insF.height + 1
-               anchors.right: parent.right; anchors.bottom: parent.bottom
-               text: "↓ más"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 700
-               Rectangle { anchors.fill: parent; anchors.margins: -2; z: -1; color: Theme.device } }
-    }
-    // Envíos de una tira a los buses Aux (arrastrar = nivel, doble clic = apagado, PRE = antes del fader).
-    // En un bus Aux, cuántos envíos recibe.
-    component Sends: Item {
-        id: sd
-        property int tid: -1
-        property string name: ""
-        property bool isAux: false
-        width: parent ? parent.width : 100; height: root.sendsH
-        Text { y: 0; text: sd.isAux ? "RETORNO" : "ENVÍOS"; color: Theme.ink
-               font.family: Theme.font; font.pixelSize: 11; font.weight: 800 }
-        Text { visible: sd.isAux; y: 18; width: parent.width; wrapMode: Text.Wrap
-               text: { var n = root.sendsTo(sd.tid); return n ? "Recibe " + n + (n === 1 ? " envío" : " envíos") : "Sin envíos: súbelos en las otras tiras" }
-               color: Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 600 }
-        Flickable {
-            visible: !sd.isAux
-            y: 18; width: parent.width; height: parent.height - 18
-            contentHeight: sendCol.height; clip: true
-            boundsBehavior: Flickable.StopAtBounds; flickableDirection: Flickable.VerticalFlick
-            Column {
-                id: sendCol
-                width: parent.width; spacing: 4
-                Repeater {
-                    model: root.auxes
-                    Item {
-                        id: sr
-                        required property var modelData
-                        readonly property var snd: root.sendOf(sd.tid, modelData.id)
-                        readonly property real pos: snd ? root.sendPos(snd.db) : 0
-                        readonly property bool pre: !!(snd && snd.pre)
-                        width: sendCol.width; height: 24
-                        Rectangle {                  // nivel del envío
-                            width: parent.width - 36; height: 24; radius: 3
-                            color: Theme.input; border.width: 1; border.color: Theme.line
-                            Rectangle { x: 1; y: 1; height: parent.height - 2; radius: 2
-                                        width: Math.max(0, (parent.width - 2) * sr.pos)
-                                        color: Qt.tint(Theme.input, Qt.rgba(Qt.color(Theme.pc.fx).r, Qt.color(Theme.pc.fx).g, Qt.color(Theme.pc.fx).b, 0.55)) }
-                            Text { x: 4; width: parent.width - 8 - sdb.width - 2; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-                                   text: sr.modelData.name; color: Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 600 }
-                            Text { id: sdb; anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter
-                                   text: sr.snd ? (sr.snd.db > 0.05 ? "+" : "") + sr.snd.db.toFixed(0) : "−∞"
-                                   color: Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 800 }
-                            MouseArea {
-                                id: sma
-                                anchors.fill: parent; hoverEnabled: true; preventStealing: true
-                                function at(mx) { root.setSend(sd.tid, sr.modelData.id, root.sendDb(Math.max(0, Math.min(1, mx / width))), sr.pre) }
-                                onPressed: function (m) { at(m.x) }
-                                onPositionChanged: function (m) { if (pressed) at(m.x) }
-                                onDoubleClicked: root.setSend(sd.tid, sr.modelData.id, -100, sr.pre)
-                            }
-                            ToolTipLite { show: sma.containsMouse && !sma.pressed
-                                          text: "Envío de " + sd.name + " al bus «" + sr.modelData.name + "» ("
-                                                + (sr.pre ? "pre-fader: no sigue al volumen de la pista" : "post-fader: sigue al volumen de la pista")
-                                                + "). Arrastra para el nivel; doble clic lo apaga." }
-                        }
-                        Rectangle {                  // pre / post fader
-                            x: parent.width - 32; width: 32; height: 24; radius: 3
-                            color: sr.pre ? Theme.pressedBg : Theme.button
-                            border.width: 1; border.color: Theme.line
-                            Text { anchors.centerIn: parent; text: "PRE"; color: sr.pre ? Theme.pressedInk : Theme.ink
-                                   font.family: Theme.font; font.pixelSize: 10; font.weight: 800 }
-                            MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true
-                                        onClicked: root.setSend(sd.tid, sr.modelData.id, sr.snd ? sr.snd.db : -12, !sr.pre) }
-                            ToolTipLite { show: pma.containsMouse
-                                          text: sr.pre ? "Pre-fader (activo): el envío no depende del fader. Clic: post-fader"
-                                                       : "Post-fader: el envío sigue al fader. Clic: pre-fader (para cascos o efectos que no deben bajar con la pista)" }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    // Medidor estéreo del color del canal (dos barras, -60..0 dBFS; la zona alta en ámbar y rojo)
-    component StereoMeter: Rectangle {
-        id: sm
-        property real l: 0
-        property real r: 0
-        property color color2: Theme.pc.mezcla
-        width: 22; height: 150
-        color: Theme.lcdBg; border.width: Theme.buttonBorder; border.color: Theme.line
-        Repeater {
-            model: [sm.l, sm.r]
-            Rectangle {
-                required property real modelData
-                required property int index
-                x: 3 + index * 9; width: 7
-                height: (sm.height - 6) * Math.max(0, Math.min(100, modelData)) / 100
-                y: sm.height - 3 - height
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: modelData > 95 ? Theme.meterPeak : sm.color2 }
-                    GradientStop { position: 0.12; color: sm.color2 }
-                    GradientStop { position: 1.0; color: sm.color2 }
-                }
-            }
-        }
-    }
-    component Chip: Rectangle {
-        id: ch
-        property string text
-        property string tip
-        property color fill: Theme.button
-        property color ink: Theme.ink
-        opacity: enabled ? 1 : 0.45
-        signal clicked()
-        width: Math.max(26, ct.implicitWidth + 16); height: 24
-        color: fill; border.width: Theme.buttonBorder; border.color: Theme.line
-        Text { id: ct; anchors.centerIn: parent; text: ch.text; color: ch.ink
-               font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
-        MouseArea { id: chm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ch.clicked() }
-        ToolTipLite { text: ch.tip; show: chm.containsMouse && ch.tip.length > 0 }
     }
     component BarSep: Rectangle { width: 1; height: 24; color: Theme.line; anchors.verticalCenter: parent ? parent.verticalCenter : undefined }
 }

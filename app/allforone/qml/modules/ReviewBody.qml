@@ -11,6 +11,8 @@ Column {
     property var mixer
     property var studio
     property bool shown: true
+    property bool beside: false                 // al lado de la cadena: sin cabecera y a su alto
+    property real boxH: 150
     property string src: "rack"                 // "rack" (canal de Efectos) o "master"
     onSrcChanged: if (studio) studio.abSource = src   // su cable sale del rack que mide
     readonly property int tid: src === "master" ? 0 : studio.rackTrack
@@ -49,6 +51,7 @@ Column {
     }
 
     Row {
+        visible: !root.beside
         width: root.width; spacing: 6; bottomPadding: 8
         Text { text: "Conectado a"; height: 26; verticalAlignment: Text.AlignVCenter; color: Theme.ink
                font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
@@ -64,6 +67,7 @@ Column {
         }
     }
     Text {
+        visible: !root.beside
         width: root.width; bottomPadding: 8; elide: Text.ElideRight
         text: root.srcName.toUpperCase() + " · " + (root.scope ? root.scope.active + " efectos activos" : "reproduce para ver la señal")
         color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 700
@@ -75,7 +79,7 @@ Column {
             Rectangle {
                 id: scr
                 required property var modelData
-                width: (root.width - 6) / 2; height: 150
+                width: (root.width - 6) / 2; height: root.beside ? Math.max(90, root.boxH - abRow.height) : 150
                 color: Theme.screen; border.width: Theme.border; border.color: Theme.line
                 Canvas {
                     x: 3; y: 22; width: parent.width - 6; height: parent.height - 25
@@ -86,24 +90,26 @@ Column {
                 Text { x: 8; y: 4; text: scr.modelData[0]; color: scr.modelData[3]
                        font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
                 Text { anchors.right: parent.right; anchors.rightMargin: 8; y: 4
-                       text: root.f(root.scope ? root.scope[scr.modelData[2]] : undefined) + " dB RMS"
+                       text: root.f(root.scope ? root.scope[scr.modelData[2]] : undefined) + (root.beside ? " dB" : " dB RMS")
                        color: Theme.lcd; font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
             }
         }
     }
     Hint {
+        visible: !root.beside
         width: root.width; color: Theme.ink; readonly property real d: root.scope && root.scope.pre_db > -99 && root.scope.post_db > -99 ? root.scope.post_db - root.scope.pre_db : NaN
         icon: "nivel"
         text: isNaN(d) ? "Antes y después" : (d >= 0 ? "+" : "") + d.toFixed(1) + " dB con la cadena"
         more: "Espectro de 20 Hz a 20 kHz (dBFS) a la entrada del primer efecto activo y a la salida del último."
     }
     Row {                                       // .afo-ab
-        width: root.width; spacing: 6; topPadding: 8; bottomPadding: 8 + 3
-        NeoButton { width: (root.width - 6) / 2 - 1; text: "A · sin la cadena"; fontWeight: 700
+        id: abRow
+        width: root.width; spacing: 6; topPadding: 6; bottomPadding: root.beside ? 0 : 8
+        NeoButton { width: (root.width - 6) / 2 - 1; text: root.beside ? "A" : "A · sin la cadena"; fontWeight: 700; padY: 3; fontSize: 12
                     readonly property bool on: !!root.saved
                     color: on ? Theme.pressedBg : Theme.button; textColor: on ? Theme.pressedInk : Theme.ink; pressedState: on
                     tip: "Escucha sin efectos (todos puenteados)"; onClicked: root.listenA() }
-        NeoButton { width: (root.width - 6) / 2 - 1; text: "B · con la cadena"; fontWeight: 700
+        NeoButton { width: (root.width - 6) / 2 - 1; text: root.beside ? "B" : "B · con la cadena"; fontWeight: 700; padY: 3; fontSize: 12
                     readonly property bool on: !root.saved
                     color: on ? Theme.pressedBg : Theme.button; textColor: on ? Theme.pressedInk : Theme.ink; pressedState: on
                     tip: "Cada efecto vuelve a como estaba"; onClicked: root.restore() }

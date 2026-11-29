@@ -332,13 +332,15 @@ Rectangle {
     // Un grupo no se parte: si no cabe, baja entero.
     Rectangle {
         id: bar
-        width: parent.width; height: barFlow.height + 14
+        readonly property bool one: root.width >= barFlow.nat + 700     // clip y vista en la misma fila
+        width: parent.width; height: barFlow.height + 10
         color: Theme.deviceHead
         Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: Theme.deviceBorder }
         Flow {
             id: barFlow
             objectName: "arrBar"
-            x: 12; y: 7; width: parent.width - 24; spacing: 8
+            x: 10; y: 5; width: bar.one ? nat : parent.width - 20; spacing: 8
+            readonly property real nat: { var w = 0; for (var i = 0; i < children.length; i++) if (children[i].visible) w += children[i].width + spacing; return Math.ceil(w) }
             Group {
                 Tb { objectName: "arrMove"; text: "↖ Mover"; on: root.tool === "move"; tip: "Arrastra un clip para moverlo y sus bordes para recortarlo"; onClicked: root.tool = "move" }
                 Tb { objectName: "arrCut"; text: "✂ Cortar"; on: root.tool === "cut"; tip: "Clic sobre un clip: lo divide en ese punto"; onClicked: root.tool = "cut" }
@@ -368,13 +370,13 @@ Rectangle {
     // La fila está siempre para que el arreglo no salte al elegir.
     Rectangle {
         id: tools
-        y: bar.height; width: parent.width; height: Math.max(26, toolFlow.height) + 10
+        x: bar.one ? barFlow.nat + 10 : 0; y: bar.one ? 0 : bar.height; width: parent.width - x; height: bar.one ? bar.height - 1 : Math.max(26, toolFlow.height) + 8
         color: Theme.deviceHead
-        Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: Theme.deviceBorder }
+        Rectangle { visible: !bar.one; y: parent.height - 1; width: parent.width; height: 1; color: Theme.deviceBorder }
         Flow {
             id: toolFlow
             objectName: "arrClipRow"
-            x: 12; y: 5; width: parent.width - 24; spacing: 8
+            x: bar.one ? 0 : 10; y: bar.one ? 5 : 4; width: parent.width - 20; spacing: 8; clip: true; height: bar.one ? 26 : implicitHeight
             Group {
                 visible: !!root.clipUid
                 Tb { objectName: "arrSplit"; text: "Dividir"; active: !!root.clipUid; tip: "Divide el clip en el cursor de reproducción (S)"
@@ -391,11 +393,11 @@ Rectangle {
             }
             Group {
                 visible: !!root.selInfo
-                Tb { text: "Fade in"; tip: "Fundido de entrada: clic, +0,25 s · también se arrastra el cuadrito de la esquina del clip"
+                Tb { Icon { name: "fadein"; size: 17 } tip: "Fundido de entrada: clic, +0,25 s · también se arrastra el cuadrito de la esquina del clip"
                      onClicked: root.fadeSel("in", 0.25) }
-                Tb { text: "Fade out"; tip: "Fundido de salida: clic, +0,25 s · también se arrastra el cuadrito de la esquina del clip"
+                Tb { Icon { name: "fadeout"; size: 17 } tip: "Fundido de salida: clic, +0,25 s · también se arrastra el cuadrito de la esquina del clip"
                      onClicked: root.fadeSel("out", 0.25) }
-                Tb { text: "Sin fades"; active: !!root.selInfo && (root.selInfo.fade_in > 0 || root.selInfo.fade_out > 0)
+                Tb { Icon { name: "sinfade"; size: 17 } active: !!root.selInfo && (root.selInfo.fade_in > 0 || root.selInfo.fade_out > 0)
                      tip: "Quita los fundidos del clip elegido"
                      onClicked: root.edit(root.clipUid, { op: "fades", clip: root.clipSel, "in": 0, out: 0 }) }
             }
@@ -406,7 +408,7 @@ Rectangle {
             Text {
                 objectName: "arrClipInfo"
                 height: 26; verticalAlignment: Text.AlignVCenter
-                width: Math.min(implicitWidth, toolFlow.width)
+                width: Math.min(implicitWidth, bar.one && root.clipUid ? Math.max(60, toolFlow.width - x) : toolFlow.width)
                 elide: Text.ElideRight
                 text: root.selInfo
                       ? (root.selTrack ? root.selTrack.name : "") + " · inicio " + root.fmtS(root.selInfo.start) + " · dura " + root.fmtS(root.selInfo.length)
@@ -422,7 +424,7 @@ Rectangle {
     Rectangle {
         id: ruler
         objectName: "arrRuler"
-        y: tools.y + tools.height; width: parent.width; height: 30
+        y: bar.one ? bar.height : tools.y + tools.height; width: parent.width; height: 30
         color: Theme.deviceHead
         clip: true
         Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "Compás · tiempo"; color: Theme.deviceInk
@@ -501,15 +503,17 @@ Rectangle {
         objectName: "songLane"
         readonly property bool has: !!root.studio && (root.studio.chords.length > 0 || root.studio.markers.length > 0)
         anchors { top: ruler.bottom; left: parent.left; right: parent.right }
-        height: has ? 50 : 0
+        readonly property bool hasM: !!root.studio && root.studio.markers.length > 0
+        readonly property bool hasC: !!root.studio && root.studio.chords.length > 0
+        height: (hasM ? 26 : 0) + (hasC ? 26 : 0)
         visible: has
         color: Theme.deviceHead
         clip: true
         Column {
             x: 12; y: 3; spacing: 4
-            Text { height: 20; verticalAlignment: Text.AlignVCenter; text: "Secciones"; color: Theme.deviceInk
+            Text { visible: songLane.hasM; height: 20; verticalAlignment: Text.AlignVCenter; text: "Secciones"; color: Theme.deviceInk
                    font.family: Theme.font; font.pixelSize: 12; font.weight: 700 }
-            Text { height: 22; verticalAlignment: Text.AlignVCenter; text: "Acordes"; color: Theme.deviceInk
+            Text { visible: songLane.hasC; height: 22; verticalAlignment: Text.AlignVCenter; text: "Acordes"; color: Theme.deviceInk
                    font.family: Theme.font; font.pixelSize: 12; font.weight: 700 }
         }
         Item {
@@ -537,7 +541,7 @@ Rectangle {
                 model: root.studio ? root.studio.chords : []
                 Rectangle {
                     required property var modelData
-                    x: modelData.start * root.pps - flick.contentX; y: 26
+                    x: modelData.start * root.pps - flick.contentX; y: songLane.hasM ? 26 : 2
                     width: Math.max(3, (modelData.end - modelData.start) * root.pps - 2); height: 22; radius: 2
                     color: Theme.input; border.width: 1; border.color: Theme.line
                     Text { x: 5; width: parent.width - 7; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight

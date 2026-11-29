@@ -15,26 +15,26 @@ Column {
     width: parent ? parent.width : 380
     spacing: 0
 
-    Row {                                       // .vst
-        width: root.width; spacing: 10; bottomPadding: 10
-        Lcd { id: one; text: "1 instancia"; anchors.verticalCenter: parent.verticalCenter }
-        Text { anchors.verticalCenter: parent.verticalCenter
-               text: "cada pista guarda su preset"
-               color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 600 }
-    }
     TrackTabs { seq: root.seq; type: "inst" }
-    DashedBox { visible: !root.t; width: root.width; height: visible ? implicitHeight : 0
+    Grid {
+    id: two
+    readonly property bool wide: root.width >= 1000
+    readonly property real cw: wide ? Math.floor((root.width - 12) / 2) : root.width
+    columns: wide ? 2 : 1; columnSpacing: 12
+    Column {
+    width: two.cw
+    DashedBox { visible: !root.t; width: two.cw; height: visible ? implicitHeight : 0
                 text: "Sin pista de instrumento" }
 
     Row {                                       // instrumento VST3 externo de esta pista
         visible: !!root.t
-        width: root.width; spacing: 8; topPadding: 8; height: visible ? implicitHeight : 0
+        width: two.cw; spacing: 8; topPadding: 8; height: visible ? implicitHeight : 0
         readonly property var studio: root.seq.studio
         readonly property var insts: studio.plugins.filter(function (p) { return p.instrument })
         Text { text: "Sonido"; anchors.verticalCenter: parent.verticalCenter; color: Theme.ink
                font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
         Select {
-            width: Math.min(260, root.width - 220)
+            width: Math.min(260, two.cw - 220)
             options: [["", "Sintetizador del motor (preset abajo)"]].concat(parent.insts.map(function (p) { return [p.id, p.name + " · " + p.vendor] }))
             current: root.t ? root.t.cfg.plugin || "" : ""
             tip: parent.insts.length ? "Instrumento VST3: recibe las notas del piano roll de esta pista"
@@ -51,10 +51,10 @@ Column {
     Grid {                                      // .insts: repeat(auto-fill, minmax(120px, 1fr))
         id: grid
         visible: !!root.t && !root.t.cfg.plugin
-        columns: Math.max(1, Math.floor((root.width + 8) / 128))
+        columns: Math.max(1, Math.floor((two.cw + 8) / 128))
         columnSpacing: 8; rowSpacing: 8
         topPadding: 10; bottomPadding: 10 + 3
-        readonly property real cw: (root.width - (columns - 1) * 8) / columns - 3
+        readonly property real cw: (two.cw - (columns - 1) * 8) / columns - 3
         Repeater {
             model: root.seq.insts
             Item {
@@ -95,9 +95,12 @@ Column {
     Note {                                      // X6: con un VST3, las perillas del sintetizador interno no actúan
         objectName: "instVstNote"
         visible: !!root.t && !!root.t.cfg.plugin
-        width: root.width
+        width: two.cw
         text: "Ajusta el VST3 en «Abrir instrumento»"
     }
+    }
+    Column {
+    width: two.cw
     Row {                                       // .krow
         objectName: "instKnobs"
         visible: !!root.t && !root.t.cfg.plugin
@@ -185,7 +188,7 @@ Column {
         objectName: "instSampler"
         visible: root.isSampler
         height: visible ? implicitHeight : 0
-        width: root.width; spacing: 6; topPadding: 8
+        width: two.cw; spacing: 6; topPadding: 8
         readonly property string file: root.t && root.t.cfg.smpFile ? root.t.cfg.smpFile : ""
         readonly property bool looped: !!(root.t && root.t.cfg.smLoop)
         Row {
@@ -200,7 +203,7 @@ Column {
                 }
             }
             Text {
-                objectName: "smpName"; width: Math.min(260, root.width - 160); anchors.verticalCenter: parent.verticalCenter
+                objectName: "smpName"; width: Math.min(260, two.cw - 160); anchors.verticalCenter: parent.verticalCenter
                 elide: Text.ElideMiddle; font.family: Theme.font; font.pixelSize: 13; font.weight: 600; color: Theme.ink
                 text: parent.parent.file ? parent.parent.file.split(/[\\/]/).pop() : "Sin sonido cargado"
             }
@@ -283,5 +286,7 @@ Column {
                tip: "Parte del paso que suena cada nota (100 = ligadas)"
                onMoved: function (v) { root.seq.setCfg("inst", "arpGate", v) } }
       }
+    }
+    }
     }
 }

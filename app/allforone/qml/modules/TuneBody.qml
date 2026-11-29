@@ -154,10 +154,17 @@ Column {
         more: !root.studio || !root.studio.engineOk ? "El afinador corre en el motor." : root.trackId < 0 ? "Carga o graba una voz y elígela aquí." : "«Insertar afinador» lo pone al principio de su cadena; corrige mientras suena y al exportar."
     }
 
+    Grid {
+    id: two
+    readonly property bool wide: root.width >= 1000
+    readonly property real cw: wide ? Math.floor((root.width - 12) / 2) : root.width
+    columns: wide ? 2 : 1; columnSpacing: 12; rowSpacing: root.spacing
+    Column {
+    width: two.cw; spacing: root.spacing
     // ---------------- pantalla ----------------
     Rectangle {
         id: screen
-        width: root.width; height: 168
+        width: two.cw; height: 168
         color: Theme.screen; border.width: Theme.border; border.color: Theme.line; radius: Theme.radius
         readonly property real det: root.meters.length > 2 ? root.meters[2] : 0
         readonly property real tgt: root.meters.length > 3 ? root.meters[3] : 0
@@ -219,7 +226,7 @@ Column {
 
     // ---------------- gráfica de tono ----------------
     Rectangle {
-        width: root.width; height: 150
+        width: two.cw; height: 150
         color: Theme.screen; border.width: Theme.border; border.color: Theme.line; radius: Theme.radius
         Canvas {
             id: graph
@@ -269,10 +276,13 @@ Column {
                color: Theme.lcdSoft; font.family: Theme.font; font.pixelSize: 13 }
     }
 
+    }
+    Column {
+    width: two.cw; spacing: root.spacing
     // ---------------- teclado de la escala ----------------
     Row {
         id: keysRow
-        width: root.width; height: 44; spacing: 3
+        width: two.cw; height: 44; spacing: 3
         Repeater {
             model: 12
             Rectangle {
@@ -295,7 +305,7 @@ Column {
 
     // ---------------- controles ----------------
     Row {
-        width: root.width; spacing: 10
+        width: two.cw; spacing: 10
         enabled: !!root.fx; opacity: root.fx ? 1 : 0.55
         Column {
             spacing: 4; width: 150
@@ -317,7 +327,7 @@ Column {
                 required property var modelData
                 readonly property var pd: root.pdesc(modelData[0])
                 readonly property real v: root.pv(modelData[0])
-                spacing: 4; width: (root.width - 150 - 50) / 4
+                spacing: 4; width: (two.cw - 150 - 50) / 4
                 Knob {
                     anchors.horizontalCenter: parent.horizontalCenter
                     label: parent.modelData[1]
@@ -342,11 +352,11 @@ Column {
         NeoButton { text: "Natural"; tip: "Velocidad 80 ms, naturalidad 40 %"; onClicked: { root.setP("speed", 80); root.setP("humanize", 40) } }
         NeoButton { text: "Robot"; tip: "Velocidad 0 ms: salta de nota en nota (efecto T-Pain)"; onClicked: { root.setP("speed", 0); root.setP("humanize", 0) } }
     }
-    Note { width: root.width; visible: !!root.tn.status; text: root.tn.status }
+    Note { width: two.cw; visible: !!root.tn.status; text: root.tn.status }
 
     // ---------------- afinación sin conexión de la mezcla automática ----------------
     Rectangle {
-        width: root.width; height: offCol.height + 16
+        width: two.cw; height: offCol.height + 16
         color: Theme.device; border.width: 1; border.color: Theme.deviceBorder; radius: Theme.radius
         Column {
             id: offCol
@@ -412,5 +422,7 @@ Column {
                 }
             }
         }
+    }
+    }
     }
 }

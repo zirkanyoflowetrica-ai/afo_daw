@@ -118,8 +118,8 @@ Window {
     // toman su tamaño (el de fábrica o el que eligió el usuario) si caben; en pantallas pequeñas se
     // estrechan para que la vista principal conserve al menos la mitad del ancho y del alto.
     readonly property real bodyH: height - menuBar.height - header.height - statusBar.height
-    readonly property real navW: Math.round(lu.clamp(width * 0.21, 270, 390))
-    readonly property real inspW: Math.round(lu.clamp(width * 0.25, 330, 460))
+    readonly property real navW: Math.round(lu.clamp(width * 0.16, 270, 310))
+    readonly property real inspW: Math.round(lu.clamp(width * 0.16, 290, 320))
     readonly property real detailFitH: Math.round(Math.min(detailH, Math.max(180, bodyH * 0.36)))
     property var plugins: []                   // plugins VST3 encontrados: [{id, name, vendor, instrument, path}]
     property string pluginStatus: "Aún no se han buscado plugins."
@@ -1448,7 +1448,7 @@ Window {
         y: menuBar.height
         z: 5
         width: parent.width
-        height: Math.round(headGroups.y + headGroups.height + 10 + 3)
+        height: Math.round(headGroups.y + headGroups.height + 8)
         color: Theme.header
         Rectangle { y: parent.height - Math.max(1, Theme.border); width: parent.width; height: Math.max(1, Theme.border); color: Theme.line }
 
@@ -1458,8 +1458,8 @@ Window {
         Item {
             id: headGroups
             objectName: "headGroups"
-            x: 14; y: 10
-            width: parent.width - 28
+            x: 12; y: 7
+            width: parent.width - 24
             readonly property real gap: 16
             readonly property bool oneRow: viewGroup.width + midGroup.width + endGroup.width + gap * 2 <= width
             height: oneRow ? viewGroup.height : viewGroup.height + 8 + midGroup.height
@@ -1576,8 +1576,43 @@ Window {
             Row {
                 id: endGroup
                 objectName: "headDispositivo"
-                spacing: 6
+                spacing: 8
                 anchors.right: parent.right
+                // el master, siempre a la vista: dos barras, LUFS a corto plazo y pico (clic: Inspector › Master)
+                Item {
+                    objectName: "headMaster"
+                    visible: headGroups.width >= 1240
+                    width: 250; height: 35
+                    Column {
+                        y: 4; spacing: 3
+                        Repeater {
+                            model: 2
+                            Rectangle {
+                                id: hb
+                                required property int index
+                                readonly property real db: win.playing ? win.masterDb[index] : -100
+                                width: 130; height: 12; color: Theme.lcdBg; border.width: 1; border.color: Theme.line
+                                Rectangle { x: 1; y: 1; height: 10; width: 128 * Math.max(0, Math.min(1, (hb.db + 60) / 60))
+                                            color: hb.db > -1 ? Theme.meterPeak : hb.db > -6 ? Theme.meterWarn : Theme.meterOk }
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: [["LUFS", 3], ["PICO", 0]]
+                        Column {
+                            required property var modelData
+                            required property int index
+                            x: 138 + index * 56; y: 0; width: 54
+                            Text { width: parent.width; horizontalAlignment: Text.AlignRight
+                                   text: win.playing && win.masterLoud[parent.modelData[1]] > -99 ? win.masterLoud[parent.modelData[1]].toFixed(1) : "—"
+                                   color: Theme.lcd; font.family: Theme.font; font.pixelSize: 16; font.weight: 700 }
+                            Text { width: parent.width; horizontalAlignment: Text.AlignRight; text: parent.modelData[0]
+                                   color: Theme.inkDim; font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
+                        }
+                    }
+                    MouseArea { id: hmM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.goTo("master") }
+                    ToolTipLite { text: "Master: nivel, LUFS a corto plazo y pico. Clic: Inspector › Master"; show: hmM.containsMouse }
+                }
                 NeoButton {
                     text: "Audio"
                     Icon { name: "altavoz"; size: 18 }
@@ -1605,6 +1640,32 @@ Window {
             tip: off ? "Sus pistas no suenan ni graban. Pulsa para volver a conectarlas"
                      : "Desconecta esta fuente: sus pistas dejan de sonar y de grabar (no se borra nada)"
             onClicked: win.setHidden(key, !off)
+        }
+    }
+
+    Component {                                 // editor: la cadena que se ve (Efectos) y la fuente
+        id: detExtra
+        Row {
+            spacing: 6
+            Select {
+                objectName: "chainPick"
+                visible: detZ.current === "fx"
+                width: 180; fontSize: 12; padY: 3; anchors.verticalCenter: parent.verticalCenter
+                options: fxMain.targets; current: String(fxMain.target)
+                tip: "Cadena que se ve: una pista o el master"
+                onPicked: function (v) { fxMain.pickTarget(Number(v), true) }
+            }
+            NeoButton {
+                readonly property string key: win.sourceOf(detZ.current)
+                readonly property bool off: !!key && !!win.hidden[key]
+                visible: key.length > 0; anchors.verticalCenter: parent.verticalCenter
+                text: off ? "○ Apagada" : "● Activa"; fontSize: 12; padY: 2; padX: 8
+                pressedState: off
+                color: off ? Theme.pressedBg : Theme.button; textColor: off ? Theme.pressedInk : Theme.ink
+                tip: off ? "Sus pistas no suenan ni graban. Pulsa para volver a conectarlas"
+                         : "Desconecta esta fuente: sus pistas dejan de sonar y de grabar (no se borra nada)"
+                onClicked: win.setHidden(key, !off)
+            }
         }
     }
 
@@ -1667,9 +1728,9 @@ Window {
         })
         onFoldedChanged: if (!win.loading) win.saveLayout()
         onPicked: if (!win.loading) win.saveLayout()
-        ZonePage { id: pistaPage; zid: "pista"; tint: "mezcla"; minWidth: 306; Inspector { objectName: "inspector"; studio: win; mixer: mx; shown: pistaPage.shown } }
+        ZonePage { id: pistaPage; zid: "pista"; tint: "mezcla"; minWidth: 264; Inspector { objectName: "inspector"; studio: win; mixer: mx; mix: mixBody; fitH: pistaPage.fitH; shown: pistaPage.shown } }
         ZonePage {
-            zid: "master"; tint: "master"; minWidth: 306
+            zid: "master"; tint: "master"; minWidth: 264
             Column {
                 width: parent ? parent.width : 400; spacing: 12
                 MasteringBody { mixer: mx; studio: win }
@@ -1677,7 +1738,7 @@ Window {
                 MasterBody { studio: win; mixer: mx }
             }
         }
-        ZonePage { zid: "cinta"; tint: "cinta"; minWidth: 306; CintaBody { seq: sq; studio: win } }
+        ZonePage { zid: "cinta"; tint: "cinta"; minWidth: 264; CintaBody { seq: sq; studio: win } }
     }
 
     // Vista principal: Arreglo ⇄ Mezclador (Tab)
@@ -1699,7 +1760,7 @@ Window {
             Rectangle { anchors.fill: parent; color: Theme.veil(Theme.panelColor("mezcla", Theme.pc.mezcla)) }
             Flickable {
                 id: mixFlick
-                x: 12; y: 10; width: parent.width - 24; height: parent.height - 20
+                anchors.fill: parent
                 contentWidth: mixBody.width; contentHeight: mixBody.height
                 clip: true; boundsBehavior: Flickable.StopAtBounds
                 MixBody { id: mixBody; width: Math.max(mixFlick.width, 560); fitHeight: mixFlick.height; mixer: mx; studio: win }
@@ -1733,7 +1794,7 @@ Window {
         tabs: win.detModes
         caption: "EDITOR · " + (win.detKind === "master" || (win.rackTrack === 0 && detZ.current === "fx") ? "Master" : win.detTrack ? win.detTrack.name : "elige una pista")
         current: "fx"
-        extra: srcToggle
+        extra: detExtra
         help: ({
             piano: ["Piano roll", "Las notas MIDI de la pista de instrumento elegida; suenan con su instrumento (sintetizador del motor o VST3)."],
             inst: ["Instrumento", "El instrumento se carga una sola vez y cada pista guarda solo su preset. Velocidad, Brillo y Reverb son del sintetizador interno; un VST3 se ajusta en su propio editor."],
@@ -1772,11 +1833,9 @@ Window {
             id: fxPage; zid: "fx"; tint: "fx"; minWidth: 860
             Column {
                 width: parent ? parent.width : 860
-                spacing: 10
-                FxBody { id: fxMain; studio: win; shown: fxPage.visible }
+                spacing: 8
+                FxBody { id: fxMain; studio: win; mixer: mx; fitH: fxPage.fitH; shown: fxPage.visible }
                 AutoMasterBox { objectName: "masterIa"; mixer: mx; visible: fxMain.target === 0 }   // F6: Master automático
-                Text { text: "Antes / Después"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
-                ReviewBody { mixer: mx; studio: win; shown: fxPage.visible }
             }
         }
         ZonePage { zid: "tono"; tint: "afina"; minWidth: 620; PitchEditor { id: pitchEd; mixer: mx } }

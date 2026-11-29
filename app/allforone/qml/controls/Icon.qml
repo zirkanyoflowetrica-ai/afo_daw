@@ -54,6 +54,9 @@ Item {
         "ancho": "M3 5v14M21 5v14M7 12h10M10 9l-3 3l3 3M14 9l3 3l-3 3",
         "altavoz": "M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11",
         "bus": "M4 5h6v6H4zM14 13h6v6h-6zM7 11v5h7",
+        "fadein": "M3 20L20 4V20z",
+        "fadeout": "M4 4L21 20H4z",
+        "sinfade": "M3 20L20 4V20zM4 4L20 20",
         "letra": "M4 6h16M4 12h16M4 18h9",
         "chispa": "M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6 -7.4L2 12l7.4 -2.6z"
     })

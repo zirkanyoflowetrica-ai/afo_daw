@@ -74,10 +74,23 @@ def song_file(song_dir: str | Path) -> Path:
     return d / f"{d.name}.afo"
 
 
+def media(d: Path) -> dict:
+    """Lo que la canción tiene al lado de su .afo (URL de archivo; vacío si no está): Portada.png/.jpg,
+    el vídeo de los visuales (.mp4) y el master (… (master).wav)."""
+    def first(*pats):
+        for pat in pats:
+            for p in sorted(d.glob(pat)):
+                if p.is_file():
+                    return p.resolve().as_uri()
+        return ""
+    return {"cover": first("[Pp]ortada.png", "[Pp]ortada.jp*g"), "video": first("*(visuales).mp4", "*.mp4"),
+            "master": first("*(master).wav", "*(master).flac", "*(master).mp3")}
+
+
 def _song(d: Path) -> dict:
     f = song_file(d)
     has = f.is_file()
-    return {"kind": "song", "name": d.name, "path": str(d), "afo": str(f), "hasAfo": has,
+    return {"kind": "song", "name": d.name, "path": str(d), "afo": str(f), "hasAfo": has, **media(d),
             "modified": time.strftime("%Y-%m-%d %H:%M", time.localtime(f.stat().st_mtime)) if has else ""}
 
 
@@ -209,7 +222,7 @@ def recent() -> list[dict]:
     for x in _read(_recent_path()).get("files", []):
         p = Path(x)
         if p.is_file():
-            out.append({"path": str(p), "name": p.stem, **where(str(p)),
+            out.append({"path": str(p), "name": p.stem, **where(str(p)), **media(p.parent),
                         "modified": time.strftime("%Y-%m-%d %H:%M", time.localtime(p.stat().st_mtime))})
         if len(out) >= RECENT_MAX:
             break
