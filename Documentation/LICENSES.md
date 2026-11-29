@@ -1,0 +1,3 @@
+# Licencias y distribución
+AFO declara GNU AGPL v3 en LICENSE. El código añadido forma parte del mismo repositorio y conserva ese marco. Inventario existente: THIRD_PARTY_NOTICES.md; motor JUCE/Tracktion, bindings pybind11, Qt/PySide6 y dependencias Python según archivos fijados del repositorio.
+Antes de distribuir componentes separados, revisar obligaciones de cada dependencia, código fuente correspondiente, avisos y términos de modelos/samples. No se han descargado recursos nuevos ni copiado materiales de cursos comerciales. Preguntas iniciales redactadas para este proyecto. Firmas de paquetes y manifiesto de licencias por recurso pendientes.

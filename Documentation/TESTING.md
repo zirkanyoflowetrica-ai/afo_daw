@@ -1,0 +1,24 @@
+# Pruebas y auditoría real · 28-11-2026
+
+## Entorno observado
+E:/AFO, rama main, HEAD inicial 4284a8c. Repositorio con cambios rastreados y no rastreados previos, conservados. AGENTS.md presente; CLAUDE.md no existía y se incorpora como entrada al protocolo. Build existente Ninja/Release, entorno .venv. No se descargan dependencias.
+
+## Evidencia ejecutada
+| Comando desde E:/AFO | Resultado | Registro |
+|---|---|---|
+| cmake --build build/win-release --parallel 2 | Código 0; ninja no work to do | logs/ecosystem/build-baseline.log |
+| ctest --test-dir build/win-release --output-on-failure | 1/1 aprobado, 9,90 s | logs/ecosystem/ctest-baseline.log |
+| .venv/Scripts/python.exe -m pytest tests/test_homologacion.py tests/mixer_v42 tests/test_live_mix.py tests/test_live_automation.py -q | 19 aprobadas, 1 omitida, 28,68 s | logs/ecosystem/pytest-baseline.log |
+| .venv/Scripts/python.exe -m pytest tests/test_ecosystem.py -q | 12 aprobadas, 2,27 s | logs/ecosystem/pytest-ecosystem.log |
+
+Para Python, establecer PYTHONPATH=E:/AFO/app. Las pruebas nuevas verifican SQLite tras reapertura, nota La4 renderizada por C++ y medida con FFT, actualización/reparación preservando versiones, corrupción, traversal/rutas Windows, bloqueo concurrente y fallo de activación conservando registro previo.
+
+## Uso
+TrainingM.bat abre el recorrido inicial. AFHub.bat abre el panel. AFHub.bat --help muestra CLI; list lista paquetes. install CARPETA, update CARPETA y repair CARPETA validan un paquete local confiable (package.json + archivos). verify ID informa archivos ausentes/corruptos. No borrar manualmente versiones o datos sin revisar sus referencias.
+
+No se afirma suite completa, audición humana, captura vocal, latencia de hardware, funcionamiento offline de instaladores independientes ni calidad pedagógica avanzada. La compilación incremental sin trabajo confirma consistencia del árbol compilado, no es recompilación limpia.
+
+## Verificación visual y autoprueba final
+- Ventanas Training M y AF Hub cargadas con Qt offscreen, capturadas y revisadas. Registros ui-training.log y ui-hub.log, capturas training_m.png y af_hub.png en logs/ecosystem/. Se corrigieron fuentes y estilo Basic compartido para evitar controles ilegibles en captura.
+- AFO --selftest terminó con código 1. Un [FAIL]: distribución del mezclador con tiras cortadas a 1600×900, 1920×1061 y 1924×1061. Registro logs/ecosystem/afo-selftest.log; informe JSON y capturas en logs/ecosystem/afo-selftest-data/logs/. En esta ejecución grabación de prueba, exportación de stems y congelación avanzaron; no equivale a captura física con UMC22.
+- No se ha recompilado desde cero ni empaquetado ninguno de los programas nuevos.
