@@ -950,7 +950,7 @@ def _native_daw_checks(rep, app, host, window, bridge, track_id) -> None:
     un = lay("arrUndo", uid)
     un = lay("arrUndo", uid)
     eng_clips = json.loads(bridge.clipList(track_id))["clips"]
-    tools = [window.findChild(QObject, n) for n in ("arrSplit", "arrCut", "arrToMixer", "aiClipBox", "coverMode", "alignGuide", "alignStrength")]
+    tools = [window.findChild(QObject, n) for n in ("arrSplit", "arrCut", "aiClipBox", "coverMode", "alignGuide", "alignStrength")]
     rep.check("Arreglo: dividir, fundir y deshacer clips desde la vista (sin pestaña «Clips»)",
               len(sp["clips"]) == 2 and fd.get("ok") and abs(fd["clips"][-1]["fade_in"] - 0.5) < 1e-6
               and len(eng_clips) == 1 and un["redo"] == 2 and None not in tools,
@@ -1070,8 +1070,8 @@ def _native_daw_checks(rep, app, host, window, bridge, track_id) -> None:
     ac = lay("actions")
     rep.check("órdenes: cada orden del registro hace algo en la interfaz y no hay órdenes fuera del registro",
               ac["ids"] and not ac["missing"] and not ac["extra"], {"sin hacer": ac["missing"], "fuera": ac["extra"]})
-    rep.check("barra de menús Archivo · Editar · Transporte · Pista · Clip · Mezcla · Scripts · Ver",
-              ac["menus"] == ["Archivo", "Editar", "Transporte", "Pista", "Clip", "Mezcla", "Scripts", "Ver"], ac["menus"])
+    rep.check("barra de menús Archivo · Editar · Transporte · Pista · Clip · Mezcla · Scripts · Ver · Ayuda",
+              ac["menus"] == ["Archivo", "Editar", "Transporte", "Pista", "Clip", "Mezcla", "Scripts", "Ver", "Ayuda"], ac["menus"])
     rep.check("clic derecho: la IA vive en el clip y en la pista (Rehacer, Versión, Alinear, Tono, Separar)",
               {"clip.repaint", "clip.cover", "clip.align", "clip.pitch", "clip.stems"} <= set(ac["clip"])
               and {"track.stems", "track.generate", "track.effects"} <= set(ac["track"]), {"clip": ac["clip"], "pista": ac["track"]})
@@ -1350,7 +1350,7 @@ def run_native_selftest(app, host, report_path: str | None, screenshot_path: str
                                   Q_ARG("QVariant", None), Q_ARG("QVariant", None))
     ids = sorted((pv.toVariant() if hasattr(pv, "toVariant") else pv) or [])
     rep.check("cada módulo tiene su sitio: páginas en las zonas y la consola como vista Mezclador",
-              ids == sorted(["add", "fxlist", "audios", "recent", "pista", "master", "cinta", "piano",
+              ids == sorted(["add", "fxlist", "audios", "recent", "learn", "pista", "master", "cinta", "piano",
                              "inst", "drums", "fx", "tono", "afina"]), ids)
     rep.check("motor conectado desde QML", bool(prop("engineOk")))
     _native_home_checks(rep, app, host, window, bridge, startup=True)   # lo demás de Inicio, al final: deja el proyecto vacío
@@ -1409,8 +1409,101 @@ def run_native_selftest(app, host, report_path: str | None, screenshot_path: str
     window.grabWindow().save(str(shot))
     rep.add("captura de la interfaz nativa", "info", str(shot))
     _native_home_checks(rep, app, host, window, bridge)
+    _h1_checks(rep, app, host, window)
     window.close()
     return _finish(rep, report_path)
+
+
+def _h1_checks(rep, app, host, window) -> None:
+    """H1: organización de la ventana (GUIA_DISENO_INTERFAZ §10) y tutorial «Tu primera canción»."""
+    from PySide6.QtCore import QMetaObject, QPointF, QRectF, Q_ARG, Q_RETURN_ARG
+    from PySide6.QtQml import QQmlEngine, QQmlExpression
+
+    from .selftest import _wait
+
+    def ev(expr):
+        e = QQmlExpression(QQmlEngine.contextForObject(window), window, f"JSON.stringify(({expr}) ?? null)")
+        v = e.evaluate()
+        if e.hasError():
+            raise RuntimeError(e.error().toString())
+        return json.loads((v[0] if isinstance(v, tuple) else v) or "null")
+
+    def walk(it):
+        for c in it.childItems():
+            if c.isVisible():
+                yield c
+                yield from walk(c)
+
+    def named(n):
+        return next((i for i in walk(window.contentItem()) if i.objectName() == n), None)
+
+    def rect(i):
+        return QRectF(i.mapToScene(QPointF(0, 0)), QPointF(i.mapToScene(QPointF(i.width(), i.height()))))
+
+    size = (window.width(), window.height())
+    window.setProperty("view", "arrange")
+    for w, h in ((1280, 720), (1600, 900)):
+        window.setWidth(w)
+        window.setHeight(h)
+        _wait(app, lambda: False, 0.5, host)
+        groups = [rect(named(n)) for n in ("headVistas", "headTransporte", "headDispositivo")]
+        rep.check(f"H1: cabecera {w}×{h}: vistas, transporte y dispositivo en una fila, en orden y sin pisarse",
+                  all(a.right() < b.left() for a, b in zip(groups, groups[1:])) and groups[-1].right() <= w
+                  and max(g.top() for g in groups) < min(g.bottom() for g in groups),
+                  [[round(g.left()), round(g.right())] for g in groups])
+        cut = [i.property("text") for bar in ("headGroups", "arrBar") for i in walk(named(bar)) if i.property("truncated")]
+        rep.check(f"H1: barras {w}×{h} sin textos cortados", not cut, cut)
+    window.setWidth(size[0])
+    window.setHeight(size[1])
+
+    # tutorial: cada paso lo hace con las funciones del programa y se reconoce en el proyecto
+    ev("runAction('help.tutorial')")
+    _wait(app, lambda: False, 0.4, host)
+    rep.check("H1: F1 abre Navegador › Tutorial con sus diez pasos", named("tutorialBody") is not None
+              and len([i for i in walk(named("tutorialBody")) if i.objectName().startswith("tutStep_")]) == 10)
+    res = {}
+    for k in ("nuevo", "bateria", "bajo", "acordes", "secciones"):
+        ev(f"tutorial.doStep('{k}')")
+        _wait(app, lambda: False, 0.2, host)
+        res[k] = bool(ev("tutorial.done").get(k))
+    rep.check("H1: los pasos de componer dejan el proyecto hecho (tempo, tono, pistas y secciones)", all(res.values()), res)
+    ev("goTo('piano')")
+    _wait(app, lambda: False, 0.4, host)
+    rep.check("H1: lo recién creado queda elegido: el editor de abajo lleva su nombre y sus notas",
+              ev("detTrack.name") == "Campanas" and named("midiRoll") is not None, ev("detTrack && detTrack.name"))
+    n0 = ev("tracks[tracks.length - 1].midi.length")
+    roll = named("midiRoll")
+    for fn, arg in (("removeAt", 0), ("add", None)):
+        if arg is None:
+            QMetaObject.invokeMethod(roll, fn, Q_RETURN_ARG("QVariant"), Q_ARG("QVariant", 4.1), Q_ARG("QVariant", 60))
+        else:
+            QMetaObject.invokeMethod(roll, fn, Q_RETURN_ARG("QVariant"), Q_ARG("QVariant", arg))
+    _wait(app, lambda: False, 0.2, host)
+    has = [4, 0.25, 60, 96] in ev("tracks[tracks.length - 1].midi")
+    for _ in range(2):
+        QMetaObject.invokeMethod(roll, "undo", Q_RETURN_ARG("QVariant"))
+    _wait(app, lambda: False, 0.2, host)
+    rep.check("H1: Piano roll: las notas MIDI se borran, se añaden en la rejilla y se deshacen",
+              has and ev("tracks[tracks.length - 1].midi.length") == n0, n0)
+    rep.check("H1: instrumentos y batería entran en la mezcla automática", ev("mixer.mixable") and ev("mixer.synthStems.length") == 5, ev("mixer.synthStems.length"))
+    seen = {}
+    for k in ("bateria", "voz", "mezcla", "master", "guardar"):
+        ev(f"tutorial.showStep('{k}')")
+        _wait(app, lambda: False, 0.8, host)
+        seen[k] = named("pointer") is not None
+        ev("newBox.close()" if k == "voz" else "0")
+        _wait(app, lambda: False, 0.2, host)
+    rep.check("H1: «Muéstrame» señala el control de cada paso", all(seen.values()), seen)
+    window.setProperty("view", "mixer")
+    for w, h in ((1280, 720), (1600, 900)):
+        window.setWidth(w)
+        window.setHeight(h)
+        _wait(app, lambda: False, 0.4, host)
+        m = named("masterStrip")
+        rep.check(f"H1: Mezclador {w}×{h}: el master siempre a la vista", m is not None and 0 <= rect(m).left() and rect(m).right() <= w - 34,
+                  m and [round(rect(m).left()), round(rect(m).right())])
+    window.setWidth(size[0])
+    window.setHeight(size[1])
 
 
 def _native_dual_checks(rep, app, host, window, prop) -> None:
@@ -1483,7 +1576,7 @@ def _native_mixer_checks(rep, app, host, window, bridge, prop) -> None:
                                   Q_ARG("QVariant", "arrange"), Q_ARG("QVariant", None))
     lv = lv.toVariant() if hasattr(lv, "toVariant") else lv
     _wait(app, lambda: False, 0.3, host)
-    lanes = json.loads(bridge.dawLanes(json.dumps([i["trackId"] for i in st["items"]] + [0])))
+    lanes = json.loads(bridge.dawLanes(json.dumps([t["id"] for t in snap()["tracks"] if t["id"] > 0] + [0])))
     n_auto = sum(len(v["lanes"]) for v in lanes.get("tracks", {}).values())
     n_ins = sum(len(v["inserts"]) for v in lanes.get("tracks", {}).values())
     rep.check("vista Arreglo: se ven los inserts y las curvas de automatización de la mezcla; el Mezclador, los mismos inserts",
@@ -1493,17 +1586,18 @@ def _native_mixer_checks(rep, app, host, window, bridge, prop) -> None:
               {"inserts": lv["inserts"], "mezclador": lv["mixInserts"], "curvas": lv["lanes"], "filas": lv["rows"]})
     # Bus Aux desde el Mezclador: un envío de la voz principal llega al bus y su tira lo muestra
     voz = next(i["trackId"] for i in st["items"] if i["name"] == "Voz_Principal")
+    aux0 = lv["auxes"]
     ax = QMetaObject.invokeMethod(window, "layoutCommand", Q_RETURN_ARG("QVariant"), Q_ARG("QVariant", "aux"),
                                   Q_ARG("QVariant", ["Reverb", voz, -12.0]), Q_ARG("QVariant", None))
     ax = ax.toVariant() if hasattr(ax, "toVariant") else ax
     _wait(app, lambda: False, 0.3, host)
-    sends = json.loads(bridge.sendList(voz)).get("sends", [])
+    sends = [s for s in json.loads(bridge.sendList(voz)).get("sends", []) if s["aux"] == ax.get("id")]
     lv2 = QMetaObject.invokeMethod(window, "layoutCommand", Q_RETURN_ARG("QVariant"), Q_ARG("QVariant", "view"),
                                    Q_ARG("QVariant", None), Q_ARG("QVariant", None))
     lv2 = lv2.toVariant() if hasattr(lv2, "toVariant") else lv2
     rep.check("bus Aux: «+ AUX» del Mezclador crea el bus y el envío de la voz llega al motor y a su tira",
               ax.get("ok") and len(sends) == 1 and sends[0]["aux"] == ax["id"] and abs(sends[0]["db"] + 12) < 0.1
-              and lv2["auxes"] == 1 and lv2["sends"] == 1 and lv2["sendsH"] > 0, {"aux": ax, "envíos": sends})
+              and lv2["auxes"] == aux0 + 1 and lv2["sends"] >= 1 and lv2["sendsH"] > 0, {"aux": ax, "envíos": sends, "tiras": lv2["auxes"], "antes": aux0, "con envíos": lv2["sends"]})
     # Automatización del fader: modo Touch por pista y curva de volumen visible como carril del Arreglo
     md = json.loads(bridge.autoMode(voz, "touch"))
     ta = json.loads(bridge.trackAutoSet(voz, "volume", json.dumps([[0.0, -6.0], [4.0, -18.0]])))

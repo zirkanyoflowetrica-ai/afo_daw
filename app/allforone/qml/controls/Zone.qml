@@ -96,6 +96,7 @@ Rectangle {
                 model: root.tabs
                 Rectangle {
                     id: tb
+                    objectName: "zoneTab_" + modelData[0]
                     required property var modelData
                     readonly property real nat: tl.implicitWidth + 18
                     readonly property bool on: root.current === modelData[0] && !root.folded

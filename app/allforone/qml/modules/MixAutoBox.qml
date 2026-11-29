@@ -11,7 +11,7 @@ B.Popup {
     id: root
     property var studio
     property var mixer
-    readonly property bool can: !!mixer && mixer.items.length > 0 && !mixer.busy
+    readonly property bool can: !!mixer && mixer.mixable && !mixer.busy
 
     modal: false
     focus: true
@@ -74,15 +74,15 @@ B.Popup {
             }
         }
         Text {
-            visible: !root.mixer.items.length
+            visible: !root.mixer.mixable
             width: root.availableWidth; wrapMode: Text.Wrap
-            text: "No hay audios en la mezcla: importa audio en una pista (Archivo › Importar) y vuelve aquí."
+            text: "No hay nada que mezclar: añade pistas con audio, notas o un patrón de batería y vuelve aquí."
             color: Theme.ink; font.family: Theme.font; font.pixelSize: 12; font.weight: 600
         }
         Row {
             spacing: 8
             NeoButton { objectName: "mixAutoRun"; text: root.mixer.busy ? "Mezclando…" : "Mezclar"; enabled: root.can
-                        tip: "Mezcla automática de todas las pistas de audio"
+                        tip: "Mezcla automática de todas las pistas: audio, instrumentos y baterías"
                         onClicked: root.run(false) }
             NeoButton { text: "Volver a mezclar"; enabled: root.can && root.mixer.runs > 0
                         tip: "Repite la mezcla automática con los ajustes de ahora"

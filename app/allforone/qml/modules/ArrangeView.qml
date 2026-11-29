@@ -191,7 +191,11 @@ Rectangle {
     }
     function toolTexts() {                  // autoprueba (F4): lo que hay en la barra de herramientas
         var o = []
-        for (var i = 0; i < toolFlow.children.length; i++) { var c = toolFlow.children[i]; if (c.text !== undefined) o.push(String(c.text)) }
+        var flows = [barFlow, toolFlow]
+        for (var f = 0; f < 2; f++) for (var i = 0; i < flows[f].children.length; i++) {
+            var g = flows[f].children[i], kids = g.items || [g]
+            for (var j = 0; j < kids.length; j++) if (kids[j].text !== undefined) o.push(String(kids[j].text))
+        }
         return o
     }
     function removeSel() { if (selInfo) edit(clipUid, { op: "remove", clip: clipSel }) }
@@ -329,83 +333,91 @@ Rectangle {
     Timer { interval: 2000; repeat: true; running: root.visible && !!root.studio && root.studio.engineOk; onTriggered: root.refresh() }
 
     // ---------------- barra de la vista ----------------
+    // Grupos en el orden en que se usan (GUIA_DISENO_INTERFAZ §10): herramientas · zoom y curvas · añadir.
+    // Un grupo no se parte: si no cabe, baja entero.
     Rectangle {
         id: bar
-        width: parent.width; height: 48
+        width: parent.width; height: barFlow.height + 14
         color: Theme.deviceHead
-        Rectangle { y: parent.height - 2; width: parent.width; height: 2; color: Theme.deviceBorder }
-        Row {
-            x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 10
-            Text { text: "ARREGLO"; color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 17; font.weight: 800
-                   anchors.verticalCenter: parent.verticalCenter }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(0, barBtns.x - 24 - x); elide: Text.ElideRight
-                color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 13; font.weight: 500
-                text: root.studio.tracks.length + " pistas · " + root.insertCount + " inserts · "
-                      + (root.auxes.length ? root.auxes.length + " Aux · " : "")
-                      + root.laneCount + " curvas de automatización · " + root.fmtTime(root.songLen)
+        Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: Theme.deviceBorder }
+        Flow {
+            id: barFlow
+            objectName: "arrBar"
+            x: 12; y: 7; width: parent.width - 24; spacing: 8
+            Group {
+                Tb { objectName: "arrMove"; text: "↖ Mover"; on: root.tool === "move"; tip: "Arrastra un clip para moverlo y sus bordes para recortarlo"; onClicked: root.tool = "move" }
+                Tb { objectName: "arrCut"; text: "✂ Cortar"; on: root.tool === "cut"; tip: "Clic sobre un clip: lo divide en ese punto"; onClicked: root.tool = "cut" }
+                Tb { text: "⌗ Rejilla"; on: root.snap; tip: "Ajustar mover, recortar y cortar a los tiempos del compás"; onClicked: root.snap = !root.snap }
             }
-        }
-        Row {
-            id: barBtns
-            anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-            NeoButton { objectName: "arrNewTrack"; text: "+ Pista"; tip: "Pista nueva: audio, instrumento, batería, voz, Intérprete IA o Generar con IA"
-                        onClicked: root.studio.newTrack("") }
-            NeoButton { text: "+ Aux"; tip: "Nuevo bus Aux (reverb o eco compartidos): las pistas le mandan señal con sus envíos"
-                        enabled: root.studio.engineOk; onClicked: root.addAux() }
-            NeoButton { text: "Curvas: todas"; tip: "Desplegar los carriles de automatización de todas las pistas"
-                        onClicked: root.setAllOpen(true) }
-            NeoButton { text: "ninguna"; tip: "Plegar todos los carriles de automatización"; onClicked: root.setAllOpen(false) }
-            NeoButton { text: "−"; tip: "Alejar (menos segundos por pantalla)"; onClicked: root.pps = Math.max(1, root.pps / 1.4) }
-            NeoButton { text: "+"; tip: "Acercar"; onClicked: root.pps = Math.min(120, root.pps * 1.4) }
-            NeoButton { text: "Ajustar"; tip: "Ver la canción entera a lo ancho"; onClicked: root.fitAll() }
-            NeoButton { objectName: "arrToMixer"; text: "Mezclador"
-                        tip: "Ir al Mezclador: tiras con inserts, envíos, paneo, fader y medidores (F6; Tab cambia de vista)"
-                        onClicked: root.studio.goTo("mezcla") }
+            Group {
+                Tb { text: "−"; tip: "Alejar (menos segundos por pantalla)"; onClicked: root.pps = Math.max(1, root.pps / 1.4) }
+                Tb { text: "+"; tip: "Acercar"; onClicked: root.pps = Math.min(120, root.pps * 1.4) }
+                Tb { text: "Ajustar"; tip: "Ver la canción entera a lo ancho"; onClicked: root.fitAll() }
+                Tb { objectName: "arrCurves"
+                     text: "∿ Curvas"; on: root.laneCount > 0
+                     tip: on ? "Plegar los carriles de automatización" : "Desplegar los carriles de automatización de todas las pistas"
+                     onClicked: root.setAllOpen(!on) }
+            }
+            Group {
+                line: false
+                Tb { objectName: "arrNewTrack"; text: "+ Pista"; tip: "Pista nueva: audio, instrumento, batería, voz, Intérprete IA o Generar con IA"
+                     onClicked: root.studio.newTrack("") }
+                Tb { text: "+ Aux"; tip: "Nuevo bus Aux (reverb o eco compartidos): las pistas le mandan señal con sus envíos"
+                     active: root.studio.engineOk; onClicked: root.addAux() }
+            }
         }
     }
 
-    // ---------------- herramientas de clips ----------------
+    // ---------------- el clip elegido ----------------
+    // Sin clip no hay botones apagados: la fila dice qué hay en el proyecto y qué hacer (revelación progresiva).
+    // La fila está siempre para que el arreglo no salte al elegir.
     Rectangle {
         id: tools
-        y: bar.height; width: parent.width; height: toolFlow.height + 10
+        y: bar.height; width: parent.width; height: Math.max(26, toolFlow.height) + 10
         color: Theme.deviceHead
         Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: Theme.deviceBorder }
         Flow {
             id: toolFlow
-            x: 8; y: 5; width: parent.width - 16; spacing: 5
-            Tb { objectName: "arrMove"; text: "↖ Mover"; on: root.tool === "move"; tip: "Arrastra un clip para moverlo y sus bordes para recortarlo"; onClicked: root.tool = "move" }
-            Tb { objectName: "arrCut"; text: "✂ Cortar"; on: root.tool === "cut"; tip: "Clic sobre un clip: lo divide en ese punto"; onClicked: root.tool = "cut" }
-            Sep {}
-            Tb { objectName: "arrSplit"; text: "Dividir"; active: !!root.clipUid; tip: "Divide el clip en el cursor de reproducción (S)"
-                 onClicked: root.splitAt(root.clipUid, root.clipSel, root.studio.posSec) }
-            Tb { text: "Duplicar"; active: !!root.selInfo; tip: "Copia el clip detrás del último de la pista (Ctrl+D)"; onClicked: root.dupSel() }
-            Tb { text: "Borrar"; active: !!root.selInfo; tip: "Quita el clip (Supr)"; onClicked: root.removeSel() }
-            Tb { text: "Normalizar"; active: !!root.selInfo; tip: "Sube o baja el clip para que su pico quede en −1 dBFS"
-                 onClicked: root.edit(root.clipUid, { op: "normalize", clip: root.clipSel, target: -1 }) }
-            Sep {}
-            Tb { text: "Vol −"; active: !!root.selInfo; tip: "Baja 1 dB el clip elegido (también se arrastra su etiqueta de dB)"; onClicked: root.gainSel(-1) }
-            Tb { text: "Vol +"; active: !!root.selInfo; tip: "Sube 1 dB el clip elegido"; onClicked: root.gainSel(1) }
-            Tb { text: "Fade in"; active: !!root.selInfo; tip: "Clic: +0,25 s · también se arrastra el cuadrito de la esquina del clip"
-                 onClicked: root.fadeSel("in", 0.25) }
-            Tb { text: "Fade out"; active: !!root.selInfo; tip: "Clic: +0,25 s · también se arrastra el cuadrito de la esquina del clip"
-                 onClicked: root.fadeSel("out", 0.25) }
-            Tb { text: "Sin fades"; active: !!root.selInfo && (root.selInfo.fade_in > 0 || root.selInfo.fade_out > 0)
-                 tip: "Quita los fundidos del clip elegido"
-                 onClicked: root.edit(root.clipUid, { op: "fades", clip: root.clipSel, "in": 0, out: 0 }) }
-            Sep {}
-            Tb { text: "⌗ Rejilla"; on: root.snap; tip: "Ajustar mover, recortar y cortar a los tiempos del compás"; onClicked: root.snap = !root.snap }
-            Tb { text: "Deshacer"; active: root.undoStack.length > 0; tip: "Deshacer la última edición de clips (Ctrl+Z)"; onClicked: root.undo() }
-            Tb { text: "Rehacer"; active: root.redoStack.length > 0; tip: "Rehacer (Ctrl+Y)"; onClicked: root.redo() }
+            objectName: "arrClipRow"
+            x: 12; y: 5; width: parent.width - 24; spacing: 8
+            Group {
+                visible: !!root.clipUid
+                Tb { objectName: "arrSplit"; text: "Dividir"; active: !!root.clipUid; tip: "Divide el clip en el cursor de reproducción (S)"
+                     onClicked: root.splitAt(root.clipUid, root.clipSel, root.studio.posSec) }
+                Tb { text: "Duplicar"; active: !!root.selInfo; tip: "Copia el clip detrás del último de la pista (Ctrl+D)"; onClicked: root.dupSel() }
+                Tb { text: "Borrar"; active: !!root.selInfo; tip: "Quita el clip (Supr)"; onClicked: root.removeSel() }
+            }
+            Group {
+                visible: !!root.selInfo
+                Tb { text: "−1 dB"; tip: "Baja 1 dB el clip elegido (también se arrastra su etiqueta de dB)"; onClicked: root.gainSel(-1) }
+                Tb { text: "+1 dB"; tip: "Sube 1 dB el clip elegido"; onClicked: root.gainSel(1) }
+                Tb { text: "Normalizar"; tip: "Sube o baja el clip para que su pico quede en −1 dBFS"
+                     onClicked: root.edit(root.clipUid, { op: "normalize", clip: root.clipSel, target: -1 }) }
+            }
+            Group {
+                visible: !!root.selInfo
+                Tb { text: "Fade in"; tip: "Fundido de entrada: clic, +0,25 s · también se arrastra el cuadrito de la esquina del clip"
+                     onClicked: root.fadeSel("in", 0.25) }
+                Tb { text: "Fade out"; tip: "Fundido de salida: clic, +0,25 s · también se arrastra el cuadrito de la esquina del clip"
+                     onClicked: root.fadeSel("out", 0.25) }
+                Tb { text: "Sin fades"; active: !!root.selInfo && (root.selInfo.fade_in > 0 || root.selInfo.fade_out > 0)
+                     tip: "Quita los fundidos del clip elegido"
+                     onClicked: root.edit(root.clipUid, { op: "fades", clip: root.clipSel, "in": 0, out: 0 }) }
+            }
+            Group {
+                Tb { text: "Deshacer"; active: root.undoStack.length > 0; tip: "Deshacer la última edición de clips (Ctrl+Z)"; onClicked: root.undo() }
+                Tb { text: "Rehacer"; active: root.redoStack.length > 0; tip: "Rehacer (Ctrl+Y)"; onClicked: root.redo() }
+            }
             Text {
+                objectName: "arrClipInfo"
                 height: 26; verticalAlignment: Text.AlignVCenter
                 width: Math.min(implicitWidth, toolFlow.width)
                 elide: Text.ElideRight
                 text: root.selInfo
                       ? (root.selTrack ? root.selTrack.name : "") + " · inicio " + root.fmtS(root.selInfo.start) + " · dura " + root.fmtS(root.selInfo.length)
                         + " · " + root.dbTxt(root.selInfo.gain_db) + " · fades " + root.selInfo.fade_in.toFixed(2) + " / " + root.selInfo.fade_out.toFixed(2) + " s"
-                      : "Clic en un clip de audio para editarlo"
+                      : root.studio.tracks.length + (root.studio.tracks.length === 1 ? " pista · " : " pistas · ") + root.fmtTime(root.songLen)
+                        + " · clic en un clip de audio para editarlo"
                 color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 12; font.weight: 600
             }
         }
@@ -414,6 +426,7 @@ Rectangle {
     // ---------------- regla de compases ----------------
     Rectangle {
         id: ruler
+        objectName: "arrRuler"
         y: tools.y + tools.height; width: parent.width; height: 30
         color: Theme.deviceHead
         clip: true
@@ -1043,5 +1056,13 @@ Rectangle {
         opacity: active ? 1 : 0.45
         enabled: active
     }
-    component Sep: Rectangle { width: 2; height: 26; color: Theme.deviceBorder }
+    // Grupo de órdenes: juntas y con su línea divisoria a la derecha (proximidad y región común)
+    component Group: Row {
+        id: grp
+        property bool line: true
+        default property alias items: inner.data
+        spacing: 8
+        Row { id: inner; spacing: 4 }
+        Rectangle { visible: grp.line; width: 1; height: 26; color: Theme.deviceBorder }
+    }
 }

@@ -96,6 +96,9 @@ ideas comunes son de interacción, no de aspecto: no se copia la apariencia de n
 └──────────────── Barra de estado: qué está pasando y qué hace el botón bajo el ratón ───────────────────────┘
 ```
 
+H1 (29-11-2026): el Navegador suma **Tutorial** (F1), la tira MASTER del Mezclador queda fija a la derecha y
+la pista recién creada es la elegida. Reglas y fuentes en `docs/GUIA_DISENO_INTERFAZ.md` §10.
+
 ### De los módulos actuales a su sitio
 
 | Hoy (módulo) | Sitio nuevo |

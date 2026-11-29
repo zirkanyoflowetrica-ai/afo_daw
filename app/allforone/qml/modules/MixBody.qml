@@ -98,7 +98,7 @@ Column {
             Rectangle {                              // cabecera: título, canal en el rack y medidores
                 width: parent.width; height: 40
                 color: Theme.panelBody
-                Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "CANALES / MIXER"; color: Theme.ink
+                Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "MEZCLADOR"; color: Theme.ink
                        font.family: Theme.font; font.pixelSize: 15; font.weight: 700; font.letterSpacing: 0.6 }
                 Row {
                     id: barRow
@@ -119,6 +119,7 @@ Column {
                         tip: "Escuchar con o sin los efectos de la mezcla automática (faders y paneo se quedan)"
                         onClicked: root.mixer.bypass(off ? "B" : "A")
                     }
+                    BarSep {}
                     Chip {
                         objectName: "mixAddAux"
                         text: "+ AUX"; tip: "Nuevo bus Aux (reverb o eco compartidos): las pistas le mandan señal con sus envíos"
@@ -129,12 +130,7 @@ Column {
                         text: "+ VCA"; tip: "Nuevo grupo VCA: un fader que sube o baja varias pistas a la vez sin juntar su audio en un bus (cada pista conserva sus efectos y envíos)"
                         onClicked: { var v = root.studio.addVca(""); if (v) root.studio.toast("Grupo «" + v.name + "» creado: añádele pistas en su tira (junto al master)") }
                     }
-                    Chip {
-                        visible: !!root.rackName
-                        text: root.rackName.toUpperCase(); fill: Theme.accent; ink: Theme.inkOnAccent
-                        tip: "Canal cuyo rack se ve en Efectos (clic en el nombre de una tira para cambiarlo)"
-                        onClicked: root.studio.goTo("fx")
-                    }
+                    BarSep {}
                     Repeater {
                         model: [["dB", "Pico de muestra (dBFS)"], ["LUFS", "Sonoridad BS.1770 a corto plazo (3 s)"], ["RMS", "RMS de 300 ms (dBFS)"]]
                         Chip {
@@ -147,9 +143,11 @@ Column {
                 }
                 Rectangle { y: parent.height - 3; width: parent.width; height: 3; color: Theme.line }
             }
-            Flickable {                              // tiras (desplazamiento horizontal)
+            Item {
                 width: parent.width
-                height: strips.height + 20
+                height: root.stripH + 20
+            Flickable {                              // tiras (desplazamiento horizontal)
+                width: parent.width - 132; height: parent.height
                 contentWidth: strips.width + 20; contentHeight: height
                 flickableDirection: Flickable.HorizontalFlick
                 boundsBehavior: Flickable.StopAtBounds
@@ -172,56 +170,59 @@ Column {
                         model: root.studio.vcas
                         VcaStrip { required property var modelData; vca: modelData }
                     }
-                    Item {                           // tira del master
-                        id: ms
-                        readonly property bool racked: root.studio.rackTrack === 0
-                        width: 112; height: stripH
-                        Rectangle { x: 3; y: 3; width: parent.width; height: parent.height; color: Theme.shadowColor; visible: Theme.buttonShadow > 0 }
+                }
+            }
+                Item {                           // tira del master, fija a la derecha: nunca se va con el desplazamiento
+                    id: ms
+                objectName: "masterStrip"
+                    readonly property bool racked: root.studio.rackTrack === 0
+                    x: parent.width - width - 12; y: 10
+                    width: 112; height: stripH
+                    Rectangle { x: 3; y: 3; width: parent.width; height: parent.height; color: Theme.shadowColor; visible: Theme.buttonShadow > 0 }
+                    Rectangle {
+                        anchors.fill: parent
+                        color: ms.racked ? Theme.pn2 : Theme.device
+                        border.width: ms.racked ? 3 : Theme.buttonBorder; border.color: Theme.line
                         Rectangle {
-                            anchors.fill: parent
-                            color: ms.racked ? Theme.pn2 : Theme.device
-                            border.width: ms.racked ? 3 : Theme.buttonBorder; border.color: Theme.line
-                            Rectangle {
-                                x: 2; y: 2; width: parent.width - 4; height: 30; color: Theme.pc.mezcla
-                                Text { x: masterAbVis ? 6 : (parent.width - width) / 2; anchors.verticalCenter: parent.verticalCenter
-                                       readonly property bool masterAbVis: !!root.mixer.masterStats
-                                       text: "MASTER"; color: Theme.inkOnColor
-                                       font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
-                                Rectangle { y: parent.height; width: parent.width; height: 2; color: Theme.line }
-                                MouseArea { id: msMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.studio.rackTrack = 0 }
-                                ToolTipLite { text: "Clic: ver el rack del master en Efectos"; show: msMouse.containsMouse }
-                                Chip {                   // F6: A/B del Master automático en la tira MASTER
-                                    objectName: "masterAbBtn"
-                                    readonly property bool off: root.mixer.masterAb === "A"
-                                    visible: !!root.mixer.masterStats
-                                    x: parent.width - width - 3; y: 3
-                                    text: "A/B"; fill: off ? Theme.pressedBg : Theme.button; ink: off ? Theme.pressedInk : Theme.ink
-                                    tip: off ? "Sonando sin Master automático (A). Clic: con Master automático (B)" : "Sonando con Master automático (B). Clic: sin Master automático (A)"
-                                    onClicked: root.mixer.bypassMaster(off ? "B" : "A")
-                                }
+                            x: 2; y: 2; width: parent.width - 4; height: 30; color: Theme.pc.mezcla
+                            Text { x: masterAbVis ? 6 : (parent.width - width) / 2; anchors.verticalCenter: parent.verticalCenter
+                                   readonly property bool masterAbVis: !!root.mixer.masterStats
+                                   text: "MASTER"; color: Theme.inkOnColor
+                                   font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
+                            Rectangle { y: parent.height; width: parent.width; height: 2; color: Theme.line }
+                            MouseArea { id: msMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.studio.rackTrack = 0 }
+                            ToolTipLite { text: "Clic: ver el rack del master en Efectos"; show: msMouse.containsMouse }
+                            Chip {                   // F6: A/B del Master automático en la tira MASTER
+                                objectName: "masterAbBtn"
+                                readonly property bool off: root.mixer.masterAb === "A"
+                                visible: !!root.mixer.masterStats
+                                x: parent.width - width - 3; y: 3
+                                text: "A/B"; fill: off ? Theme.pressedBg : Theme.button; ink: off ? Theme.pressedInk : Theme.ink
+                                tip: off ? "Sonando sin Master automático (A). Clic: con Master automático (B)" : "Sonando con Master automático (B). Clic: sin Master automático (A)"
+                                onClicked: root.mixer.bypassMaster(off ? "B" : "A")
                             }
-                            Column {
-                                x: 6; y: 38; width: parent.width - 12; spacing: 6
-                                Inserts { tid: 0; name: "Master" }
-                                Item { width: 1; height: root.sendsH }
-                                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                       text: MD.faderDbText(root.studio.masterPos); color: Theme.ink
-                                       font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
-                                Row {
-                                    spacing: 5; anchors.horizontalCenter: parent.horizontalCenter
-                                    Fader { height: 170 + root.grow; value: root.studio.masterPos; tip: "Volumen master (70 = 0 dB)"
-                                            onMoved: function (v) { root.studio.setMaster(v) } }
-                                    StereoMeter { height: 170 + root.grow; color2: Theme.pc.mezcla
-                                                  l: root.studio.playing ? MD.dbToPct(root.studio.masterDb[0]) : 0
-                                                  r: root.studio.playing ? MD.dbToPct(root.studio.masterDb[1]) : 0 }
-                                }
-                                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                       readonly property real val: root.studio.meterMode === "dB" ? Math.max(root.studio.masterDb[0], root.studio.masterDb[1])
-                                                                   : root.studio.meterMode === "RMS" ? root.studio.masterLoud[1] : root.studio.masterLoud[3]
-                                       text: (root.studio.playing && val > -99 ? val.toFixed(1) : "—") + " " + root.studio.meterMode
-                                       color: Theme.knobValue; font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
+                        }
+                        Column {
+                            x: 6; y: 38; width: parent.width - 12; spacing: 6
+                            Inserts { tid: 0; name: "Master" }
+                            Item { width: 1; height: root.sendsH }
+                            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter
+                                   text: MD.faderDbText(root.studio.masterPos); color: Theme.ink
+                                   font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
+                            Row {
+                                spacing: 5; anchors.horizontalCenter: parent.horizontalCenter
+                                Fader { height: 170 + root.grow; value: root.studio.masterPos; tip: "Volumen master (70 = 0 dB)"
+                                        onMoved: function (v) { root.studio.setMaster(v) } }
+                                StereoMeter { height: 170 + root.grow; color2: Theme.pc.mezcla
+                                              l: root.studio.playing ? MD.dbToPct(root.studio.masterDb[0]) : 0
+                                              r: root.studio.playing ? MD.dbToPct(root.studio.masterDb[1]) : 0 }
                             }
+                            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter
+                                   readonly property real val: root.studio.meterMode === "dB" ? Math.max(root.studio.masterDb[0], root.studio.masterDb[1])
+                                                               : root.studio.meterMode === "RMS" ? root.studio.masterLoud[1] : root.studio.masterLoud[3]
+                                   text: (root.studio.playing && val > -99 ? val.toFixed(1) : "—") + " " + root.studio.meterMode
+                                   color: Theme.knobValue; font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
                         }
                     }
                 }
@@ -604,4 +605,5 @@ Column {
         MouseArea { id: chm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ch.clicked() }
         ToolTipLite { text: ch.tip; show: chm.containsMouse && ch.tip.length > 0 }
     }
+    component BarSep: Rectangle { width: 1; height: 24; color: Theme.line; anchors.verticalCenter: parent ? parent.verticalCenter : undefined }
 }

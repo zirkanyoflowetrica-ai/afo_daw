@@ -136,11 +136,22 @@ QtObject {
     function pickReference() { var r = fail(call("ref")); if (r.ok) reference = r.reference }
 
     // ---------------- mezcla ----------------
-    function request() {
+    // Pistas de instrumento y batería con algo que tocar: entran en la mezcla automática con su sonido
+    // renderizado por el motor (el puente lo escribe al mezclar; la pista sigue siendo MIDI)
+    readonly property var kindOfVoice: ["Piano", "Bajo", "Drums", "Guitarra ritmica", "Pad / Cuerdas", "Pad / Cuerdas", "Coros",
+                                        "Teclados / Synth", "Bajo", "Teclados / Synth", "Teclados / Synth", "Teclados / Synth"]
+    function some(o) { return !!o && (o.length !== undefined ? o.length > 0 : Object.keys(o).length > 0) }
+    readonly property var synthStems: !studio ? [] : studio.tracks.filter(function (t) {
+        return (t.type === "inst" || t.type === "drum") && t.id >= 0 && !t.mute && !t.frozen
+               && (some(t.midi) || some(t.roll) || some(t.pat)) })
+        .map(function (t) { return { path: "", name: t.name, synth: true, trackId: t.id, role: "—",
+                                     kind: t.type === "drum" ? "Drums" : kindOfVoice[(t.cfg || {}).v || 0] || "Teclados / Synth" } })
+    readonly property bool mixable: synthStems.length > 0 || items.some(function (i) { return i.trackId >= 0 })
+    function request(audioOnly) {
         var p = data.profiles.filter(function (x) { return x[0] === profile })[0]
         return {
             stems: items.map(function (s) { return { path: s.path, name: s.name, kind: s.kind, role: s.role, auto_kind: s.auto_kind,
-                                                     auto_role: s.auto_role, trackId: s.trackId } }),
+                                                     auto_role: s.auto_role, trackId: s.trackId } }).concat(audioOnly ? [] : synthStems),
             reference: reference, profile: profile, mode: mode, profile_name: p ? p[1] : "",
             step_db: stepDb(), space: spaceKnob,
             tune: { mode: tune.mode, key: tune.key, scale: tune.scale, bpm: tune.bpm, prefer: tune.prefer,
@@ -148,7 +159,7 @@ QtObject {
         }
     }
     function mix(remix) {
-        if (!items.length) { studio.toast("Carga audios en el módulo «Audios»"); return }
+        if (!mixable) { studio.toast("No hay nada que mezclar: añade pistas con audio, notas o un patrón"); return }
         if (abState === "A") bypass("B")
         var snap = call("snapshot"), before = { live: live, runs: runs }
         var r = fail(call("mix", request()))
@@ -165,6 +176,11 @@ QtObject {
         if (!s || busy) return false
         var r = fail(call("restore", { tracks: s.engine }))
         if (!r.ok) return false
+        // los buses Aux que creó la mezcla se van con ella
+        for (var i = studio.tracks.length - 1; i >= 0; i--) {
+            var t = studio.tracks[i]
+            if (t.type === "aux" && !s.engine[String(t.id)] && / \(IA\)$/.test(t.name)) studio.removeTrackAt(i)
+        }
         s.vols.forEach(function (v) { studio.setTrackMix(v.id, v.vol, v.pan) })
         undoSnap = null
         live = s.live; runs = s.runs; abState = "B"
@@ -182,6 +198,8 @@ QtObject {
         masterSel = sel
         mastering = true
         status = "Masterizando en vivo: " + masterNames[sel] + " (midiendo la sesión en el motor)…"
+        // la saturación final va detrás del limitador: con ella el nivel no llega a su objetivo (la cadena lleva su color)
+        if (studio.masterDrive > 0) { studio.setMasterProcessing(0, studio.masterTone, studio.limiter); studio.toast("Saturación del master a 0: el Master automático pone su propio color") }
         Qt.callLater(function () {
             var r = fail(call("master", { preset: masterNames[sel] }))
             mastering = false
@@ -252,7 +270,7 @@ QtObject {
     function onEvent(ev) {
         if (ev.type === "strip") {
             var id = ev.trackId !== undefined ? ev.trackId : -1, it = itemOfTrack(id)
-            if (ev.phase === "work") { var w = items.filter(function (x) { return x.trackId >= 0 })[ev.i]; workingTrack = w ? w.trackId : -1; return }
+            if (ev.phase === "work") { workingTrack = id; return }
             workingTrack = -1
             if (id < 0 || ev.skip) return
             var l = Object.assign({}, live)
@@ -300,11 +318,11 @@ QtObject {
     function setTuneParam(k, v) { var c = {}; c[k] = v; c.confirmed = null; setTune(c) }
     function toggleVoice(k) { var v = Object.assign({}, tune.voices); v[k] = !v[k]; setTune({ voices: v }) }
     function analyze() {
-        var r = fail(call("analyze", request()))
+        var r = fail(call("analyze", request(true)))
         if (r.ok) setTune({ status: "Analizando instrumentos…" })
     }
     function confirmTune() {
-        var r = call("confirm", request())
+        var r = call("confirm", request(true))
         if (r.ok) setTune({ confirmed: r.confirmed, status: r.status })
         else setTune({ confirmed: null, status: r.error || "Sin confirmar" })
     }

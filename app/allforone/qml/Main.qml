@@ -133,7 +133,7 @@ Window {
     property int rackTrack: -1                 // canal cuyo rack muestra Efectos (la tira elegida en Mezcla)
     property real vu: 0
     property bool limiter: true                // sección master del motor (Mezcla final)
-    property real masterDrive: 30
+    property real masterDrive: 0                // saturación del master, después del limitador: solo si se pide
     property real masterTone: 50
     property var rec: null                     // pista armada del motor: {track, recording, seconds, input, db, monitor}
     property bool previewing: false            // el motor reproduce una toma o una escucha A/B
@@ -177,6 +177,8 @@ Window {
     Lab { id: lb; studio: win; seq: sq }        // Instrumental Lab (lab.py): estado para su vista
     property var lab: lb
     Project { id: pj; studio: win }
+    Tutorial { id: tut; studio: win }           // «Tu primera canción» (Navegador › Tutorial)
+    property alias tutorial: tut
 
     // ---------------- órdenes (F1): un registro (actions.py) → menús, clic derecho y Ctrl+K ----------------
     property var actionsReg: []
@@ -205,6 +207,7 @@ Window {
         case "clip.projectToKey": return clipPicked && !(tkInfo && tkInfo.busy)
         case "clip.original": return clipPicked && ((a.selInfo.speed || 1) !== 1 || (a.selInfo.semitones || 0) !== 0)
         case "track.solo": case "track.mute": case "track.remove": return !!t
+        case "help.example": return engineOk && tut.example.length > 0
         case "track.midiKeys": case "clip.quantize": return engineOk && !!sq.active("inst")
         case "clip.aiNotes": return engineOk && !!sq.active("inst") && !sq.active("inst").frozen && !sq.composing
         case "clip.aiNotesUndo": return !!sq.active("inst") && !!sq.active("inst").aiPrev && !sq.active("inst").frozen
@@ -218,7 +221,7 @@ Window {
         case "track.regenerate": return !!t && !!t.gen && !sq.generating
         case "track.newAux": return engineOk
         case "mix.auto": return engineOk && !mx.busy
-        case "mix.remix": return mx.items.length > 0 && !mx.busy && mx.runs > 0
+        case "mix.remix": return mx.mixable && !mx.busy && mx.runs > 0
         case "mix.abA": case "mix.abB": return engineOk
         case "mix.master": return engineOk && !mx.mastering && !mx.busy
         case "view.arrange": case "view.mixer": case "view.toggle": return !dualWindow || id === "view.mixer"
@@ -342,6 +345,8 @@ Window {
         "view.themeOscuro": function () { setTheme("Oscuro") },
         "view.themeGrafito": function () { setTheme("Grafito") },
         "view.themeClaro": function () { setTheme("Claro") },
+        "help.tutorial": function () { if (view === "home") view = "arrange"; tut.load(); goTo("learn") },
+        "help.example": function () { tut.openExample() },
         "view.palette": function () { palette.open() },
         "script.folder": function () { call("scriptsFolder") },
         "script.reload": function () { loadActions(); toast(actionsOf("Scripts").length - 2 + " script(s) en el menú Scripts") }
@@ -356,6 +361,7 @@ Window {
         return true
     }
     Shortcut { sequence: "Ctrl+K"; onActivated: palette.open() }
+    Shortcut { sequence: "F1"; onActivated: runAction("help.tutorial") }
 
     // ---------------- tempo y tonalidad (F11): audio ⇄ proyecto, como en un DAW profesional ----------------
     // Tonalidad del proyecto: la que se ve en la cabecera; el Afinador y la IA la usan
@@ -735,8 +741,8 @@ Window {
         var r = zoneRects(), area = 0
         for (var k in r) if (r[k].visible) area += r[k].w * r[k].h
         var right = 0
-        for (var i = 0; i < leftGroup.children.length; i++) {
-            var c = leftGroup.children[i]
+        for (var i = 0; i < headGroups.children.length; i++) {
+            var c = headGroups.children[i]
             if (c.visible) right = Math.max(right, c.mapToItem(null, c.width, 0).x)
         }
         var mixFill = view === "mixer" ? Math.round(mixBody.height - mixFlick.height) : 0
@@ -1009,13 +1015,13 @@ Window {
     // ---------------- ir a una página ----------------
     // Cada cuerpo de módulo vive en una página de una zona fija (DISENO_DAW §2). goTo abre su zona y su
     // pestaña; la consola es la vista Mezclador.
-    readonly property var pageZone: ({ audios: "nav", add: "nav", fxlist: "nav", recent: "nav",
+    readonly property var pageZone: ({ audios: "nav", add: "nav", fxlist: "nav", recent: "nav", learn: "nav",
                                        pista: "insp", master: "insp", cinta: "insp",
                                        inst: "detail", piano: "detail", drums: "detail",
                                        fx: "detail", tono: "detail", afina: "detail" })
     function zoneOf(id) { return ({ nav: navZ, insp: inspZ, detail: detZ })[pageZone[id]] || null }
     function titleOf(id) {
-        return ({ audios: "Archivos", add: "Añadir", fxlist: "Efectos", recent: "Inicio", pista: "Pista",
+        return ({ audios: "Archivos", add: "Añadir", fxlist: "Efectos", recent: "Inicio", learn: "Tutorial", pista: "Pista",
                   master: "Master", cinta: "Grabar", pistas: "Arreglo", inst: "Instrumento", piano: "Piano roll",
                   drums: "Batería", fx: "Efectos", tono: "Tono", afina: "Afinador", mezcla: "Mezclador" })[id] || id
     }
@@ -1101,6 +1107,7 @@ Window {
         t.push({ uid: "a" + info.id, id: info.id, type: "audio", name: info.name, len: info.length_seconds || 0, peaks: info.peaks || [],
                  note: info.note || "", mute: false, solo: false, vol: 70, pan: 50, aclips: clipsOf(info.id) })
         tracks = t; selected = t.length - 1
+        followSelection(t[selected])
         if (stem !== false) mx.linkTrack(info)
     }
     // Clips de audio de una pista del motor (Pistas los edita como en un DAW)
@@ -1298,6 +1305,7 @@ Window {
                 model: win.actionMenus
                 Rectangle {
                     id: mb
+                    objectName: "menu_" + modelData
                     required property string modelData
                     readonly property bool open: barMenu.visible && barMenu.menu === modelData
                     width: mt.implicitWidth + 20; height: menuBar.height - 1
@@ -1364,6 +1372,43 @@ Window {
     MixAutoBox { id: mixBox; objectName: "mixAutoBox"; studio: win; mixer: mx }
     function newTrack(page) { newBox.openFor(page || "") }
     // Clic derecho en el Arreglo: el clip (o la pista) ya está elegido; sale su menú donde está el ratón
+    // Tutorial, «Muéstrame»: rodea un control (por su objectName) y, si está en un panel que se desplaza, lo trae
+    function findNamed(it, name) {
+        if (it.objectName === name && it.visible) return it
+        for (var i = 0; i < it.children.length; i++) { var r = it.children[i].visible ? findNamed(it.children[i], name) : null; if (r) return r }
+        return null
+    }
+    function pointAt(name) {
+        var it = findNamed(win.contentItem, name)
+        if (!it) { toast("Ese control no está a la vista ahora"); return false }
+        for (var p = it.parent; p; p = p.parent) if (p.contentY !== undefined && p.contentItem && p.contentHeight > p.height) {
+            var y = it.mapToItem(p.contentItem, 0, 0).y
+            p.contentY = Math.max(0, Math.min(p.contentHeight - p.height, y - (p.height - it.height) / 2))
+        }
+        pointer.target = it; pointer.place(); pointerOff.restart()
+        return true
+    }
+    Rectangle {
+        id: pointer
+        objectName: "pointer"
+        property var target: null
+        function place() {
+            if (!target || !target.visible) { target = null; return }
+            var q = target.mapToItem(win.contentItem, 0, 0)
+            x = q.x - 5; y = q.y - 5; width = target.width + 10; height = target.height + 10
+        }
+        parent: win.contentItem
+        visible: !!target; z: 2000000
+        color: "transparent"; radius: Theme.radius + 4
+        border.width: 3; border.color: Theme.accent
+        SequentialAnimation on opacity {
+            running: pointer.visible; loops: Animation.Infinite
+            NumberAnimation { to: 0.25; duration: 450 }
+            NumberAnimation { to: 1; duration: 450 }
+        }
+        Timer { interval: 60; repeat: true; running: pointer.visible; onTriggered: pointer.place() }
+        Timer { id: pointerOff; interval: 6000; onTriggered: pointer.target = null }
+    }
     function openContext(ctx, item, x, y) { ctxMenu.ctx = ctx; ctxMenu.items = actionsCtx(ctx); ctxMenu.openAt(item, x, y) }
 
     // ---------------- cabecera ----------------
@@ -1372,16 +1417,24 @@ Window {
         y: menuBar.height
         z: 5
         width: parent.width
-        height: Math.round(leftGroup.y + leftGroup.height + 10 + 3)
+        height: Math.round(headGroups.y + headGroups.height + 10 + 3)
         color: Theme.header
         Rectangle { y: parent.height - Math.max(1, Theme.border); width: parent.width; height: Math.max(1, Theme.border); color: Theme.line }
 
-        Flow {
-            id: leftGroup
+        // Barra de control en tres regiones (GUIA_DISENO_INTERFAZ §10): vistas a la izquierda, transporte con
+        // su pantalla (posición, tempo y tono) en el centro y el dispositivo a la derecha. Si no caben en
+        // una fila, el centro baja a la segunda.
+        Item {
+            id: headGroups
+            objectName: "headGroups"
             x: 14; y: 10
             width: parent.width - 28
-            spacing: 16
-            Row {                                   // .transport
+            readonly property real gap: 16
+            readonly property bool oneRow: viewGroup.width + midGroup.width + endGroup.width + gap * 2 <= width
+            height: oneRow ? viewGroup.height : viewGroup.height + 8 + midGroup.height
+            Row {
+                id: viewGroup
+                objectName: "headVistas"
                 spacing: 6
                 NeoButton {
                     text: "Arreglo"; tip: "Vista Arreglo: pistas con sus clips y curvas de automatización (F5; Tab cambia de vista)"
@@ -1402,11 +1455,20 @@ Window {
                     color: win.dualWindow ? Theme.pressedBg : Theme.button; textColor: win.dualWindow ? Theme.pressedInk : Theme.ink
                     onClicked: win.dualWindow = !win.dualWindow
                 }
+            }
+            Row {                                   // .transport
+                id: midGroup
+                objectName: "headTransporte"
+                spacing: 6
+                y: headGroups.oneRow ? 0 : viewGroup.height + 8
+                x: headGroups.oneRow ? Math.min(Math.max((headGroups.width - width) / 2, viewGroup.width + headGroups.gap),
+                                                headGroups.width - endGroup.width - headGroups.gap - width) : 0
                 NeoButton {
                     text: "■"; tip: "Detener y volver al principio (Mayús+Espacio)"
                     onClicked: { if (win.engineOk) win.call("stop"); win.step = -1 }
                 }
                 NeoButton {
+                    objectName: "playBtn"
                     text: win.playing ? "❚❚ Pausa" : "▶ Reproducir"
                     tip: "Reproducir o pausar (Espacio)"
                     color: Theme.accent; textColor: Theme.inkOnAccent
@@ -1455,6 +1517,7 @@ Window {
                         color: Theme.input; border.width: Theme.buttonBorder; border.color: Theme.line
                         TextInput {
                             id: bpmInput
+                            objectName: "bpmInput"
                             x: 6; width: parent.width - 12
                             anchors.verticalCenter: parent.verticalCenter
                             text: "96"
@@ -1479,8 +1542,11 @@ Window {
                     }
                 }
             }
-            Row {                                   // .zoom
+            Row {
+                id: endGroup
+                objectName: "headDispositivo"
                 spacing: 6
+                anchors.right: parent.right
                 NeoButton {
                     text: "⚙ Audio"
                     tip: "Driver (Windows Audio, DirectSound, ASIO4ALL…), dispositivo, frecuencia y búfer (Ctrl+,)"
@@ -1521,14 +1587,16 @@ Window {
         tabs: [["add", "Añadir", "Instrumentos, batería, voz, audio y plugins VST3: cada uno crea su pista"],
                ["fxlist", "Efectos", "Efectos nativos por categoría y VST3: doble clic añade a la pista elegida"],
                ["audios", "Archivos", "Audios del proyecto: tipo y rol para la mezcla automática"],
-               ["recent", "Inicio", "Proyectos recientes y la biblioteca (F4)"]]
+               ["recent", "Inicio", "Proyectos recientes y la biblioteca (F4)"],
+               ["learn", "Tutorial", "Tu primera canción, paso a paso sobre el proyecto (F1)"]]
         current: "add"
         extra: srcToggle
         help: ({
             add: ["Añadir", "Cada fila crea su pista: instrumento (sintetizador del motor o VST3), batería, voz, audio o un plugin. Con «+» añades otra pista de ese tipo."],
             fxlist: ["Efectos", "Efectos nativos por categoría y tus VST3. Clic: ves qué hace. Doble clic o «Añadir a…»: lo pone al final de la cadena de la pista elegida (o del master)."],
             audios: ["Archivos", "Cada audio crea su <b>pista</b> y su <b>tira en la consola</b>. Tipo y rol se deducen del nombre (_L, _R, _B…) y se corrigen aquí, en el Arreglo o en el Mezclador.<br><br>Quitar un audio de esta lista no borra nada de tu disco; si borras su pista, el audio sigue aquí y puedes volver a crearla."],
-            recent: ["Inicio", "Proyectos recientes y la biblioteca: artista → álbum o single → canción. Doble clic para abrir; F4 abre Inicio en grande."]
+            recent: ["Inicio", "Proyectos recientes y la biblioteca: artista → álbum o single → canción. Doble clic para abrir; F4 abre Inicio en grande."],
+            learn: ["Tutorial", "«Tu primera canción»: de un proyecto vacío a una canción con voz cantada, mezcla y master automáticos. Un paso se marca hecho cuando el proyecto lo tiene de verdad, lo hagas tú o el botón."]
         })
         onFoldedChanged: if (!win.loading) win.saveLayout()
         onPicked: if (!win.loading) win.saveLayout()
@@ -1542,6 +1610,7 @@ Window {
         }
         ZonePage { zid: "fxlist"; tint: "fx"; minWidth: 246; Browser { id: fxBrowser; studio: win } }
         ZonePage { zid: "recent"; tint: "pistas"; minWidth: 246; Browser { studio: win; mode: "home" } }
+        ZonePage { zid: "learn"; tint: "pistas"; minWidth: 246; TutorialBody { objectName: "tutorialBody"; tut: win.tutorial; studio: win } }
         ZonePage { zid: "audios"; tint: "audios"; minWidth: 246; AudiosBody { mixer: mx; studio: win } }
     }
 
@@ -1630,7 +1699,7 @@ Window {
         height: folded ? headH : win.detailFitH
         foldTip: folded ? "Mostrar el panel de detalle (Ctrl+E)" : "Plegar el panel de detalle (Ctrl+E)"
         tabs: win.detModes
-        caption: "EDITOR · " + (win.detKind === "master" ? "Master" : win.detTrack ? win.detTrack.name : "sin selección")
+        caption: "EDITOR · " + (win.detKind === "master" || (win.rackTrack === 0 && detZ.current === "fx") ? "Master" : win.detTrack ? win.detTrack.name : "elige una pista")
         current: "fx"
         extra: srcToggle
         help: ({

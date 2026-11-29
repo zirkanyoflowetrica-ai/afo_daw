@@ -59,6 +59,7 @@ Column {
             model: root.seq.insts
             Item {
                 id: card
+                objectName: "instCard_" + index
                 required property var modelData
                 required property int index
                 readonly property bool on: !!root.t && root.t.cfg.v === index

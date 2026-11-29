@@ -180,6 +180,14 @@ class Bridge(QObject):
     def log(self, message: str) -> None:
         log.info("[JS] %s", message)
 
+    @Slot(result=str)
+    @_safe
+    def tutorialSong(self) -> str:
+        """Canción del tutorial (tutorial.py) y la ruta del ejemplo terminado, si viene con el programa."""
+        from . import tutorial
+        ex = tutorial.example_file()
+        return _ok(song=tutorial.song(), example=str(ex) if ex.is_file() else "")
+
     # --- transporte -------------------------------------------------------------
     @Slot(result=str)
     @_safe
@@ -2274,6 +2282,8 @@ class Bridge(QObject):
             return g
         if self._writer:
             self._writer.forget_track(int(track_id))
+        for e in self._auto.pop(int(track_id), []):      # la mezcla automática ya no tiene nada ahí (A/B, Ctrl+Z)
+            self._fx_labels.pop(e, None)
         return _ok(removed=self.host.remove(int(track_id)))
 
     # --- exportación ------------------------------------------------------------------
@@ -2345,7 +2355,41 @@ class Bridge(QObject):
         return self.mixsvc.confirm(d)
 
     def _mx_mix(self, d):
+        if self.mixsvc.busy:
+            return self.mixsvc.mix_async(d)           # el servicio dice qué está haciendo
+        d = dict(d, stems=[s for s in d.get("stems", []) if not s.get("synth") or self._synth_stem(s)])
         return self.mixsvc.mix_async(d)
+
+    def _synth_stem(self, s: dict) -> bool:
+        """Instrumento o batería para la mezcla automática: el motor escribe su audio (instrumento y efectos
+        del usuario, sin los de la mezcla anterior, antes del fader) y la pista sigue siendo MIDI."""
+        if not self.host.ok:
+            return False
+        eng, tid = self.host.engine, int(s.get("trackId", -1))
+        if tid not in self.host.tracks or eng.track_frozen(tid):
+            return False
+        mine = set(self._auto.get(tid, []))
+        auto = [e["id"] for e in eng.effects(tid) if e["id"] in mine and e["enabled"]]
+        for e in auto:
+            eng.set_effect_enabled(e, False)
+        try:
+            err = eng.freeze_track(tid, True)
+            if err:
+                log.warning("Mezcla automática: «%s» no entra (%s)", s.get("name"), err)
+                return False
+            folder = paths.media_dir() / "mezcla"
+            folder.mkdir(parents=True, exist_ok=True)
+            out = folder / f"pista_{tid}.wav"
+            if not eng.export_frozen(tid, str(out)):
+                log.warning("Mezcla automática: no se pudo leer el audio de «%s»", s.get("name"))
+                return False
+        finally:
+            if eng.track_frozen(tid):
+                eng.freeze_track(tid, False)
+            for e in auto:
+                eng.set_effect_enabled(e, True)
+        s["path"] = str(out)
+        return True
 
     def _mx_snapshot(self, d):
         """F6: cómo están las pistas antes de la mezcla automática (cadenas, envíos y audio), para Ctrl+Z."""
@@ -2525,7 +2569,10 @@ class Bridge(QObject):
         tid = d.get("track")
         # Sin pista: las pistas de la mezcla, no el master (tiene su propio A/B en Master automático)
         targets = [int(tid)] if tid is not None else [t for t in self._auto if t != project.MASTER]
+        eng = self.host.engine
         for t in targets:
+            there = {e["id"] for e in eng.effects(t)} if self._auto.get(t) else set()   # el usuario pudo quitar alguno
             for e in self._auto.get(t, []):
-                self.host.engine.set_effect_enabled(e, on)
+                if e in there:
+                    eng.set_effect_enabled(e, on)
         return {"ok": True, "bypass": not on}

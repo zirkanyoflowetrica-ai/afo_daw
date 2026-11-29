@@ -14,7 +14,7 @@ QtObject {
     property var act: ({ inst: "", drum: "", ia: "", voz: "" })   // pista activa de cada módulo (uid)
     property int oct: 4
     property bool sus: false
-    property var draftIa: ({ prompt: "", style: "Trap", cre: 50, dur: 60, key: "Auto", inst: true, lyrics: "", bpmSync: true, part: "Guitarra", partPrompt: "" })
+    property var draftIa: ({ prompt: "", style: "Trap", cre: 50, dur: 60, key: "Auto", inst: true, lyrics: "", bpmSync: true, part: "Guitarra", partPrompt: "", partLyrics: "" })
     // IA en dos modos: «song» = canción completa en audio (ACE-Step) · «midi» = solo las notas (MIDI-LLM)
     property string iaMode: "song"
     property var draftMidi: ({ prompt: "", len: 2046, cre: 60 })
@@ -116,6 +116,7 @@ QtObject {
         var a = studio.tracks.slice(); a.push(t); studio.tracks = a
         var c = Object.assign({}, act); c[t.type] = t.uid; act = c
         studio.selected = a.length - 1
+        studio.followSelection(t)                  // lo recién creado es lo elegido: el editor de abajo lo enseña
         if (isSynth(t)) update(t.uid)
         if (t.type === "voz") arm()
     }
@@ -423,6 +424,11 @@ QtObject {
         if (base[r] === undefined) return                  // fila fuera del teclado
         if (roll[k]) delete roll[k]; else { roll[k] = 1; previewNote(t.cfg, base[r]) }
         replace(t.uid, { roll: roll }); update(t.uid)
+    }
+    // Piano roll de las notas con duración propia (MidiRoll); sin notas, la pista vuelve a su rejilla de 16 pasos
+    function setMidi(uid, list) {
+        var t = trackOf(uid); if (!t) return
+        replace(uid, { midi: list.length ? list : null, midiSrc: t.midiSrc || "Piano roll" }); update(uid); studio.markDirty()
     }
     function clearRoll() { var t = active("inst"); if (t) { replace(t.uid, { roll: {} }); update(t.uid) } }
     function setOct(d) {
@@ -751,13 +757,14 @@ QtObject {
     }
     // Parte nueva (guitarra, piano…) acorde al proyecto: tempo del proyecto y la tonalidad confirmada
     // en el Afinador / Mezcla automática si la hay; ACE-Step escucha lo que ya suena (aiPart en bridge.py)
-    function generatePart() {
+    function generatePart(seed) {
         if (generating) return
         genKind = "part"
         var c = draftIa, conf = studio.mixer ? studio.mixer.tune.confirmed : null
+        if (!conf && studio.songKey.key) conf = studio.songKey           // la tonalidad del proyecto (cabecera)
         var key = conf ? conf.key + (conf.scale.indexOf("Menor") === 0 ? " minor" : " major") : c.key
-        var r = studio.call("aiPart", JSON.stringify({ part: c.part || "Guitarra", style: c.style, prompt: c.partPrompt || "",
-                                                         bpm: studio.bpm, key: key, seed: -1 }))
+        var r = studio.call("aiPart", JSON.stringify({ part: c.part || "Guitarra", style: c.style, prompt: c.partPrompt || "", lyrics: c.partLyrics || "",
+                                                         bpm: studio.bpm, key: key, seed: seed === undefined ? -1 : seed }))
         if (!r.ok) { studio.toast(r.error); aiMsg = r.error; return }
         generating = true; aiProgress = 0.01
         aiMsg = "Escuchando " + Math.round(r.seconds) + " s del proyecto…"

@@ -252,7 +252,7 @@ Column {
             var cur = root.cur
             if (cur) {
                 var r = root.studio.call("fxMeters", cur.id)
-                if (r.ok) root.meters = r.m
+                if (r.ok) root.meters = r.m; else { root.reload(); return }
                 if (cur.key === "analyzer") { var s = root.studio.call("fxSpectrum", cur.id, 96); if (s.ok) root.spectrum = s.bands }
                 if (cur.sidechain > 0) { var kp = root.studio.call("fxKeyPeak", cur.id); if (kp.ok) root.keyDb = kp.db }
             }
@@ -290,7 +290,7 @@ Column {
             id: pickBox
             visible: !root.master
             width: 190; spacing: 2
-            Text { text: "Canal o Master (o una tira del Mezclador)"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 600 }
+            Text { text: "Cadena que se ve"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 600 }
             Select { width: parent.width; fontSize: 12; padY: 4; options: root.targets; current: String(root.target)
                      onPicked: function (v) { root.pickTarget(Number(v), true) } }
         }

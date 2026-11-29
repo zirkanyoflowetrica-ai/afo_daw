@@ -88,6 +88,36 @@ Fuentes:
 - Lo frecuente, grande y cerca: transporte arriba a la izquierda; acciones de un módulo dentro de él.
 - Pocas opciones a la vez y una recomendada (el botón principal lleva el acento).
 
+## 10. Organización de un DAW (H1, 29-11-2026) — se mide
+
+Lo que repiten los manuales de los DAW de uso diario y cómo queda aquí:
+
+| Manual | Regla | En AllForOne |
+|---|---|---|
+| Logic Pro (barra de control), Cubase y Nuendo (barra de la ventana de proyecto) | Grupos con orden fijo: vistas, transporte y contadores, modos, dispositivo | Cabecera: vistas · transporte, tempo y tono · dispositivo, en una fila y sin pisarse (`headVistas`, `headTransporte`, `headDispositivo`) |
+| Cubase (zonas) y Ableton Live (Detail View) | Lo elegido manda sobre el editor de abajo | Una pista recién creada queda elegida: el editor, el Inspector y la cabecera hablan de ella (`followSelection`) |
+| Ableton Live (navegador y vista de ayuda) | La ayuda y las lecciones viven dentro del programa | Navegador › Tutorial (F1) |
+| Logic Pro, Cubase (MixConsole) | La salida estéreo, siempre a la vista en el mezclador | Tira MASTER fija a la derecha: el desplazamiento no se la lleva |
+| Los cuatro | Deshacer y rehacer, siempre en el mismo sitio | Siempre a la vista en la barra del Arreglo |
+| Cubase y Logic (Key Editor, Piano Roll) | Las notas se editan con el ratón en la rejilla | Piano roll de notas con duración propia (`MidiRoll.qml`) |
+
+- Una barra no corta textos a 1280 × 720: o cabe en su fila o pasa a otra.
+- Un panel estrecho tiene un solo paso abierto y lo lleva a la vista; los cerrados ocupan 28 px.
+- La ayuda de un botón se dibuja en la capa de la ventana: ninguna zona la recorta.
+- El tutorial no es una copia de la interfaz: cada paso se comprueba mirando el proyecto, «Muéstrame»
+  señala el control de verdad y «Hazlo por mí» llama a su misma función.
+- La mezcla y el master son los de siempre: los instrumentos y la batería entran en la Mezcla automática
+  con el audio que escribe el motor y siguen siendo notas.
+- `--selftest` (líneas «H1:») mide la cabecera y las barras a 1280 × 720 y 1600 × 900, la tira MASTER, la
+  selección y el Piano roll. `tools/seguir_tutorial.py` hace el tutorial entero con clics de ratón reales.
+
+Fuentes: [Logic Pro](https://support.apple.com/en-kg/guide/logicpro/lgcp9ede81be/10.7.3/mac),
+[Cubase Pro 15](https://www.steinberg.help/r/cubase-pro/15.0/en/cubase_nuendo/topics/project_window/project_window_toolbar_r.html),
+[Nuendo 12](https://steinberg.help/nuendo/v12/en/cubase_nuendo/topics/project_window/project_window_overview_r.html),
+[Ableton Live 12](https://www.ableton.com/en/live-manual/12/live-concepts/) y su
+[Arrangement View](https://www.ableton.com/en/live-manual/12/arrangement-view),
+[Sound On Sound (Cubase Pro 9)](https://www.soundonsound.com/reviews/steinberg-cubase-pro-9).
+
 ## Lista de revisión de un módulo
 
 1. ¿Dice lo que pasa (estado, progreso, resultado)?

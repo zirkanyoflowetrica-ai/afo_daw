@@ -1650,6 +1650,31 @@ std::string Engine::frozenFile (int trackId) const
     return t.isFrozen (te::Track::individualFreeze) ? toStd (te::TemporaryFileManager::getFreezeFileForTrack (t).getFullPathName()) : std::string();
 }
 
+// El motor congela en su formato propio de coma flotante: aquí se copia a WAV (32 bits) para quien lo lea fuera
+bool Engine::exportFrozen (int trackId, const std::string& outPath) const
+{
+    requireMessageThread();
+    const auto src = frozenFile (trackId);
+    if (src.empty())
+        return false;
+    std::unique_ptr<juce::AudioFormatReader> reader (te::AudioFileUtils::createReaderFor (*impl->engine, toFile (src)));
+    if (reader == nullptr || reader->lengthInSamples <= 0)
+        return false;
+    auto dst = toFile (outPath);
+    dst.getParentDirectory().createDirectory();
+    if (dst.exists() && ! dst.deleteFile())
+        return false;
+    auto os = std::make_unique<juce::FileOutputStream> (dst);
+    if (! os->openedOk())
+        return false;
+    juce::WavAudioFormat wav;
+    std::unique_ptr<juce::AudioFormatWriter> writer (wav.createWriterFor (os.get(), reader->sampleRate, reader->numChannels, 32, {}, 0));
+    if (writer == nullptr)
+        return false;
+    os.release();
+    return writer->writeFromAudioReader (*reader, 0, reader->lengthInSamples);
+}
+
 std::vector<float> Engine::trackPeaks (int id, int numBuckets) const
 {
     auto& s = impl->slot (id);

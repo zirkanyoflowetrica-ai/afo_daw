@@ -149,6 +149,11 @@ confirmada. Necesita el **modelo base** `acestep-v15-base-Q8_0.gguf` (2,55 GB, p
 el turbo no hace `lego` ni `extract`. `tests/test_partes_ia.py` lo mide con un rock completo.
 `extract` (separar stems) se midió y no separa bien: no se ofrece.
 
+### Voz cantada (H1, 29-11-2026)
+La misma tarea `lego` con la pista `vocals` canta la letra que escriba el usuario (`vocal_language`, español
+de fábrica) encima de lo que suena. Sin letra no se lanza. Lo que canta no se transcribe en ninguna prueba:
+que la letra se entienda hay que escucharlo; el resultado cambia con cada semilla.
+
 ## Dividir en pistas (Demucs, 23-11-2026)
 Botón «Dividir» de cada pista de audio: `motores/demucs/afo-demucs.exe` (demucs.cpp, Demucs v4 de 6
 fuentes, CPU con OpenMP; un hilo por cada 5 s de audio, de 1 a 8: con más hilos que trozos se cae) y el modelo `modelos/demucs/ggml-model-htdemucs-6s-f16.bin`

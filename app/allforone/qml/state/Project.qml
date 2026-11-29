@@ -111,7 +111,7 @@ QtObject {
         s.chords = doc.chords || []; s.markers = doc.markers || []     // F7: pista de acordes y secciones
         var m = doc.master || {}
         s.setMaster(m.pos === undefined ? 70 : m.pos)
-        s.setMasterProcessing(m.drive === undefined ? 30 : m.drive, m.tone === undefined ? 50 : m.tone, m.limiter !== false)
+        s.setMasterProcessing(m.drive === undefined ? 0 : m.drive, m.tone === undefined ? 50 : m.tone, m.limiter !== false)
         sq.sus = !!doc.sus
         if (doc.oct) sq.oct = doc.oct
         var h = doc.hidden || {}

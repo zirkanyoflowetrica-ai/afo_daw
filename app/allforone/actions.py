@@ -10,7 +10,7 @@ derecho), ai (True: lo hace la IA en tu equipo; lleva la marca «IA»).
 """
 from __future__ import annotations
 
-MENUS = ("Archivo", "Editar", "Transporte", "Pista", "Clip", "Mezcla", "Scripts", "Ver")
+MENUS = ("Archivo", "Editar", "Transporte", "Pista", "Clip", "Mezcla", "Scripts", "Ver", "Ayuda")
 
 _A = [
     # Archivo
@@ -104,6 +104,9 @@ _A = [
     ("view.themeGrafito", "Tema Grafito", "Ver", 4, "", "Gris medio, mismos colores"),
     ("view.themeClaro", "Tema Claro", "Ver", 4, "", "Fondo claro, mismos colores"),
     ("view.palette", "Buscar una orden…", "Ver", 5, "Ctrl+K", "Escribe lo que quieres hacer y pulsa Intro"),
+    # Ayuda
+    ("help.tutorial", "Tutorial: tu primera canción", "Ayuda", 1, "F1", "De cero a una canción con voz, mezclada y masterizada, paso a paso"),
+    ("help.example", "Abrir la canción de ejemplo", "Ayuda", 1, "", "La canción del tutorial ya terminada, como copia"),
     # Scripts (F8): encima salen los de la carpeta scripts/ (uno por archivo .py)
     ("script.folder", "Abrir la carpeta de scripts", "Scripts", 9, "", "Tus scripts .py con la API afo; los que dejes ahí salen en este menú y en Ctrl+K"),
     ("script.reload", "Volver a leer los scripts", "Scripts", 9, "", "Pone al día este menú con los archivos de la carpeta scripts"),

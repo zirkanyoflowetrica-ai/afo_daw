@@ -161,7 +161,7 @@ class MixerService:
 
     # --- análisis musical (Afinador) -------------------------------------------------
     def _music_paths(self, payload):
-        return [s["path"] for s in payload.get("stems", [])]
+        return [s["path"] for s in payload.get("stems", []) if not s.get("synth")]
 
     def analyze_async(self, payload: dict) -> dict:
         if not payload.get("stems"):
@@ -221,7 +221,7 @@ class MixerService:
     def mix_async(self, payload: dict) -> dict:
         stems = [s for s in payload.get("stems", []) if int(s.get("trackId", -1)) >= 0]
         if not stems:
-            return {"ok": False, "error": "Carga audios en el módulo «Audios»: la mezcla en vivo trabaja sobre sus pistas."}
+            return {"ok": False, "error": "No hay nada que mezclar: añade pistas con audio, notas o un patrón."}
         strength = float(payload.get("tune", {}).get("strength", 0))
         if strength > 0 and not self.approval:
             return {"ok": False, "error": "Para afinar, confirma la tonalidad y el BPM en el panel Afinador (o deja la intensidad en 0 %)."}
@@ -269,7 +269,8 @@ class MixerService:
         def progress(i, n, stem):
             self.emit({"type": "progress", "panel": "mezcla", "p": round(5 + 80 * i / max(1, n), 1),
                        "desc": f"Decidiendo {Path(stem['path']).name}…"})
-            self.emit({"type": "strip", "i": stems.index(stem), "phase": "work"})
+            self.emit({"type": "strip", "i": stems.index(stem), "phase": "work",
+                       "trackId": int(stem["trackId"])})
 
         result = live_mix.plan(m, stems, opts, progress)
         for stem, t in zip(stems, result["tracks"]):

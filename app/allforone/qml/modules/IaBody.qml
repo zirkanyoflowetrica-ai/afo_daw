@@ -367,18 +367,30 @@ Column {
         color: "transparent"; border.width: Theme.buttonBorder; border.color: Theme.line; radius: Theme.radius
         Column {
             id: part
+            readonly property bool sung: (root.c.part || "") === "Voz cantada"
             x: 10; y: 10; width: parent.width - 20; spacing: 8
             Text { text: "Parte para el proyecto"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
             Text {
                 width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13
                 text: "Escucha lo que ya suena (todas las pistas) y genera un instrumento nuevo encima, al tempo del proyecto ("
                       + root.studio.bpm + " BPM)" + (root.studio.mixer && root.studio.mixer.tune.confirmed
-                      ? " y en " + root.studio.mixer.tune.confirmed.key + " " + root.studio.mixer.tune.confirmed.scale : "")
+                      ? " y en " + root.studio.mixer.tune.confirmed.key + " " + root.studio.mixer.tune.confirmed.scale
+                      : root.studio.songKey.key ? " y en " + root.studio.keyLabel(root.studio.songKey.key, root.studio.songKey.scale) : "")
                       + ". Entra como pista nueva en Pistas."
+            }
+            Text { visible: part.sung; width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13
+                   text: "La letra que canta ([verse] y [chorus] separan estrofa y estribillo). Escucha el resultado: la IA puede cambiar o comerse palabras" }
+            Field {
+                objectName: "partLyrics"
+                visible: part.sung; width: parent.width; lines: 6
+                text: root.c.partLyrics || ""
+                placeholder: "[verse]\nTu letra aquí…"
+                onEdited: function (v) { root.set("partLyrics", v) }
             }
             Row {
                 width: parent.width; spacing: 8
                 Select {
+                    objectName: "partKind"
                     width: Math.min(200, parent.width * 0.4)
                     options: (root.ai.parts || []).map(function (p) { return [p, p] })
                     current: root.c.part || "Guitarra"
@@ -386,12 +398,14 @@ Column {
                 }
                 NeoButton {
                     id: pgen
+                    objectName: "partGen"
                     visible: !!root.ai.partsReady
                     text: root.seq.generating ? "Generando…" : "Generar parte"
                     color: root.accent; textColor: Theme.inkOnColor
-                    enabled: !root.seq.generating && (root.studio.tracks || []).length > 0
+                    readonly property bool needLyrics: part.sung && !(root.c.partLyrics || "").trim().length
+                    enabled: !root.seq.generating && (root.studio.tracks || []).length > 0 && !needLyrics
                     opacity: enabled ? 1 : 0.55
-                    tip: (root.studio.tracks || []).length ? "Genera " + (root.c.part || "Guitarra").toLowerCase() + " acorde a las pistas del proyecto (≈ 10 s por cada 30 s en tu tarjeta)"
+                    tip: needLyrics ? "Escribe antes la letra" : (root.studio.tracks || []).length ? "Genera " + (root.c.part || "Guitarra").toLowerCase() + " acorde a las pistas del proyecto (≈ 10 s por cada 30 s en tu tarjeta)"
                                                            : "Añade antes alguna pista: la parte se genera sobre lo que ya suena"
                     onClicked: root.seq.generatePart()
                 }

@@ -207,6 +207,9 @@ Rectangle {
                     NeoButton { text: "Abrir canción"; fontSize: 12; padY: 3; enabled: !!root.song; opacity: enabled ? 1 : 0.5
                                 color: Theme.accent; textColor: Theme.inkOnAccent; tip: "Abrir la canción elegida (o doble clic en ella)"
                                 onClicked: root.openSong(root.song) }
+                    NeoButton { objectName: "homeTutorial"; text: "Tutorial: tu primera canción"; fontSize: 12; padY: 3
+                                tip: "De cero a una canción con voz, mezclada y masterizada, paso a paso (F1)"
+                                onClicked: root.studio.runAction("help.tutorial") }
                     NeoButton { text: "Proyecto suelto"; fontSize: 12; padY: 3
                                 tip: "Empezar sin artista ni canción (se guarda donde elijas)"
                                 onClicked: { root.pj.newLoose(); root.studio.view = "arrange" } }

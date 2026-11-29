@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import "../theme"
 
 // Equivalente al atributo title del HTML: aparece tras una pausa con el ratón encima.
@@ -8,12 +9,22 @@ Item {
     property bool show: false
     anchors.fill: parent
     z: 1000
-    Timer { id: delay; interval: 700; onTriggered: tip.visible = true }
+    Timer { id: delay; interval: 700; onTriggered: { tip.place(); tip.visible = true } }
+    onVisibleChanged: if (!visible) tip.visible = false
+    Component.onDestruction: if (tip) tip.visible = false
     onShowChanged: { if (show) delay.restart(); else { delay.stop(); tip.visible = false } }
     Rectangle {
         id: tip
         visible: false
-        x: 0; y: parent.height + 6
+        // en la capa de la ventana (ninguna zona lo recorta) y sin salirse de ella
+        function place() {
+            var w = root.Window.window
+            if (!w) return
+            parent = w.contentItem; z = 1500000
+            var q = root.mapToItem(w.contentItem, 0, 0)
+            x = Math.max(4, Math.min(w.width - width - 4, q.x))
+            y = q.y + root.height + 6 + height > w.height - 2 ? q.y - height - 6 : q.y + root.height + 6
+        }
         width: Math.min(360, t.implicitWidth + 12); height: t.implicitHeight + 8
         color: Theme.tipBg; border.color: Theme.line; border.width: 1
         Text {

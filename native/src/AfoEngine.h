@@ -329,6 +329,7 @@ public:
     int trackVca (int trackId) const;                  // 0 = en ningún grupo
     bool trackFrozen (int trackId) const;
     std::string frozenFile (int trackId) const;    // el audio congelado ("" si no lo está)
+    bool exportFrozen (int trackId, const std::string& outPath) const;   // copia WAV del audio congelado
 
     // Plugins VST3 externos: buscar (carpetas estándar + extra; la lista se guarda en la carpeta de
     // datos), insertarlos como efecto en la cadena de una pista o como instrumento de una pista de

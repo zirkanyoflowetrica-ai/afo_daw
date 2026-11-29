@@ -7,6 +7,7 @@ Column {
     id: root
     property var seq
     readonly property var t: seq.active("inst")
+    readonly property bool hasMidi: !!t && !!t.midi && t.midi.length > 0    // notas con duración propia
     width: parent ? parent.width : 700
     spacing: 0
 
@@ -29,54 +30,6 @@ Column {
         NeoButton { text: "+ Pista de instrumento"; onClicked: root.seq.addTrack("inst") }
     }
 
-    Item {                                      // .ytop
-        visible: !!root.t
-        width: root.width; height: visible ? ytop.height + 3 + 10 : 0
-        Rectangle { x: 3; y: 3; width: ytop.width; height: ytop.height; color: Theme.shadowColor; visible: Theme.buttonShadow > 0 }
-        Rectangle {
-            id: ytop
-            width: parent.width; height: Math.max(lcd.height, ybtn.height) + 22
-            border.width: Theme.border; border.color: Theme.line
-            gradient: Gradient {
-                GradientStop { position: 0; color: Theme.deviceHead }
-                GradientStop { position: 1; color: Theme.device }
-            }
-            Rectangle {                         // .ylcd
-                id: lcd
-                x: 11; anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(190, lcdCol.width + 26); height: lcdCol.height + 18
-                color: Theme.lcdBg; border.width: Theme.border; border.color: Theme.line
-                Rectangle { anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.width: Theme.buttonBorder; border.color: Theme.line }
-                Column {
-                    id: lcdCol
-                    x: 13; anchors.verticalCenter: parent.verticalCenter
-                    Text { text: "MIDI de: " + (root.t ? root.t.name : ""); color: Theme.lcdSoft; font.family: Theme.font; font.pixelSize: 11; font.weight: 500 }
-                    Text { text: root.t ? root.pad3(root.t.cfg.v + 1) + " " + root.seq.insts[root.t.cfg.v][0] : ""
-                           color: Theme.lcd; font.family: Theme.font; font.pixelSize: 15; font.weight: 700 }
-                    Text { text: "Octava " + root.seq.oct + (root.seq.sus ? ", sostenido" : ""); color: Theme.lcdSoft
-                           font.family: Theme.font; font.pixelSize: 11; font.weight: 500 }
-                }
-            }
-            Flow {                              // .ybtn
-                id: ybtn
-                x: lcd.x + lcd.width + 14; anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(300, parent.width - x - 11); spacing: 6
-                NeoButton { text: "◀ Voz"; fontSize: 13; padX: 8; padY: 4; color: Theme.button
-                            onClicked: root.seq.setVoice(root.t.cfg.v - 1) }
-                NeoButton { text: "Voz ▶"; fontSize: 13; padX: 8; padY: 4; color: Theme.button
-                            onClicked: root.seq.setVoice(root.t.cfg.v + 1) }
-                NeoButton { text: "Octava −"; fontSize: 13; padX: 8; padY: 4; color: Theme.button
-                            onClicked: root.seq.setOct(-1) }
-                NeoButton { text: "Octava +"; fontSize: 13; padX: 8; padY: 4; color: Theme.button
-                            onClicked: root.seq.setOct(1) }
-                NeoButton { text: "Sostenido"; fontSize: 13; padX: 8; padY: 4; pressedState: root.seq.sus
-                            color: root.seq.sus ? Theme.lcd : Theme.button
-                            textColor: root.seq.sus ? Theme.inkOnAccent : Theme.ink
-                            onClicked: root.seq.toggleSus() }
-            }
-        }
-    }
-
     // G2: teclado MIDI. Armar dirige los teclados MIDI conectados, el de pantalla y el del ordenador a
     // esta pista (suenan con su instrumento); Grabar guarda lo tocado como notas; Cuantizar las alinea.
     Flow {
@@ -86,6 +39,25 @@ Column {
         width: root.width; spacing: 6
         bottomPadding: visible ? 10 : 0
         readonly property bool armed: !!root.t && root.seq.midiUid === root.t.uid
+        Rectangle {                             // .ylcd: con qué suena la pista
+            width: lcdRow.width + 20; height: 28
+            color: Theme.lcdBg; border.width: Theme.border; border.color: Theme.line
+            Row {
+                id: lcdRow
+                x: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                Text { text: root.t ? root.pad3(root.t.cfg.v + 1) + " " + root.seq.insts[root.t.cfg.v][0] : ""
+                       color: Theme.lcd; font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
+                Text { text: "Octava " + root.seq.oct; color: Theme.lcdSoft; anchors.verticalCenter: parent.verticalCenter
+                       font.family: Theme.font; font.pixelSize: 12; font.weight: 500 }
+            }
+        }
+        NeoButton { text: "◀"; fontSize: 13; padX: 8; padY: 4; tip: "Instrumento anterior"; onClicked: root.seq.setVoice(root.t.cfg.v - 1) }
+        NeoButton { text: "▶"; fontSize: 13; padX: 8; padY: 4; tip: "Instrumento siguiente"; onClicked: root.seq.setVoice(root.t.cfg.v + 1) }
+        NeoButton { text: "Octava −"; fontSize: 13; padX: 8; padY: 4; onClicked: root.seq.setOct(-1) }
+        NeoButton { text: "Octava +"; fontSize: 13; padX: 8; padY: 4; onClicked: root.seq.setOct(1) }
+        NeoButton { text: "Sostenido"; fontSize: 13; padX: 8; padY: 4; pressedState: root.seq.sus
+                    color: root.seq.sus ? Theme.pressedBg : Theme.button; textColor: root.seq.sus ? Theme.pressedInk : Theme.ink
+                    onClicked: root.seq.toggleSus() }
         NeoButton {
             objectName: "midiArmBtn"
             text: midiBar.armed ? "Teclado MIDI: activo" : "Teclado MIDI"; fontSize: 13; padX: 8; padY: 4
@@ -141,10 +113,24 @@ Column {
             tip: "Alinea el inicio de cada nota de la pista a la rejilla elegida (Q)"
             onClicked: root.seq.quantize()
         }
+        NeoButton {
+            objectName: "midiUndoBtn"
+            visible: root.hasMidi && midiRoll.undoStack.length > 0
+            text: "Deshacer nota"; fontSize: 13; padX: 8; padY: 4
+            tip: "Deshace el último cambio de notas hecho en esta rejilla"
+            onClicked: midiRoll.undo()
+        }
+    }
+    MidiRoll {
+        id: midiRoll
+        objectName: "midiRoll"
+        seq: root.seq; t: root.t
+        visible: root.hasMidi
+        width: root.width; height: visible ? 13 * 20 + 6 : 0
     }
 
     Rectangle {                                 // .roll: 44 px de teclas + 16 pasos
-        visible: !!root.t
+        visible: !!root.t && !root.hasMidi
         width: Math.max(root.width, 480); height: visible ? 13 * 20 + 6 : 0
         color: Theme.screen; border.width: Theme.border; border.color: Theme.line
         Rectangle { anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.width: Theme.buttonBorder; border.color: Theme.screenLine; z: 3 }
@@ -167,6 +153,7 @@ Column {
                         model: 16
                         Rectangle {             // .cell
                             id: cell
+                            objectName: "roll_" + noteRow.index + "_" + index
                             required property int index
                             readonly property bool on: !!root.t && !!root.t.roll[noteRow.index + "-" + index]
                             width: (Math.max(root.width, 480) - 6 - 44) / 16; height: 20
@@ -256,5 +243,6 @@ Column {
         }
     }
     Item { width: 1; height: root.t ? 10 : 0 }
-    NeoButton { visible: !!root.t; text: "Borrar notas"; onClicked: root.seq.clearRoll() }
+    NeoButton { visible: !!root.t; text: "Borrar notas"; confirm: root.hasMidi ? "¿Borrar las " + root.t.midi.length + " notas?" : ""
+                onClicked: { if (root.hasMidi) midiRoll.commit([]); else root.seq.clearRoll() } }
 }

@@ -152,6 +152,8 @@ if ((Run-Native $Py @('-m', 'compileall', '-q', '-j', '0', $PyLibs)) -ne 0) { Fa
 Copy-Item (Join-Path $Root 'templates') (Join-Path $Out 'templates') -Recurse
 # Scripts del usuario (F8): los de ejemplo de scripts\ (menu Scripts; API afo)
 Copy-Item (Join-Path $Root 'scripts') (Join-Path $Out 'scripts') -Recurse
+# Cancion terminada del tutorial (Navegador > Tutorial)
+if (Test-Path (Join-Path $Root 'ejemplos')) { Copy-Item (Join-Path $Root 'ejemplos') (Join-Path $Out 'ejemplos') -Recurse }
 # IA local: motor de ACE-Step (acestep.cpp con Vulkan) en motores\acestep. Los modelos no van en el
 # paquete: se descargan desde el propio programa a modelos\acestep.
 $Ace = Join-Path $Cache 'acestep.cpp\build-vk'

@@ -62,8 +62,9 @@ BASE_MODEL = "acestep-v15-base-Q8_0.gguf"      # el turbo no hace «lego» (prob
 PARTS = {
     "Guitarra": "guitar", "Piano / teclados": "keyboard", "Bajo": "bass", "Cuerdas": "strings",
     "Sintetizador": "synth", "Metales": "brass", "Maderas": "woodwinds", "Percusión": "percussion",
-    "Batería": "drums", "Coros": "backing_vocals",
+    "Batería": "drums", "Coros": "backing_vocals", "Voz cantada": "vocals",
 }
+SUNG = "Voz cantada"                           # la única parte con letra: canta lo que escriba el usuario
 
 # Estilos: el nombre que ve el usuario y las etiquetas (en inglés, como se entrenó el modelo) que se
 # añaden a la descripción.
@@ -197,14 +198,19 @@ def build_part_request(opts: dict) -> dict:
         raise ValueError(f"Parte desconocida: {part}")
     tags = STYLES.get(str(opts.get("style") or "Libre"), "")
     desc = str(opts.get("prompt") or "").strip()
+    lyrics = str(opts.get("lyrics") or "").strip()
+    if part == SUNG and not lyrics:
+        raise ValueError("Escribe la letra que debe cantar la voz")
     req = {
         "task_type": "lego", "track": PARTS[part],
-        "caption": ", ".join(x for x in (tags, desc or part.lower()) if x),
-        "lyrics": "[Instrumental]",
+        "caption": ", ".join(x for x in (tags, desc or ("lead vocal" if part == SUNG else part.lower())) if x),
+        "lyrics": lyrics if part == SUNG else "[Instrumental]",
         "duration": int(max(5, min(max_seconds(), float(opts.get("duration", 30))))),
         "seed": int(opts.get("seed", -1)), "guidance_scale": 7.0,
         "output_format": "wav16", "synth_model": BASE_MODEL,
     }
+    if part == SUNG:
+        req["vocal_language"] = str(opts.get("language") or "es")
     bpm = int(float(opts.get("bpm") or 0))
     if bpm > 0:
         req["bpm"] = max(40, min(220, bpm))
