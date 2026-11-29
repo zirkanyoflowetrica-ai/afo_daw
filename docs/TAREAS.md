@@ -122,3 +122,9 @@ Hecho también: C10 sampler nativo: los pads de Batería suenan con golpes graba
 ## Ecosistema · 28-11-2026
 | ID | dueño | estado | archivos | hecho cuando |
 | ECO-01 | X | ✓ c9b3691 | `app/afcore/`, `app/training_m/`, `app/af_hub/`, `tests/test_ecosystem.py`, `Documentation/`, `CLAUDE.md`, `TrainingM.bat`, `AFHub.bat`, `AGENTS.md` (solo apéndice), `docs/TAREAS.md` (solo apéndice) | Núcleo y ejercicios iniciales, instalación local verificada con activación atómica, regresiones registradas y relevo; no equivale al producto completo |
+
+## Organización · 29-11-2026
+| ID | dueño | estado | archivos | hecho cuando |
+| HUB-02 | C | ✓ | `afhub/` | Actualizar, modelos de IA comunes, bloqueo muerto, paquetes sin versión fija, ventana mínima sin botones encimados; 32 pruebas |
+| ORG-01 | C | ✓ | `docs/MAPA.md`, `README.md`, `.gitignore` | Mapa de carpetas y documentos, generados fuera de git, candidatos a limpiar sin borrar nada |
+| PRO-01 | C | > | `ai_music.py`, `ai_producer.py`, `bridge.py` (IA), `qml/` (generador), `tests/test_productor.py` | El generador hace de productor de samples: instrumental repartida en pistas e instrumentos pedidos en distintas secciones |

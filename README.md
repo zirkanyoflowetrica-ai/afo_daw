@@ -87,6 +87,8 @@ automatización), y Abrir / Guardar proyecto
 
 ## Estructura
 
+Mapa completo de carpetas y documentos: [docs/MAPA.md](docs/MAPA.md).
+
 ```
 templates/<Tema>/theme.json  temas (AllForOne, AllForOne Oscuro, Professional; copiar = compartir)
 templates/AllForOne/PLANTILLA_DAW.html  interfaz original (referencia visual, no se edita)
