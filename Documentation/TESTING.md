@@ -22,3 +22,5 @@ No se afirma suite completa, audición humana, captura vocal, latencia de hardwa
 - Ventanas Training M y AF Hub cargadas con Qt offscreen, capturadas y revisadas. Registros ui-training.log y ui-hub.log, capturas training_m.png y af_hub.png en logs/ecosystem/. Se corrigieron fuentes y estilo Basic compartido para evitar controles ilegibles en captura.
 - AFO --selftest terminó con código 1. Un [FAIL]: distribución del mezclador con tiras cortadas a 1600×900, 1920×1061 y 1924×1061. Registro logs/ecosystem/afo-selftest.log; informe JSON y capturas en logs/ecosystem/afo-selftest-data/logs/. En esta ejecución grabación de prueba, exportación de stems y congelación avanzaron; no equivale a captura física con UMC22.
 - No se ha recompilado desde cero ni empaquetado ninguno de los programas nuevos.
+
+Repetición tras cambios de interfaz: 12 pruebas nuevas aprobadas en 2,32 s (pytest-ecosystem-final.log); QML Training M recargado y capturado sin errores. Commit de implementación c9b3691 incluye exclusivamente ECO-01; los cambios previos del tablero se mantuvieron fuera del commit. Comparación del diff previo confirma preservación de cambios rastreados ajenos.
