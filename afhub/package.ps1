@@ -19,7 +19,7 @@ foreach($line in (cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul 2>&1 && s
 if($LASTEXITCODE -ne 0){throw 'Falló el icono nativo'}
 & cl.exe /nologo /std:c++20 /O2 /MT /EHsc launcher.cpp "$root/.cache/afhub-launcher.res" /Fe:"$root/.cache/AFHub.exe" /Fo:"$root/.cache/afhub-launcher.obj" /link /SUBSYSTEM:WINDOWS user32.lib
 if($LASTEXITCODE -ne 0){throw 'Falló el acceso de AF Hub'}
-if(Test-Path "$root/AFHub.exe"){Copy-Item -LiteralPath "$root/AFHub.exe" -Destination "$root/logs/afhub/AFHub.exe.$(Get-Date -Format yyyyMMdd-HHmmss).before"}
+if(Test-Path "$root/AFHub.exe"){New-Item -ItemType Directory -Force "$root/logs/afhub"|Out-Null;Copy-Item -LiteralPath "$root/AFHub.exe" -Destination "$root/logs/afhub/AFHub.exe.$(Get-Date -Format yyyyMMdd-HHmmss).before"}
 Copy-Item -LiteralPath "$root/.cache/AFHub.exe" -Destination "$root/AFHub.exe"
 Copy-Item -LiteralPath 'assets/AFHub.ico' -Destination "$root/HubCatalog/AFHub.ico"
 Copy-Item "$root/LICENSE","$root/THIRD_PARTY_NOTICES.md" -Destination $destination

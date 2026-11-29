@@ -21,7 +21,7 @@ STYLE='''
  QPushButton:disabled{color:#9498a8;background:#252835;border-color:#393d50;}
  QProgressBar{border:0;border-radius:4px;background:#303344;max-height:8px;}
  QProgressBar::chunk{background:#c5f779;border-radius:4px;}
- QScrollArea{border:0;}
+ QScrollArea{border:0;} QScrollBar:vertical{width:10px;background:transparent;} QScrollBar::handle:vertical{background:#555a70;border-radius:5px;} QScrollBar::add-line,QScrollBar::sub-line{height:0;}
 '''
 def text(value,kind=''):
     label=QLabel(value);label.setObjectName(kind);label.setWordWrap(True);return label
@@ -44,25 +44,27 @@ class Hub(QMainWindow):
         self.setWindowTitle('AF Hub · Tu espacio musical');self.resize(1180,800);self.setMinimumSize(980,720);self.setStyleSheet(STYLE)
         icon=self.library.root/'HubCatalog/AFHub.ico'
         if icon.is_file():self.setWindowIcon(QIcon(str(icon)))
-        root=QWidget();v=QVBoxLayout(root);v.setContentsMargins(36,30,36,24);v.setSpacing(24);self.setCentralWidget(root)
+        root=QWidget();v=QVBoxLayout(root);v.setContentsMargins(36,22,36,18);v.setSpacing(14);self.setCentralWidget(root)
         header=QHBoxLayout();header.addWidget(text('AF HUB','brand'));header.addStretch();tagline=text('APRENDE  /  CREA  /  COMPARTE','muted');tagline.setWordWrap(False);header.addWidget(tagline);v.addLayout(header)
         v.addWidget(text('Tu música empieza aquí.','hero'));v.addWidget(text('Una academia para tu voz. Un estudio para tus ideas. Todo en tu biblioteca.','muted'))
         row=QHBoxLayout();row.addWidget(text('TU BIBLIOTECA','eyebrow'));row.addStretch();self.refresh_button=button('Actualizar estado',self.refresh);row.addWidget(self.refresh_button);v.addLayout(row)
-        grid=QHBoxLayout();grid.setSpacing(20)
+        shelf=QWidget();scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff);scroll.setWidget(shelf)
+        grid=QHBoxLayout(shelf);grid.setContentsMargins(0,0,0,0);grid.setSpacing(20)
         for product in self.library.products():
             frame=QFrame();frame.setObjectName('card');c=QVBoxLayout(frame);c.setContentsMargins(24,24,24,24);c.setSpacing(14)
-            top=QHBoxLayout();top.addWidget(Mark(product['name']));top.addStretch();badge=text('','muted');top.addWidget(badge);c.addLayout(top)
-            c.addWidget(text(product['name'],'title'));c.addWidget(text(product['tagline'],'muted'));c.addSpacing(4)
+            top=QHBoxLayout();top.addWidget(Mark(product['name']));top.addSpacing(10);name=text(product['name'],'title');name.setWordWrap(False);top.addWidget(name);top.addStretch();badge=text('','muted');badge.setWordWrap(False);top.addWidget(badge);c.addLayout(top)
+            c.addWidget(text(product['tagline'],'muted'));c.addSpacing(4)
             c.addWidget(text(product['description']));c.addStretch()
             state=text('','muted');c.addWidget(state)
             action=button('',lambda _,i=product['id']:self.activate(i),True);c.addWidget(action)
-            locate=button('Localizar una instalación',lambda _,i=product['id']:self.locate(i));c.addWidget(locate)
-            self.cards[product['id']]=dict(frame=frame,badge=badge,state=state,action=action,locate=locate)
+            update=button('Actualizar',lambda _,i=product['id']:self.begin(i));update.hide();more=QHBoxLayout();more.setSpacing(10);more.addWidget(update,1)
+            locate=button('Localizar',lambda _,i=product['id']:self.locate(i));locate.setToolTip('Vincular una instalación que ya tienes en el equipo');more.addWidget(locate,1);c.addLayout(more)
+            self.cards[product['id']]=dict(frame=frame,badge=badge,state=state,action=action,update=update,locate=locate)
             grid.addWidget(frame,1)
-        v.addLayout(grid,1)
+        v.addWidget(scroll,1)
         self.progress=QProgressBar();self.progress.setTextVisible(False);self.progress.hide();v.addWidget(self.progress)
         self.status=text('','muted');v.addWidget(self.status)
-        row=QHBoxLayout();row.addWidget(text('Instalación local · Tus proyectos y ajustes se conservan.','muted'));row.addStretch();row.addWidget(button('Carpeta de programas',self.open_folder));v.addLayout(row)
+        row=QHBoxLayout();note=text('Instalación local · Tus proyectos y ajustes se conservan.','muted');note.setWordWrap(False);row.addWidget(note);row.addStretch();row.addWidget(button('Carpeta de programas',self.open_folder));v.addLayout(row)
         self.refresh();self.setStyleSheet(self.styleSheet())
 
     def status_message(self,value):self.status.setText(value)
@@ -71,22 +73,28 @@ class Hub(QMainWindow):
         for identifier,card in self.cards.items():
             p=self.library.product(identifier);installed=self.library.find(identifier)
             card['badge'].setText('EN TU EQUIPO' if installed else 'DISPONIBLE')
-            card['state'].setText(('Listo para abrir' if installed['managed'] else 'Instalación existente detectada') if installed else f'Paquete {p["version"]} incluido · {p["download_bytes"]/1024**2:.0f} MB')
+            card['state'].setText(('Hay una versión más nueva incluida' if installed['update'] else 'Listo para abrir' if installed['managed'] else 'Instalación existente detectada') if installed else f'Paquete {p["version"]} incluido · {p["download_bytes"]/1024**2:.0f} MB')
             card['action'].setText('Abrir '+p['name'] if installed else 'Instalar '+p['name']);card['action'].setEnabled(True);card['locate'].setEnabled(True)
+            card['update'].setVisible(bool(installed and installed['update']));card['update'].setEnabled(True);card['update'].setText(f'Actualizar a {p["version"]}')
         self.status.setText('Elige un programa para empezar. Las instalaciones existentes se conservan.')
     def activate(self,identifier):
         if self.busy:return
         try:
             if self.library.find(identifier):
                 self.library.launch(identifier);self.status.setText(self.library.product(identifier)['name']+' iniciado.');return
+            self.begin(identifier)
+        except Exception as e:self.status.setText('No se pudo abrir: '+str(e))
+    def begin(self,identifier):
+        if self.busy:return
+        try:
             self.busy=True;self.progress.setRange(0,0);self.progress.show();self.refresh_button.setEnabled(False)
-            for card in self.cards.values():card['action'].setEnabled(False);card['locate'].setEnabled(False)
+            for card in self.cards.values():card['action'].setEnabled(False);card['update'].setEnabled(False);card['locate'].setEnabled(False)
             self.cards[identifier]['action'].setText('Instalando…');self.status.setText('Preparando la instalación…')
             def work():
                 try:self.library.install(identifier,self.events.progress.emit);self.events.finished.emit(identifier,'')
                 except Exception as e:self.events.finished.emit(identifier,str(e))
             threading.Thread(target=work,daemon=True).start()
-        except Exception as e:self.status.setText('No se pudo abrir: '+str(e))
+        except Exception as e:self.busy=False;self.status.setText('No se pudo instalar: '+str(e))
     def finish_install(self,identifier,error):
         self.busy=False;self.progress.hide();self.refresh_button.setEnabled(True);self.refresh()
         self.status.setText('No se instaló: '+error if error else self.library.product(identifier)['name']+' ya está instalado. Pulsa Abrir para empezar.')

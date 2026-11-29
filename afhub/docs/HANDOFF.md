@@ -30,3 +30,9 @@ Cantoria del paquete: runtime 0.3.0 actual, sin datos de usuario. AFO del paquet
 No hay servidor, cuenta, suscripción, actualización remota, firma digital, desinstalación de apps desde el Hub ni comprobación automática de todas las funciones del DAW. El instalador completo ocupa unos 473 MB porque contiene los dos programas y el runtime del launcher. La actualización de productos se prepara cambiando paquetes/versiones y recompilando el catálogo; no presentar «Actualizar estado» como descarga de versiones. Falta diseñar recuperación de bloqueos tras terminación abrupta y gestión común de modelos entre versiones administradas.
 
 No alterar cambios previos de AFO/ECO. El commit HUB-01 incluye solo afhub/ y las dos líneas propias de empaquetado de Cantoria. Apéndices Documentation/ y tablero se conservan locales. No se ha contactado ni ejecutado Claude.
+
+## HUB-02 · Revisión de la integración · 29-11-2026 (Claude)
+
+Corregido: actualización por tarjeta, modelos de IA compartidos (`AFO_*_MODELS`), bloqueo de una instalación cortada, versión inventada en instalaciones externas, versiones fijas en `prepare_packages.py`, y botones encimados a 980×720 (captura con biblioteca de prueba). 5 pruebas nuevas.
+
+Pendiente: los paquetes de `HubPackages` (27-11) no contienen H1, H2 ni este lote; hay que reempaquetar. No hay desinstalación ni limpieza de versiones antiguas. `AFHub-0.4.0` está fijo en launcher, package e installer. Siguen dos lanzadores (`app/af_hub`, ECO-02 abierto, y `afhub/`): decidir cuál queda.

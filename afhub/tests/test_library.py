@@ -42,3 +42,42 @@ def test_locate_existing_and_argv_launch(tmp_path,monkeypatch):
     calls=[];monkeypatch.setattr('afhub.service.subprocess.Popen',lambda args,**kwargs:calls.append((args,kwargs)))
     lib.launch('cantoria');assert calls[0][0]==[str(exe)]
     assert calls[0][1]['cwd']==exe.parent
+
+def test_una_compilacion_nueva_se_ofrece_y_se_instala(tmp_path):
+    root=tmp_path/'root';root.mkdir();setup(root);lib=Library(root,tmp_path/'data');first=lib.install('cantoria');assert not lib.find('cantoria')['update']
+    setup(root,{'CantoriaApp.exe':b'build 2'});lib=Library(root,tmp_path/'data');assert lib.find('cantoria')['update']
+    second=lib.install('cantoria');found=lib.find('cantoria');assert not found['update'] and found['path'].read_bytes()==b'build 2' and first.is_dir() and second!=first
+
+def test_instalacion_cortada_no_bloquea(tmp_path):
+    import subprocess,sys
+    root=tmp_path/'root';root.mkdir();setup(root);lib=Library(root,tmp_path/'data')
+    dead=subprocess.Popen([sys.executable,'-c','pass']);dead.wait()
+    (lib.store.root/'.operation.lock').write_text(str(dead.pid));(lib.data/f'unpack-{dead.pid}-x').mkdir()
+    lib.install('cantoria');assert lib.find('cantoria') and not list(lib.data.glob('unpack-*'))
+
+def test_instalacion_en_curso_se_respeta(tmp_path):
+    import os
+    root=tmp_path/'root';root.mkdir();setup(root);lib=Library(root,tmp_path/'data')
+    lock=lib.store.root/'.operation.lock';lock.write_text(str(os.getpid()))
+    with pytest.raises(ValueError,match='en curso'):lib.install('cantoria')
+    assert lock.is_file() and not lib.find('cantoria')
+
+def afo(root,data,monkeypatch):
+    p=setup(root);z=root/p['archive'];body=b'afo exe'
+    with zipfile.ZipFile(z,'w') as f:
+        f.writestr('package.json',json.dumps(dict(schema=1,id='allforone',version='1.0',files={'AllForOne.exe':hashlib.sha256(body).hexdigest()})));f.writestr('AllForOne.exe',body)
+    p.update(id='allforone',name='AllForOne',executable='AllForOne.exe',sha256=hashlib.sha256(z.read_bytes()).hexdigest())
+    (root/'HubCatalog/catalog.json').write_text(json.dumps(dict(schema=1,products=[p])))
+    monkeypatch.setenv('LOCALAPPDATA',str(root/'sin_nada'))
+    for v in ('AFO_ACESTEP_MODELS','AFO_MIDI_MODELS','AFO_DEMUCS_MODELS'):monkeypatch.delenv(v,raising=False)
+    calls=[];monkeypatch.setattr('afhub.service.subprocess.Popen',lambda args,**k:calls.append(k['env']));return Library(root,data),calls
+
+def test_los_modelos_de_ia_son_comunes_a_todas_las_versiones(tmp_path,monkeypatch):
+    root=tmp_path/'root';root.mkdir();lib,calls=afo(root,tmp_path/'data',monkeypatch);lib.install('allforone');lib.launch('allforone')
+    assert Path(calls[0]['AFO_ACESTEP_MODELS'])==lib.data/'Models/acestep' and Path(calls[0]['AFO_DATA_DIR'])==lib.data/'UserData/AllForOne'
+    assert (lib.data/'Models/demucs').is_dir()
+
+def test_se_aprovechan_los_modelos_del_daw_existente(tmp_path,monkeypatch):
+    root=tmp_path/'root';(root/'EXE/modelos/acestep').mkdir(parents=True);(root/'EXE/AllForOne.exe').write_bytes(b'x')
+    lib,calls=afo(root,tmp_path/'data',monkeypatch);lib.install('allforone');lib.launch('allforone')
+    assert Path(calls[0]['AFO_ACESTEP_MODELS'])==root/'EXE/modelos/acestep' and lib.find('allforone')['managed']

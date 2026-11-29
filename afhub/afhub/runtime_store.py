@@ -1,5 +1,6 @@
 """Adapta contratos de paquetes existentes a nombres reales de runtimes Python/Qt."""
-import hashlib,json,re,shutil,tempfile
+import ctypes,hashlib,json,os,re,shutil,sys,tempfile
+from contextlib import contextmanager
 from pathlib import Path,PurePosixPath
 from af_hub.packages import PackageStore,token
 
@@ -18,8 +19,34 @@ def safe_path(root,name):
         if walk.is_symlink() or (hasattr(walk,'is_junction') and walk.is_junction()):raise ValueError('No se admiten enlaces')
     return target
 
+def alive(pid):
+    """¿Sigue abierto ese proceso? (os.kill no sirve para preguntarlo en Windows)"""
+    if sys.platform!='win32':
+        try:os.kill(pid,0);return True
+        except ProcessLookupError:return False
+        except PermissionError:return True
+    kernel=ctypes.WinDLL('kernel32',use_last_error=True);kernel.OpenProcess.restype=ctypes.c_void_p;kernel.OpenProcess.argtypes=[ctypes.c_uint32,ctypes.c_int,ctypes.c_uint32]
+    kernel.GetExitCodeProcess.argtypes=[ctypes.c_void_p,ctypes.POINTER(ctypes.c_uint32)];kernel.CloseHandle.argtypes=[ctypes.c_void_p]
+    handle=kernel.OpenProcess(0x1000,0,pid)
+    if not handle:return ctypes.get_last_error()==5       # acceso denegado: existe
+    code=ctypes.c_uint32()
+    try:return bool(kernel.GetExitCodeProcess(handle,ctypes.byref(code))) and code.value==259
+    finally:kernel.CloseHandle(handle)
+
 class RuntimeStore(PackageStore):
-    def install(self,source):
+    @contextmanager
+    def locked(self):
+        """Como el original, pero un cierre a mitad de instalación no bloquea el Hub para siempre."""
+        lock=self.root/'.operation.lock'
+        try:pid=int(lock.read_text() or 0)
+        except (OSError,ValueError):pid=0
+        if pid and not alive(pid):
+            lock.unlink(missing_ok=True)
+        try:
+            with super().locked():yield
+        except FileExistsError:
+            raise ValueError('Otra instalación está en curso') from None
+    def install(self,source,archive=''):
         source=Path(source).resolve();manifest=json.loads((source/'package.json').read_text('utf-8'))
         if manifest.get('schema')!=1:raise ValueError('Esquema inválido')
         package,version=token(manifest['id']),token(manifest['version']);files=manifest['files']
@@ -39,7 +66,7 @@ class RuntimeStore(PackageStore):
                     with dst.open('rb') as f:actual=hashlib.file_digest(f,'sha256').hexdigest()
                     if actual!=expected:raise ValueError('Archivo dañado: '+name)
                 relative=f'{package}-{version}-{stage.name}';destination=self.root/relative;stage.rename(destination)
-                registry=self.registry();previous=registry.get(package,{}).get('active');registry[package]=dict(version=version,active=relative,previous=previous,files=files);self._save(registry)
+                registry=self.registry();previous=registry.get(package,{}).get('active');registry[package]=dict(version=version,active=relative,previous=previous,files=files,archive=archive);self._save(registry)
                 return destination
             finally:
                 if stage.exists() and stage.parent==self.root and stage.name.startswith('staging-'):shutil.rmtree(stage)

@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
-from .runtime_store import RuntimeStore,safe_path
+from .runtime_store import RuntimeStore,alive,safe_path
 
 def digest(path):
     with Path(path).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -42,17 +42,29 @@ class Library:
         p=self.product(identifier);registered=self.store.registry().get(identifier)
         if registered:
             executable=safe_path(self.store.root,registered['active'])/p['executable']
-            if executable.is_file():return dict(path=executable,managed=True,version=registered['version'])
+            if executable.is_file():
+                # Otra compilación de la misma versión también es una actualización: se compara el paquete
+                known=registered.get('archive','');update=known!=p['sha256'] if known else registered['version']!=p['version']
+                return dict(path=executable,managed=True,version=registered['version'],update=update and self.package(identifier).is_file())
         preferred=self.preferences().get(identifier)
-        if preferred and Path(preferred).is_file():return dict(path=Path(preferred),managed=False,version='')
+        if preferred and Path(preferred).is_file():return dict(path=Path(preferred),managed=False,version='',update=False)
+        return self.existing(identifier)
+    def existing(self,identifier):
+        """Instalación hecha fuera del Hub; su versión no se sabe y no se inventa."""
         candidates=[]
         if identifier=='cantoria':
             candidates=sorted((self.root/'Programs').glob('Cantoria-*/CantoriaApp.exe'),key=lambda p:tuple(int(n) for n in re.findall(r'\d+',p.parent.name)),reverse=True)
         if identifier=='allforone':
             candidates=[self.root/'EXE/AllForOne.exe',Path(os.environ.get('LOCALAPPDATA',str(self.data)))/'Programs/AllForOne/AllForOne.exe']
         for path in candidates:
-            if path.is_file():return dict(path=path,managed=False,version=p['version'])
+            if path.is_file():return dict(path=path,managed=False,version='',update=False)
         return None
+    def models(self):
+        """Modelos de IA (gigas) comunes a todas las versiones: los de un AllForOne ya instalado o los del Hub."""
+        found=[self.preferences().get('allforone')];other=self.existing('allforone');found.append(other and other['path'])
+        for exe in found:
+            if exe and (Path(exe).parent/'modelos').is_dir():return Path(exe).parent/'modelos'
+        return self.data/'Models'
     def package(self,identifier):
         return safe_path(self.root,self.product(identifier)['archive'])
     def install(self,identifier,progress=lambda text:None):
@@ -60,7 +72,10 @@ class Library:
         if not archive.is_file():raise FileNotFoundError('No se encuentra el paquete incluido. Reinstala AF Hub con el instalador completo.')
         progress('Comprobando el paquete…')
         if digest(archive)!=p['sha256']:raise ValueError('El paquete está incompleto o dañado. Reinstala AF Hub.')
-        stage=Path(tempfile.mkdtemp(prefix='unpack-',dir=self.data))
+        for old in self.data.glob('unpack-*'):                # restos de una instalación cortada
+            owner=old.name.split('-')[1]
+            if owner.isdigit() and not alive(int(owner)) and not old.is_symlink():shutil.rmtree(old,ignore_errors=True)
+        stage=Path(tempfile.mkdtemp(prefix=f'unpack-{os.getpid()}-',dir=self.data))
         try:
             with zipfile.ZipFile(archive) as z:
                 manifest_info=z.getinfo('package.json')
@@ -85,7 +100,7 @@ class Library:
                     target=safe_path(stage,member.filename);target.parent.mkdir(parents=True,exist_ok=True)
                     with z.open(member) as source,target.open('wb') as destination:shutil.copyfileobj(source,destination,1024*1024)
             progress('Verificando e instalando…')
-            destination=self.store.install(stage)
+            destination=self.store.install(stage,p['sha256'])
             if not (destination/p['executable']).is_file():raise ValueError('La instalación no contiene el ejecutable esperado')
             return destination
         finally:
@@ -99,4 +114,7 @@ class Library:
             environment['AF_ROOT']=str(executable.parent)
             if identifier=='allforone':
                 userdata=self.data/'UserData/AllForOne';userdata.mkdir(parents=True,exist_ok=True);environment['AFO_DATA_DIR']=str(userdata)
+                models=self.models()
+                for variable,folder in (('AFO_ACESTEP_MODELS','acestep'),('AFO_MIDI_MODELS','midi'),('AFO_DEMUCS_MODELS','demucs')):
+                    (models/folder).mkdir(parents=True,exist_ok=True);environment.setdefault(variable,str(models/folder))
         return subprocess.Popen([str(executable),*extra],cwd=executable.parent,env=environment)
