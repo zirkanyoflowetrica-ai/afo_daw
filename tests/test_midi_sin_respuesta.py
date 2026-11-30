@@ -2,6 +2,7 @@
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -51,6 +52,37 @@ def test_servicio_midi_que_tarda_acaba_apareciendo():
     res, later = run(2000, "espera")
     assert float(res[1]) < 2.5 and res[2] == "0"
     assert later[1] == later0[1]
+
+
+def test_el_proceso_que_despierta_el_midi_no_sobrevive_al_programa(tmp_path):
+    """Huérfano, dejaba el .exe en uso y no se podía reinstalar ni desinstalar."""
+    if afo_audio is None:
+        pytest.skip("afo_audio no compilado")
+    mark = tmp_path / "pid.txt"
+    child = f"import os, time; open({str(mark)!r}, 'w').write(str(os.getpid())); time.sleep(60)"
+    code = f"""
+import os, subprocess, sys, time
+from allforone.engine_host import EngineHost, afo_audio
+real = afo_audio.set_midi_waker
+afo_audio.set_midi_waker = lambda _: real(subprocess.list2cmdline([sys.executable, "-c", {child!r}]))
+h = EngineHost.create()
+t0 = time.time()
+while not os.path.exists({str(mark)!r}) and time.time() - t0 < 10:
+    afo_audio.pump_messages(100)
+time.sleep(0.3)
+os._exit(0)
+"""
+    env = {**os.environ, "AFO_MIDI_LENTO": "600000", "PYTHONPATH": os.pathsep.join(sys.path), "PYTHONUTF8": "1"}
+    subprocess.run([sys.executable, "-c", code], env=env, timeout=60, capture_output=True, cwd=Path(__file__).parent)
+    pid = int(mark.read_text())
+    import ctypes
+    time.sleep(1)
+    k = ctypes.windll.kernel32
+    handle = k.OpenProcess(0x00100000, False, pid)         # SYNCHRONIZE
+    alive = bool(handle) and k.WaitForSingleObject(handle, 0) == 0x102
+    if alive:
+        os.kill(pid, 9)
+    assert not alive
 
 
 def test_el_proceso_que_despierta_el_midi_acaba_bien():

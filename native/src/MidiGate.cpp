@@ -69,6 +69,21 @@ bool serviceReady()
     return ! QueryServiceStatus (service, &s) || s.dwCurrentState == SERVICE_RUNNING;
 }
 
+// El otro proceso muere con este (incluso si este se cierra de golpe): no queda nada abierto que bloquee
+// reinstalar o desinstalar.
+HANDLE tiedToUs()
+{
+    static const HANDLE job = []
+    {
+        auto h = CreateJobObjectW (nullptr, nullptr);
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION info {};
+        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        SetInformationJobObject (h, JobObjectExtendedLimitInformation, &info, sizeof (info));
+        return h;
+    }();
+    return job;
+}
+
 void wake (std::string command)
 {
     auto& g = gate();
@@ -78,8 +93,10 @@ void wake (std::string command)
     si.cb = sizeof (si);
     PROCESS_INFORMATION pi {};
 
-    if (CreateProcessW (nullptr, line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi))
+    if (CreateProcessW (nullptr, line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW | CREATE_SUSPENDED, nullptr, nullptr, &si, &pi))
     {
+        AssignProcessToJobObject (tiedToUs(), pi.hProcess);
+        ResumeThread (pi.hThread);
         bool running = false, ended = false;
 
         for (int ms = 0; ms < wakeLimitMs && ! running && ! ended; ms += 50)
