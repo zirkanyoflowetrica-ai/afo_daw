@@ -229,7 +229,7 @@ Column {
                         width: parent.width - btn.width - 8; spacing: 2
                         Text { text: modelData.name + " · " + root.gb(modelData.size) + (modelData.id === root.ai.recommended ? "  (recomendado para tu tarjeta)" : "")
                                color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 700; width: parent.width; wrapMode: Text.Wrap }
-                        Text { text: modelData.desc; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; width: parent.width; wrapMode: Text.Wrap }
+                        Hint { width: parent.width; icon: "info"; text: "Tarjeta de " + modelData.vram_gb + " GB o más"; more: modelData.desc }
                     }
                     NeoButton {
                         id: btn
