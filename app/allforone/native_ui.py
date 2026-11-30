@@ -102,7 +102,8 @@ def _f4_checks(rep, host, lay, call, track_id: int) -> None:
     src_back = host.tracks[track_id]["originalPath"]
     lay("seq", "useTake", [uid, 1])
     snap = next((x for x in st()["snap"] if x["uid"] == uid), {})
-    lay("arrUndo", uid)
+    for _ in range(3):                                  # elegir una toma también es un paso del historial
+        lay("arrUndo", uid)
     t_undo = trk(st(), uid)
     src_undo = host.tracks[track_id]["originalPath"]
     rep.check("F4: «Rehacer» entra como toma nueva (sin IA real: copia del audio); la toma 1 vuelve al original y Ctrl+Z quita la toma",
@@ -710,11 +711,17 @@ def _f6_checks(rep, app, host, window, call, snap) -> None:
               ma["masterAuto"] >= 4 and mA["masterOn"] == 0 and mA["masterAb"] == "A" and mB["masterOn"] == ma["masterAuto"],
               {"efectos": ma["masterAuto"], "A": mA["masterOn"], "B": mB["masterOn"]})
     want = {v["id"]: (round(v["vol"]), v["pan"]) for v in (ma["undo"] or [])}
-    u = lay("edit.undo")
+    for _ in range(12):                             # el historial es uno: antes, el master y los A/B
+        u = lay("edit.undo")
+        if u["undo"] is None:
+            break
     got = {t["id"]: (round(t["vol"]), t["pan"]) for t in snap()["tracks"] if t["id"] in want}
-    rep.check("F6: Ctrl+Z en el Mezclador deshace la mezcla automática (efectos IA fuera, faders y paneo de antes)",
-              bool(want) and u["autoAll"] == 0 and u["undo"] is None and got == want and u["masterAuto"] == ma["masterAuto"],
+    rep.check("F6: Ctrl+Z deshace el master automático y la mezcla automática (efectos IA fuera, faders y paneo de antes)",
+              bool(want) and u["autoAll"] == 0 and u["undo"] is None and got == want and u["masterAuto"] == 0,
               {"efectos IA": u["autoAll"], "tiras": len(want), "iguales": got == want})
+    for _ in range(12):
+        if not lay("edit.redo")["masterAuto"] == 0:
+            break
     call("mixNow", False)                         # se vuelve a mezclar para lo que sigue
     _wait(app, lambda: snap()["runs"] >= 1 or "Error" in snap()["status"], 240, host)
 

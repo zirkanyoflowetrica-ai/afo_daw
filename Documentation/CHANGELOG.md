@@ -19,3 +19,10 @@ Los 13 módulos que faltaban de la biblioteca (96 de 96): detalle en docs/BIBLIO
 ## PKG-02 y ALFA-01 · 29-11-2026 · Claude
 «Pista nueva» sin párrafos cuando faltan los modelos (IaBody). El proyecto guarda velocidad y semitonos de cada clip
 (`project.collect`): antes se perdían al guardar. Análisis del alpha en Documentation/ALFA_1_0.md.
+
+## ALFA-02 y ALFA-04 · 29-11-2026 · Claude
+Un historial único (`history.py`, `state/History.qml`): Ctrl+Z / Ctrl+Y en todo el programa; cada paso guarda el documento
+del proyecto compartiendo lo que no cambia y al deshacer solo se aplica la diferencia. Autoguardado (`recovery.py`): copia
+en datos/recuperacion como mucho cada 10 s con cambios sin guardar; Inicio la ofrece si el proceso ya no existe. Descartar
+mueve a `.papelera`, no borra. Arreglado de paso: pista de audio sin clips volvía con el audio entero; el bucle no se podía
+quitar; proyecto nuevo heredaba bucle, acordes, marcas, tono y techo del anterior.

@@ -25,3 +25,7 @@ Biblioteca 96 de 96. Siguiente: instalar el paquete y lo que pide Documentation/
 ## 29-11-2026 · Claude · PKG-02 y ALFA-01 cerrados
 Paquete 0.4.0 + Hub 0.5.0 hechos e instalados en E:/AFO (datos, modelos, temas y scripts conservados; el 0.3.0 quedó en
 EXE_anterior_20261129_2124). Siguiente: Documentation/ALFA_1_0.md, punto 1 (autoguardado y prueba de ida y vuelta).
+
+## 29-11-2026 · Claude · ALFA-02 y ALFA-04 cerrados
+Siguiente: ALFA_1_0.md punto 7 (proyecto que lleva sus audios). Toda edición nueva debe pasar por `markDirty` para entrar en
+el historial; si guarda un campo nuevo, `history.py` (FIELDS/NAMES) y `state/History.qml` deben saber aplicarlo.

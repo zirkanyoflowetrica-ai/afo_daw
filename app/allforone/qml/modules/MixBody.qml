@@ -23,8 +23,6 @@ Column {
         return o
     }
     // F6: Ctrl+Z en el Mezclador deshace la mezcla automática
-    Shortcut { sequences: [StandardKey.Undo]; enabled: root.visible && !!root.mixer && !!root.mixer.undoSnap && !root.mixer.busy && !root.studio.typing
-               onActivated: root.mixer.undoMix() }
     property var sends: ({})                    // id de pista → [{aux, db, pre}]
     readonly property var auxes: (studio ? studio.tracks : []).filter(function (t) { return t.type === "aux" && t.id >= 0 })
     readonly property int sendRows: Math.min(4, auxes.length)
@@ -59,7 +57,7 @@ Column {
         var r = studio.call("sendSet", tid, auxId, db, pre)
         if (!r.ok) { studio.toast(r.error); return }
         var c = Object.assign({}, sends); c[String(tid)] = r.sends; sends = c
-        studio.dirty = true
+        studio.markDirty()
     }
     // Posición 0..1 del nivel de envío ↔ dB (0 = apagado; resto de −48 a +6 dB)
     function sendDb(pos) { return pos <= 0.02 ? -100 : -48 + 54 * pos }

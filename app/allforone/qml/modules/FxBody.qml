@@ -152,7 +152,7 @@ Column {
     function setMacro(macro, fxId, param, amount) {
         var r = studio.call("fxMacroSet", cur.id, macro, fxId, param, amount, target)
         if (!r.ok) { studio.toast(r.error); return }
-        labInfo = r.lab; labMacros = r.macros; studio.dirty = true
+        labInfo = r.lab; labMacros = r.macros; studio.markDirty()
     }
     function labBranchText() {
         if (!labInfo) return ""
@@ -224,7 +224,7 @@ Column {
         var id = e.id, vals = s.other.slice()
         chain = chain.map(function (x) { return x.id === id ? Object.assign({}, x, { values: vals }) : x })
         m[e.id] = { side: s.side === "A" ? "B" : "A", other: now }; ab = m
-        studio.dirty = true
+        studio.markDirty()
         studio.toast("Escuchas " + m[e.id].side + " en «" + nameOf(e) + "»")
     }
     // Audio de un efecto (respuesta al impulso, sonido o canción de referencia)

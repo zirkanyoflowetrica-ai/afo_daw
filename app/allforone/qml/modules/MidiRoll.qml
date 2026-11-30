@@ -15,7 +15,6 @@ Rectangle {
     readonly property int keysW: 44
     property real beatW: 26
     readonly property real endBeat: { var e = 16; notes.forEach(function (n) { e = Math.max(e, n[0] + n[1]) }); return Math.ceil(e / 4 + 2) * 4 }
-    property var undoStack: []
     property string uid: t ? t.uid : ""
     readonly property var names: ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
     function nameOf(p) { return names[p % 12] + (Math.floor(p / 12) - 1) }
@@ -23,7 +22,7 @@ Rectangle {
     function snap(b) { return Math.max(0, Math.round(b / grid) * grid) }
     function commit(list) {
         if (!t || t.frozen) { seq.studio.toast("La pista está congelada: descongélala para editar sus notas"); return false }
-        undoStack = undoStack.concat([{ uid: uid, midi: notes }]).slice(-40)
+        seq.studio.history.flush()               // cada edición de notas, un paso del historial
         seq.setMidi(uid, list.slice().sort(function (a, b) { return a[0] - b[0] }))
         return true
     }
@@ -32,12 +31,7 @@ Rectangle {
     }
     function removeAt(i) { commit(notes.filter(function (n, k) { return k !== i })) }
     function change(i, start, len, p) { commit(notes.map(function (n, k) { return k === i ? [start, len, p, n[3]] : n })) }
-    function undo() {
-        var s = undoStack.slice(), e = s.pop()
-        if (!e) return
-        undoStack = s
-        seq.setMidi(e.uid, e.midi)
-    }
+    function undo() { seq.studio.history.undo() }
     // deja a la vista las notas de la pista
     function center() {
         if (!notes.length) return
@@ -45,7 +39,7 @@ Rectangle {
         flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, yOf(p) - flick.height / 2))
         flick.contentX = Math.max(0, Math.min(flick.contentWidth - flick.width, (notes[0][0] - 1) * beatW))
     }
-    onUidChanged: { undoStack = []; Qt.callLater(center) }
+    onUidChanged: Qt.callLater(center)
     onVisibleChanged: if (visible) Qt.callLater(center)
     Component.onCompleted: Qt.callLater(center)
 

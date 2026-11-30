@@ -75,8 +75,8 @@ Rectangle {
     property bool snap: true                // ajustar a los tiempos del compás
     property real clipSel: 0                // id del clip elegido (0 = ninguno)
     property string clipUid: ""             // pista del clip elegido
-    property var undoStack: []
-    property var redoStack: []
+    readonly property var undoStack: ({ length: studio ? studio.history.undoCount : 0 })      // el historial es uno (History.qml)
+    readonly property var redoStack: ({ length: studio ? studio.history.redoCount : 0 })
     readonly property var selTrack: clipUid && studio ? studio.seq.trackOf(clipUid) : null
     // Vocal Align: pistas que pueden ser la guía (las de audio, menos la del clip elegido)
     readonly property var alignGuides: (studio ? studio.tracks : []).filter(function (t) {
@@ -102,20 +102,18 @@ Rectangle {
         var i = studio.seq.indexOf(uid)
         if (i >= 0) studio.seq.pick(i)
     }
-    // Una edición en el motor; antes guarda los clips de la pista para deshacer
+    // Una edición en el motor: su propio paso del historial
     function edit(uid, op, noUndo) {
         var t = studio.seq.trackOf(uid)
         if (!t || !studio.engineOk) return null
-        if (!noUndo) { undoStack = undoStack.concat([{ uid: uid, clips: t.aclips || [] }]).slice(-60); redoStack = [] }
+        if (!noUndo) studio.history.flush()
         var r = studio.call("clipEdit", t.id, JSON.stringify(op))
-        if (!r.ok) { studio.toast(r.error); if (!noUndo) undoStack = undoStack.slice(0, -1); return null }
+        if (!r.ok) { studio.toast(r.error); return null }
         studio.seq.replace(uid, { aclips: r.clips })
         if (clipUid === uid && !r.clips.some(function (c) { return c.id === clipSel })) clipSel = 0
         return r
     }
-    // F7: el análisis del proyecto se deshace como una edición más (acordes, secciones y tonalidad)
-    function songState() { return { song: true, chords: studio.chords, markers: studio.markers, key: studio.songKey } }
-    function pushSong() { undoStack = undoStack.concat([songState()]).slice(-60); redoStack = [] }
+    function pushSong() { studio.history.flush() }      // F7: el análisis del proyecto es un paso del historial
     function scrollTo(f) {                  // autoprueba (F10): con zoom para que haya recorrido
         if (flick.contentWidth <= flick.width + 10) pps = Math.min(120, pps * Math.max(2, (flick.width * 3) / Math.max(1, flick.contentWidth - root.headW)))
         flick.contentX = Math.max(0, flick.contentWidth - flick.width) * f
@@ -125,61 +123,8 @@ Rectangle {
         return { visible: songLane.visible, height: songLane.height, chords: chordRep.count, markers: markRep.count,
                  flickTop: flick.y - songLane.y - songLane.height }
     }
-    function restore(fromStack) {
-        if (!fromStack.length) return null
-        return restoreEntry(fromStack[fromStack.length - 1])
-    }
-    // Una entrada de deshacer; devuelve la contraria (para rehacer). F8: «multi» junta varias (un script
-    // entero es un solo paso), «trk» devuelve fader, paneo, mute, solo, nombre y color, y «mix» las
-    // cadenas de efectos con la instantánea del Mezclador.
-    function restoreEntry(e) {
-        if (e.multi) {
-            var backs = []
-            for (var i = e.multi.length - 1; i >= 0; i--) { var b = restoreEntry(e.multi[i]); if (b) backs.unshift(b) }
-            return { multi: backs, label: e.label }
-        }
-        if (e.trk) {
-            var bt = { trk: [] }
-            e.trk.forEach(function (s) {
-                var x = studio.seq.trackOf(s.uid); if (!x) return
-                bt.trk.push({ uid: s.uid, vol: x.vol === undefined ? 70 : x.vol, pan: x.pan === undefined ? 50 : x.pan, mute: !!x.mute,
-                              solo: !!x.solo, name: x.name, color: x.color || "" })
-                studio.setTrackMixUid(s.uid, s.vol, s.pan)
-                studio.seq.replace(s.uid, { mute: s.mute, solo: s.solo, name: s.name, color: s.color })
-            })
-            studio.syncTrackStates()
-            return bt
-        }
-        if (e.mix) {
-            var now = studio.mixer.call("snapshot")
-            var rr = studio.mixer.call("restore", { tracks: e.mix })
-            if (!rr.ok) { studio.toast(rr.error); return null }
-            studio.refreshRacks()
-            return now.ok ? { mix: now.tracks } : null
-        }
-        if (e.song) { var bs = songState(); studio.setSongInfo(e.chords, e.markers, e.key.key ? e.key : { key: "", scale: "" }); return bs }
-        var t = studio.seq.trackOf(e.uid)
-        if (!t) return null
-        var back = { uid: e.uid, clips: t.aclips || [] }
-        var op = { op: "set", clips: e.clips }
-        if (e.source) op.source = e.source                 // deshacer / rehacer un «Rehacer con IA»
-        if (e.takes !== undefined) { back.takes = t.takes || []; back.take = t.take || 0 }
-        var r = studio.call("clipEdit", t.id, JSON.stringify(op))
-        if (!r.ok) { studio.toast(r.error); return null }
-        if (e.source) { back.now = r.source; back.source = e.now; studio.seq.replace(e.uid, { aclips: r.clips, peaks: r.peaks || [] }) }
-        else studio.seq.replace(e.uid, { aclips: r.clips })
-        if (e.takes !== undefined) studio.seq.replace(e.uid, { takes: e.takes, take: e.take })   // F4: la toma se va o vuelve
-        clipSel = 0
-        return back
-    }
-    function undo() {
-        var b = restore(undoStack); if (!b) return
-        undoStack = undoStack.slice(0, -1); redoStack = redoStack.concat([b])
-    }
-    function redo() {
-        var b = restore(redoStack); if (!b) return
-        redoStack = redoStack.slice(0, -1); undoStack = undoStack.concat([b])
-    }
+    function undo() { studio.history.undo() }
+    function redo() { studio.history.redo() }
     // Dividir: el clip elegido en el cursor; si el cursor no lo cruza, el clip de esa pista bajo el cursor
     function splitAt(uid, id, at) {
         if (!uid) { studio.toast("Elige un clip de audio para dividir"); return }
@@ -211,18 +156,6 @@ Rectangle {
     Shortcut { sequence: "S"; enabled: root.keys && !!root.clipUid; onActivated: root.splitAt(root.clipUid, root.clipSel, root.studio.posSec) }
     Shortcut { sequences: [StandardKey.Delete, "Backspace"]; enabled: root.keys && !!root.selInfo; onActivated: root.removeSel() }
     Shortcut { sequence: "Ctrl+D"; enabled: root.keys && !!root.selInfo; onActivated: root.dupSel() }
-    Shortcut { sequences: [StandardKey.Undo]; enabled: root.keys && root.undoStack.length > 0; onActivated: root.undo() }
-    Shortcut { sequences: [StandardKey.Redo, "Ctrl+Y"]; enabled: root.keys && root.redoStack.length > 0; onActivated: root.redo() }
-    // «Rehacer con IA»: la pista cambió de archivo; Deshacer vuelve al anterior con sus clips
-    Connections {
-        target: root.studio ? root.studio.seq : null
-        function onSourceReplaced(uid, previous, clips, extra) {
-            var e = { uid: uid, clips: clips, source: previous, now: extra && extra.now ? extra.now : "" }
-            if (extra && extra.takes !== undefined) { e.takes = extra.takes; e.take = extra.take }
-            root.undoStack = root.undoStack.concat([e]).slice(-60)
-            root.redoStack = []
-        }
-    }
     function info(id) { return lanes[String(id)] || { inserts: [], lanes: [] } }
     function colorOf(t) { return studio.trackColor(t) }
     function kindOf(t) {
@@ -305,7 +238,7 @@ Rectangle {
         var r = l.effect === 0 ? studio.call("trackAutoSet", l.track, l.param, JSON.stringify(pts))
                                : studio.call("fxSetAutomation", l.effect, l.param, JSON.stringify(pts))
         if (!r.ok) { studio.toast(r.error); return }
-        studio.dirty = true
+        studio.markDirty()
         refresh()
     }
     function fitAll() { pps = Math.max(2, Math.min(80, (flick.width - headW - 30) / Math.max(1, songLen))) }
@@ -402,8 +335,8 @@ Rectangle {
                      onClicked: root.edit(root.clipUid, { op: "fades", clip: root.clipSel, "in": 0, out: 0 }) }
             }
             Group {
-                Tb { Icon { name: "deshacer"; size: 17 } active: root.undoStack.length > 0; tip: "Deshacer la última edición de clips (Ctrl+Z)"; onClicked: root.undo() }
-                Tb { Icon { name: "rehacer2"; size: 17 } active: root.redoStack.length > 0; tip: "Rehacer (Ctrl+Y)"; onClicked: root.redo() }
+                Tb { Icon { name: "deshacer"; size: 17 } active: !!root.studio && root.studio.history.canUndo; tip: "Deshacer " + (root.studio ? root.studio.history.undoLabel : "") + " (Ctrl+Z)"; onClicked: root.undo() }
+                Tb { Icon { name: "rehacer2"; size: 17 } active: root.redoStack.length > 0; tip: "Rehacer " + (root.studio ? root.studio.history.redoLabel : "") + " (Ctrl+Y)"; onClicked: root.redo() }
             }
             Text {
                 objectName: "arrClipInfo"

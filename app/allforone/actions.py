@@ -22,7 +22,7 @@ _A = [
     ("file.export", "Exportar mezcla…", "Archivo", 3, "", "Escribe la mezcla con el master en un WAV"),
     ("file.audio", "Ajustes de audio…", "Archivo", 4, "Ctrl+,", "Tarjeta de sonido, frecuencia y búfer"),
     # Editar
-    ("edit.undo", "Deshacer", "Editar", 1, "Ctrl+Z", "Deshace la última edición de clips; en el Mezclador, la mezcla automática"),
+    ("edit.undo", "Deshacer", "Editar", 1, "Ctrl+Z", "Deshace lo último, sea lo que sea: pistas, clips, notas, efectos, mezcla, tempo…"),
     ("edit.redo", "Rehacer", "Editar", 1, "Ctrl+Y", "Rehace lo deshecho"),
     ("edit.analyze", "Analizar el proyecto", "Editar", 3, "", "Tempo, tonalidad, acordes y secciones del audio que suena: pista de acordes y marcadores en el Arreglo (Ctrl+Z lo deshace)"),
     ("edit.split", "Dividir en el cursor", "Editar", 2, "S", "Divide el clip elegido donde está el cursor de reproducción"),

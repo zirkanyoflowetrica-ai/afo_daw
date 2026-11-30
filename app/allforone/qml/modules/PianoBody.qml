@@ -134,9 +134,9 @@ Column {
         }
         NeoButton {
             objectName: "midiUndoBtn"
-            visible: root.hasMidi && midiRoll.undoStack.length > 0
-            text: "Deshacer nota"; fontSize: 13; padX: 8; padY: 4
-            tip: "Deshace el último cambio de notas hecho en esta rejilla"
+            visible: root.hasMidi && root.seq.studio.history.canUndo
+            text: "Deshacer"; fontSize: 13; padX: 8; padY: 4
+            tip: "Deshace lo último (Ctrl+Z)"
             onClicked: midiRoll.undo()
         }
     }

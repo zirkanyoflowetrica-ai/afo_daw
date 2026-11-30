@@ -19,8 +19,8 @@ pierde trabajo**. Puede faltarle amplitud; no puede faltarle confianza.
 
 | # | Qué falta | Cómo está hoy | Se da por hecho cuando | Tamaño |
 |---|---|---|---|---|
-| 1 | **Autoguardado y recuperación tras un cierre** | No existe: solo hay registro del fallo (`cierre.log`). Un cuelgue pierde todo lo no guardado | Matar el proceso a mitad de una canción y recuperarla al abrir, con sus efectos y notas | M |
-| 2 | **Deshacer global** | Ctrl+Z solo deshace clips en el Arreglo. Mezcla, efectos, notas, automatización y pistas no | Un historial único; la autoprueba deshace y rehace una operación de cada tipo | G |
+| 1 | **Autoguardado y recuperación tras un cierre** | **Hecho (ALFA-02)**: copia cada 10 s y barra «Recuperar» en Inicio; probado matando el proceso | Matar el proceso a mitad de una canción y recuperarla al abrir, con sus efectos y notas | M |
+| 2 | **Deshacer global** | **Hecho (ALFA-04)**: historial único, 37 operaciones de ida y vuelta | Un historial único; la autoprueba deshace y rehace una operación de cada tipo | G |
 | 3 | **Escucha humana** | Todo lo sonoro está medido (dB, LUFS, Hz); nadie ha valorado los 77 efectos del navegador, los instrumentos ni las mezclas | Lista de escucha por módulo firmada por ti, con arreglos | M (tu tiempo) |
 | 4 | **Prueba con hardware real** | Sin micrófono en las pruebas; UMC22 nunca medida; latencia de ida y vuelta sin medir | Grabar voz y teclado reales, latencia medida y compensada, sin cortes a 128–256 muestras | M (necesita tu equipo) |
 | 5 | **Windows limpio** | Instalado solo en tu PC | Instalar, abrir, producir, actualizar y desinstalar en una máquina virtual sin Python ni Visual Studio, conservando datos | M |

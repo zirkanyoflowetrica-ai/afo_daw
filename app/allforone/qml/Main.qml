@@ -42,8 +42,9 @@ Window {
     // Llamadas al motor que cambian el proyecto (las de leer y medir no cuentan)
     readonly property var editCalls: ["fxAdd", "fxAddPlugin", "fxApplyPreset", "fxEnable", "fxMove", "fxParam", "fxRemove",
         "fxRestore", "fxSetAutomation", "fxSetFile", "clipEdit", "masterLoad", "setMasterCeiling", "setMasterProcessing", "setMasterVolume",
-        "setTrackAudio", "setTrackPan", "setTrackVolume", "synthUpdate", "unmaster"]
-    function markDirty() { if (!loading && !pj.loading) dirty = true }
+        "setTrackAudio", "setTrackPan", "setTrackVolume", "synthUpdate", "unmaster", "sendSet", "trackAutoSet", "autoMode",
+        "fxSidechain", "fxMacroSet", "fxPickFile", "trackFreeze", "trackConsolidate", "trackSetSource"]
+    function markDirty() { if (loading || pj.loading || hist.applying) return; dirty = true; hist.touch() }
     function refreshDevice() {
         if (!engineOk) return
         var r = call("deviceStatus")
@@ -70,7 +71,7 @@ Window {
         if (!engineOk) { toast("Motor nativo no disponible"); return false }
         var r = call("setLoop", !!on, s, e)
         if (!r.ok) { toast(r.error); return false }
-        loop = { on: r.on, start: r.start, end: r.end }
+        loop = e - s >= 0.05 || s - e >= 0.05 ? { on: r.on, start: r.start, end: r.end } : { on: false, start: 0, end: 0 }
         if (!quiet) markDirty()
         return true
     }
@@ -177,6 +178,8 @@ Window {
     Lab { id: lb; studio: win; seq: sq }        // Instrumental Lab (lab.py): estado para su vista
     property var lab: lb
     Project { id: pj; studio: win }
+    History { id: hist; studio: win }           // Ctrl+Z para todo
+    property var history: hist
     Tutorial { id: tut; studio: win }           // «Tu primera canción» (Navegador › Tutorial)
     property alias tutorial: tut
 
@@ -194,7 +197,7 @@ Window {
         case "file.import": case "file.export": case "track.newAudio": return engineOk
         case "edit.analyze": return engineOk && !songBusy
         case "script.folder": case "script.reload": return true
-        case "edit.undo": return (view === "mixer" && !!mx.undoSnap && !mx.busy) || a.undoStack.length > 0
+        case "edit.undo": return hist.canUndo
         case "edit.redo": return a.redoStack.length > 0
         case "edit.split": case "clip.split": return !!a.clipUid
         case "edit.duplicate": case "edit.delete": case "clip.duplicate": case "clip.delete": case "clip.gainUp": case "clip.gainDown":
@@ -270,7 +273,7 @@ Window {
         "file.export": function () { exportMix() },
         "file.audio": function () { openAudioSettings() },
         "edit.analyze": function () { view = "arrange"; analyzeSong() },
-        "edit.undo": function () { if (view === "mixer" && mx.undoSnap) mx.undoMix(); else arrange.undo() },   // F6: en el Mezclador deshace la mezcla automática
+        "edit.undo": function () { hist.undo() },   // F6: en el Mezclador deshace la mezcla automática
         "edit.redo": function () { arrange.redo() },
         "edit.split": function () { arrange.splitAt(arrange.clipUid, arrange.clipSel, posSec) },
         "edit.duplicate": function () { arrange.dupSel() },
@@ -360,6 +363,7 @@ Window {
         if (id.indexOf("script.") === 0 && !actionHandlers[id] && (!engineOk || scriptBusy)) {
             toast(scriptBusy ? "Ya corre el script «" + scriptBusy + "»" : "Los scripts necesitan el motor de audio"); return false }
         if (!actionEnabled(id)) return false
+        if (id.indexOf("edit.") !== 0) hist.flush()          // cada orden, su paso del historial
         h()
         return true
     }
@@ -430,27 +434,21 @@ Window {
         toast("Script «" + ev.name + "» · " + msg + (n.undo ? " · Ctrl+Z lo deshace" : "") + (n.exported ? " · stems en " + n.exported : ""))
     }
     function applyScript(name, cmds) {
-        var entries = [], trkBefore = {}, clipDone = {}, songSaved = false, applied = 0, exportCmd = null, racks = false
-        if (cmds.some(function (c) { return c.op === "fx" })) {          // efectos: la instantánea del Mezclador (F6) los devuelve
-            var snap = mx.call("snapshot")
-            if (snap.ok) entries.push({ mix: snap.tracks })
-        }
+        var applied = 0, exportCmd = null, racks = false, mixed = false
+        hist.flush()                             // el script entero es un solo paso del historial
         cmds.forEach(function (c) {
             var t = c.uid ? sq.trackOf(c.uid) : null
             if (c.uid && !t) return
             if (c.op === "track") {
-                if (!trkBefore[c.uid]) trkBefore[c.uid] = { uid: c.uid, vol: t.vol === undefined ? 70 : t.vol, pan: t.pan === undefined ? 50 : t.pan,
-                                                            mute: !!t.mute, solo: !!t.solo, name: t.name, color: t.color || "" }
+                mixed = true
                 if (c.vol_db !== undefined || c.pan !== undefined)
                     setTrackMixUid(c.uid, c.vol_db !== undefined ? MD.dbToFader(c.vol_db) : t.vol, c.pan !== undefined ? 50 + 50 * c.pan : t.pan)
                 var ch = {}
                 ;["mute", "solo", "name", "color"].forEach(function (k) { if (c[k] !== undefined) ch[k] = c[k] })
                 sq.replace(c.uid, ch)
             } else if (c.op === "clip_gain") {
-                if (!clipDone[c.uid]) { clipDone[c.uid] = true; entries.push({ uid: c.uid, clips: t.aclips || [] }) }
                 if (!arrange.edit(c.uid, { op: "gain", clip: c.clip, db: c.db }, true)) return
             } else if (c.op === "markers" || c.op === "chords" || c.op === "key") {
-                if (!songSaved) { songSaved = true; entries.push(arrange.songState()) }
                 if (c.op === "markers") setSongInfo(chords, c.markers, null)
                 else if (c.op === "chords") setSongInfo(c.chords, markers, null)
                 else setSongKey(c.key, c.scale, false)
@@ -464,8 +462,7 @@ Window {
             } else if (c.op === "export_stems") { exportCmd = c; return }
             applied++
         })
-        var tb = Object.keys(trkBefore).map(function (k) { return trkBefore[k] })
-        if (tb.length) { entries.push({ trk: tb }); syncTrackStates() }
+        if (mixed) syncTrackStates()
         if (racks) refreshRacks()
         var exported = ""
         if (exportCmd) {
@@ -476,12 +473,8 @@ Window {
             syncTrackStates()                                 // vuelven el Mute y el Solo de cada pista
             if (r.ok) { exported = r.folder; applied += r.files.length } else toast(r.error)
         }
-        if (entries.length) {
-            arrange.undoStack = arrange.undoStack.concat([{ multi: entries, label: name }]).slice(-60)
-            arrange.redoStack = []
-            markDirty()
-        }
-        return { applied: applied, undo: entries.length > 0, exported: exported }
+        var changed = hist.flush("script " + name)
+        return { applied: applied, undo: changed, exported: exported }
     }
     function setSongInfo(c, m, k) {
         chords = c || []; markers = m || []
@@ -591,7 +584,12 @@ Window {
     }
     Shortcut { sequences: [StandardKey.Open]; onActivated: pj.open("") }
     Shortcut { sequences: [StandardKey.Save]; onActivated: pj.save(false) }
+    onPlayingChanged: if (!playing) markAuto()
+    property bool autoWrote: false             // se grabó automatización al mover un control mientras suena
+    function markAuto() { if (autoWrote) { autoWrote = false; markDirty() } }
     Shortcut { sequence: "Ctrl+Shift+S"; onActivated: pj.save(true) }
+    Shortcut { sequences: [StandardKey.Undo]; context: Qt.ApplicationShortcut; enabled: !win.typing && win.view !== "home" && hist.canUndo; onActivated: hist.undo() }
+    Shortcut { sequences: [StandardKey.Redo, "Ctrl+Y"]; context: Qt.ApplicationShortcut; enabled: !win.typing && win.view !== "home" && hist.redoCount > 0; onActivated: hist.redo() }
     Shortcut { sequence: "F4"; onActivated: win.view = "home" }
     Shortcut { sequence: "Shift+Space"; enabled: !win.typing; onActivated: { if (win.engineOk) win.call("stop"); win.step = -1 } }
     Shortcut { sequence: "Ctrl+Shift+R"; onActivated: win.resetLayout() }
@@ -826,6 +824,7 @@ Window {
         if (what === "script") {                 // F8: lanzar, estado y deshacer
             if (a === "undo") arrange.undo()
             else if (a) return runScript(a)
+            hist.flush()
             return { busy: scriptBusy, last: scriptLast, undo: arrange.undoStack.length,
                      tracks: tracks.map(function (t) { return { uid: t.uid, name: t.name, vol: t.vol, color: t.color || "", mute: !!t.mute,
                                                                 gains: (t.aclips || []).map(function (c) { return c.gain_db }) } }),
@@ -895,7 +894,11 @@ Window {
                                   var rc = b.op === "split" ? (arrange.splitAt(a, b.clip, b.at), { clips: sq.trackOf(a).aclips }) : arrange.edit(a, b)
                                   return { ok: !!rc, clips: rc ? rc.clips : [], undo: arrange.undoStack.length } }
         // F4 (autoprueba): órdenes del secuenciador, estado de tomas y carpetas, y el cuadro de IA del clip
-        if (what === "seq") return sq[a].apply(sq, b || [])
+        if (what === "seq") { hist.flush(); return sq[a].apply(sq, b || []) }
+        if (what === "hist") {                        // autoprueba: historial
+            if (a === "flush") hist.flush(); else if (a === "undo" || a === "redo") hist[a]()
+            return { undo: hist.undoCount, redo: hist.redoCount, label: hist.undoLabel, doc: hist.doc() }
+        }
         if (what === "seqSet") { sq[a] = b; return true }
         if (what === "song") {                       // autoprueba F7: análisis del proyecto
             if (a === "run") return analyzeSong()
@@ -1127,6 +1130,11 @@ Window {
     }
     function removeTrackAt(i) {
         var t = tracks.slice(), gone = t.splice(i, 1)[0]
+        if (gone.id >= 0) {                             // nadie se queda mirando una pista que ya no está
+            if (rackTrack === gone.id) rackTrack = (t.length ? t[Math.min(Math.max(0, selected), t.length - 1)].id : -1)
+            if (tuneBody.trackId === gone.id) tuneBody.trackId = rackTrack
+            if (pitchEd.trackId === gone.id) pitchEd.trackId = rackTrack
+        }
         if (gone.type === "audio") call("removeTrack", gone.id)
         tracks = t
         sq.forget(gone)
@@ -1152,6 +1160,7 @@ Window {
     function autoWrite(kind, id, param, value) {
         if (!playing || !engineOk) return false
         var r = call("autoTouch", kind, id, param, value, "move")
+        autoWrote = true
         if (r.ok && r.writing) { autoRev++; return true }
         return false
     }
@@ -1981,7 +1990,7 @@ Window {
         sq.createDefaults()
         firstFit.start()
     }
-    Timer { id: firstFit; interval: 60; onTriggered: win.loading = false }
+    Timer { id: firstFit; interval: 60; onTriggered: { win.loading = false; hist.reset() } }
     // Tab cambia Arreglo ⇄ Mezclador (no mientras se escribe en un campo de texto)
     readonly property bool typing: !!activeFocusItem && activeFocusItem.cursorPosition !== undefined
     Shortcut { sequence: "Tab"; enabled: !win.typing && !win.dualWindow && win.view !== "home"; onActivated: win.view = win.view === "mixer" ? "arrange" : "mixer" }

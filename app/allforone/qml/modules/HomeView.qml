@@ -14,6 +14,7 @@ Rectangle {
 
     property var tree: []
     property var recent: []
+    property var lost: []                      // sesiones que no se guardaron (recovery.py)
     property string artistPath: ""
     property string releasePath: ""
     property string songPath: ""
@@ -26,6 +27,7 @@ Rectangle {
         if (!studio) return
         var r = studio.call("libraryTree"); tree = r.ok ? r.tree : []
         var q = studio.call("libraryRecent"); recent = q.ok ? q.recent : []
+        var l = studio.call("recoveryList"); lost = l.ok ? l.items : []
         if (!artist && tree.length) artistPath = tree[0].path
         if (artist && !release) releasePath = artist.releases.length ? artist.releases[0].path : ""
     }
@@ -228,10 +230,32 @@ Rectangle {
                             onClicked: { root.pj.newLoose(); root.studio.view = "arrange" } }
             }
         }
+        Rectangle {
+            id: lostBar
+            objectName: "recoverBar"
+            visible: root.lost.length > 0
+            width: parent.width; height: 48; color: Theme.panelBody; radius: Theme.radius; border.width: 2; border.color: Theme.accent
+            Row {
+                x: 12; height: parent.height; spacing: 8
+                readonly property var it: root.lost.length ? root.lost[0] : ({ name: "", tracks: 0, time: 0, path: "", file: "" })
+                id: lostRow
+                Text { anchors.verticalCenter: parent.verticalCenter; color: Theme.ink; font.family: Theme.font; font.pixelSize: 15; font.weight: 700
+                       width: Math.min(implicitWidth, lostBar.width - 300); elide: Text.ElideRight
+                       text: "Sin guardar: " + lostRow.it.name + " · " + lostRow.it.tracks + " pistas · "
+                             + Qt.formatDateTime(new Date(lostRow.it.time * 1000), "d MMM HH:mm") + (root.lost.length > 1 ? " (y " + (root.lost.length - 1) + " más)" : "") }
+                NeoButton { objectName: "recoverBtn"; anchors.verticalCenter: parent.verticalCenter; text: "Recuperar"; fontSize: 13; padY: 4
+                            color: Theme.accent; textColor: Theme.inkOnAccent
+                            tip: "Abre la canción como estaba al cerrarse" + (lostRow.it.file ? " (" + lostRow.it.file + ")" : "") + ". No cambia el archivo guardado"
+                            onClicked: { if (root.pj.recover(lostRow.it.path)) root.studio.view = "arrange" } }
+                NeoButton { objectName: "discardBtn"; anchors.verticalCenter: parent.verticalCenter; text: arming ? "¿Descartar?" : "Descartar"; confirm: "¿Descartar?"; fontSize: 13; padY: 4
+                            tip: "Va a la papelera de recuperación (no se borra). Pulsa otra vez para confirmar"
+                            onClicked: { var r = root.studio.call("recoveryDiscard", lostRow.it.path); if (r.ok) root.lost = r.items; else root.studio.toast(r.error) } }
+            }
+        }
         Row {
             id: cols
             width: parent.width; spacing: 12
-            height: root.height - 12 - top.height - 12 - (bottom.visible ? bottom.height + 12 : 0) - 14
+            height: root.height - 12 - top.height - 12 - (lostBar.visible ? lostBar.height + 12 : 0) - (bottom.visible ? bottom.height + 12 : 0) - 14
             readonly property real side: Math.max(250, Math.min(330, width * 0.2))
             Column {
                 width: cols.side; height: cols.height; spacing: 12

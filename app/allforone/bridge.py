@@ -18,8 +18,9 @@ from pathlib import Path
 from PySide6.QtCore import QCoreApplication, QObject, QTimer, Signal, Slot
 from PySide6.QtWidgets import QFileDialog, QWidget
 
-from . import actions, audio_import, fx_presets, library, midi_edit, paths, project, themes
+from . import actions, audio_import, fx_presets, library, midi_edit, paths, project, recovery, themes
 from .engine_host import EngineHost, fader_to_db
+from .history import History
 from .mixer_service import AUDIO_EXT, REF_LABEL, MixerService
 
 log = logging.getLogger("allforone.bridge")
@@ -111,8 +112,11 @@ class Bridge(QObject):
         self._lab_tracks: dict[str, dict] = {}     # familia → pista borrador del laboratorio {tid, vid, folder}
         from .script_host import ScriptRunner
         self.scripts = ScriptRunner(self._mixer_events.put)   # F8: scripts del usuario en un proceso aparte
+        self.history = History()                   # deshacer: un solo historial para todo el proyecto
+        self.autosave = recovery.Autosave()
         app = QCoreApplication.instance()
         if app is not None:
+            app.aboutToQuit.connect(self.autosave.flush)   # cerrar sin guardar: la copia se ofrece al volver
             app.aboutToQuit.connect(self.ai.shutdown)   # no dejar procesos del motor de IA huérfanos
             app.aboutToQuit.connect(self.stems.shutdown)
             app.aboutToQuit.connect(self.lab.shutdown)
@@ -1636,13 +1640,9 @@ class Bridge(QObject):
             if not path:
                 return _err("", cancelled=True)
         try:
-            eng = self.host.engine
-            sources = {t["id"]: t.get("source_path", "") for t in eng.tracks()}
-            sources.update({tid: info.get("originalPath") or sources.get(tid, "") for tid, info in self.host.tracks.items()})
-            doc = project.collect(json.loads(doc_json), eng, self.host.effect_catalog(), sources, self._fx_labels, self._auto,
-                                  self._writer.modes if self._writer else None)
-            out = project.save(path, doc)
+            out = project.save(path, self._collect(doc_json))
             library.touch(str(out))
+            self.autosave.clear()
             return _ok(path=str(out), name=out.stem, where=library.where(str(out)))
         except Exception as exc:
             return _err(f"No se pudo guardar el proyecto: {exc}")
@@ -1662,6 +1662,98 @@ class Bridge(QObject):
             return _ok(doc=doc, path=doc["file"], name=Path(path).stem, where=library.where(path))
         except Exception as exc:
             return _err(f"No se pudo abrir el proyecto: {exc}")
+
+    # --- historial único (deshacer todo) y autoguardado -------------------------------
+    def _collect(self, doc_json: str) -> dict:
+        eng = self.host.engine
+        sources = {t["id"]: t.get("source_path", "") for t in eng.tracks()}
+        sources.update({tid: info.get("originalPath") or sources.get(tid, "") for tid, info in self.host.tracks.items()})
+        return project.collect(json.loads(doc_json), eng, self.host.effect_catalog(), sources, self._fx_labels, self._auto,
+                               self._writer.modes if self._writer else None)
+
+    @Slot(str, result=str)
+    @_safe
+    def historyReset(self, doc_json: str) -> str:
+        """Proyecto nuevo, abierto o vacío: el historial empieza aquí y las copias, aparte."""
+        if (g := self._guard()):
+            return g
+        self.history.reset(self._collect(doc_json))
+        self.autosave.rotate()
+        return _ok(**self.history.state())
+
+    @Slot(str, str, str, str, result=str)
+    @_safe
+    def historyCapture(self, doc_json: str, label: str, file: str, name: str) -> str:
+        """Apunta lo que cambió desde el último paso (nada si no cambió) y deja la copia de recuperación."""
+        if (g := self._guard()):
+            return g
+        new = self.history.capture(self._collect(doc_json), label)
+        if new:
+            self.autosave.offer(self.history.cur, file, name)
+        return _ok(changed=new, **self.history.state())
+
+    @Slot(bool, result=str)
+    @_safe
+    def historyStep(self, back: bool) -> str:
+        if (g := self._guard()):
+            return g
+        step = self.history.step(bool(back))
+        return _ok(step=step, **self.history.state())
+
+    @Slot(str, str, str, str, result=str)
+    @_safe
+    def historySettle(self, doc_json: str, remap_json: str, file: str, name: str) -> str:
+        """Tras aplicar un paso: uid nuevos de las pistas que volvieron y el estado real como actual."""
+        if (g := self._guard()):
+            return g
+        self.history.remap(json.loads(remap_json or "{}"))
+        self.history.settle(self._collect(doc_json))
+        self.autosave.offer(self.history.cur, file, name)
+        return _ok(**self.history.state())
+
+    @Slot(int, str, result=str)
+    @_safe
+    def fxApply(self, track_id: int, chain_json: str) -> str:
+        """Deja la cadena como `chain` tocando lo mínimo; si cambiaron los efectos, la rehace."""
+        if (g := self._guard()):
+            return g
+        chain = json.loads(chain_json or "[]")
+        if project.update_chain(self.host.engine, self.host.effect_catalog(), int(track_id), chain):
+            live = [e["id"] for e in self.host.engine.effects(int(track_id))]
+            self._restored_fx[int(track_id)] = live
+            return _ok(chain=self._chain(int(track_id)), warnings=[], rebuilt=False)
+        r = json.loads(self.fxRestore(int(track_id), chain_json))
+        return json.dumps({**r, "rebuilt": True}, ensure_ascii=False)
+
+    @Slot(result=str)
+    @_safe
+    def recoveryList(self) -> str:
+        return _ok(items=recovery.pending())
+
+    @Slot(str, result=str)
+    @_safe
+    def recoveryDiscard(self, path: str) -> str:
+        recovery.discard(path)
+        return _ok(items=recovery.pending())
+
+    @Slot(str, result=str)
+    @_safe
+    def recoveryOpen(self, path: str) -> str:
+        """Lee una copia; la interfaz la carga como el proyecto que era, con cambios sin guardar."""
+        doc = project.load(path)
+        r = doc.get("recovery") or {}
+        src = str(r.get("file") or "")
+        return _ok(doc=doc, file=src, name=r.get("name") or "", where=library.where(src) if src else {})
+
+    @Slot(str, str, str, result=str)
+    @_safe
+    def recoverySave(self, doc_json: str, file: str, name: str) -> str:
+        """Escribe ya la copia de la sesión (recién recuperada: antes de retirar la copia vieja)."""
+        if (g := self._guard()):
+            return g
+        self.autosave.offer(self._collect(doc_json), file, name)
+        self.autosave.flush()
+        return _ok(path=str(self.autosave.path))
 
     # --- biblioteca (Artista → Lanzamiento → Canción) ---------------------------------
     @Slot(result=str)

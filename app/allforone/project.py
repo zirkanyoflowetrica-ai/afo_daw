@@ -65,6 +65,37 @@ def chain_of(engine, catalog: list[dict], track_id: int, labels: dict | None = N
     return out
 
 
+def update_chain(engine, catalog: list[dict], track_id: int, chain: list[dict]) -> bool:
+    """Deshacer sin recargar: si la cadena tiene los mismos efectos en el mismo orden, cambia en su sitio valores,
+    puenteo, automatización y archivo (los efectos conservan su id y su sonido). False: hay que rehacerla entera."""
+    live = [e for e in engine.effects(track_id) if e["key"] == "vst3" or any(d["key"] == e["key"] for d in catalog)]
+    chain = chain or []
+    if len(live) != len(chain):
+        return False
+    now = chain_of(engine, catalog, track_id)
+    for e, n, fx in zip(live, now, chain):
+        if e["key"] != fx.get("key") or e["key"] == "vst3" and (n.get("plugin") != fx.get("plugin") or n.get("state") != fx.get("state")):
+            return False
+        if n.get("file") != fx.get("file") or n.get("macros") != fx.get("macros") or bool(fx.get("learned")) < bool(n.get("learned")):
+            return False
+    for e, n, fx in zip(live, now, chain):
+        if bool(e["enabled"]) != bool(fx.get("enabled", True)):
+            engine.set_effect_enabled(e["id"], bool(fx.get("enabled", True)))
+        if e["key"] == "vst3":
+            continue
+        params = {p["id"]: p for p in next(d for d in catalog if d["key"] == e["key"])["params"]}
+        want = fx.get("automation") or {}
+        for pid in set(n["automation"]) | set(want):
+            if pid in params and n["automation"].get(pid) != want.get(pid):
+                engine.set_effect_automation(e["id"], pid, sorted((float(t), float(v)) for t, v in want.get(pid) or []))
+        for pid, v in (fx.get("values") or {}).items():
+            if pid in params and n["values"].get(pid) != v and not want.get(pid):
+                engine.set_effect_param(e["id"], pid, min(max(float(v), params[pid]["min"]), params[pid]["max"]))
+        if fx.get("learned") and fx["learned"] != n.get("learned"):
+            engine.set_effect_learned(e["id"], [float(x) for x in fx["learned"]])
+    return True
+
+
 def restore_chain(engine, catalog: list[dict], track_id: int, chain: list[dict], on_added=None,
                   ids_out: list | None = None) -> list[str]:
     """Sustituye la cadena de la pista por la guardada. Devuelve avisos (efectos que ya no existen…).

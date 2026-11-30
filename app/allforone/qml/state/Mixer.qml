@@ -39,6 +39,7 @@ QtObject {
     property bool mastering: false
     property string abState: "B"                // B = con efectos automáticos, A = puenteados
     property string masterAb: "B"               // A/B del Master automático (tira MASTER y su dispositivo)
+    readonly property string mixLabel: "mezcla automática"
     property var undoSnap: null                 // F6: cómo estaban las tiras antes de la última mezcla automática
     readonly property var masterNames: data.masters.concat(["Según referencia"])
     // Rebobinado: cada master (automático o manual) queda como versión para escucharla, elegirla y exportarla
@@ -161,6 +162,7 @@ QtObject {
     function mix(remix) {
         if (!mixable) { studio.toast("No hay nada que mezclar: añade pistas con audio, notas o un patrón"); return }
         if (abState === "A") bypass("B")
+        studio.history.flush()
         var snap = call("snapshot"), before = { live: live, runs: runs }
         var r = fail(call("mix", request()))
         if (r.ok) {
@@ -196,6 +198,7 @@ QtObject {
     // Master automático: la mezcla automática decide la cadena del master midiendo la sesión en el motor (sin archivos)
     function masterAuto(sel) {
         masterSel = sel
+        studio.history.flush()
         mastering = true
         status = "Masterizando en vivo: " + masterNames[sel] + " (midiendo la sesión en el motor)…"
         // la saturación final va detrás del limitador: con ella el nivel no llega a su objetivo (la cadena lleva su color)
@@ -207,6 +210,7 @@ QtObject {
             masterStats = r.stats
             masterAb = "B"
             studio.refreshRacks()
+            studio.markDirty()
             saveVersion("Auto · " + masterNames[sel], "auto", r.stats)
             status = "Master en vivo · " + masterNames[sel] + ": " + r.stats.lufs_i.toFixed(1) + " LUFS · pico " + r.stats.max_peak_db.toFixed(1) + " dB · " + r.stats.note
         })
@@ -302,6 +306,8 @@ QtObject {
                      (lastTuned ? " · voces afinadas" : "") + ". " + autoText(ev.automation || {}) +
                      " No se reproduce en vivo: " + ev.skipped.join(", ") + "." +
                      (ev.template_note ? " " + ev.template_note + "." : "")
+            studio.markDirty()
+            studio.history.flush(mixLabel)
             studio.toast("Mezcla automática aplicada: faders, paneo, efectos y automatizaciones que se mueven al reproducir")
         } else if (ev.type === "error") {
             busy = false; workingTrack = -1; status = "Error: " + ev.error

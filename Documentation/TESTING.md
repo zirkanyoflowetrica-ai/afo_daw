@@ -41,3 +41,9 @@ modelos) y pasó tras el arreglo. Tras los dos arreglos NO se repitieron las 61 
 Hub: pruebas propias, instalación aislada de Cantoria y AllForOne, e instalar/abrir/desinstalar el Setup. Programa
 instalado abierto: Inicio muestra las dos canciones y «Chico melancólico» abre con sus 12 pistas. Datos del usuario:
 111 archivos con la misma suma SHA-256 antes y después de instalar. Sin escucha humana ni equipo limpio.
+
+## 29-11-2026 · ALFA-02 y ALFA-04
+`tests/test_historial.py` con la ventana real: 37 operaciones deshechas y rehechas una a una, vuelta al principio y al final
+y guardar → abrir → comparar, sin diferencias. Caída: proceso matado a mitad de la canción y recuperada en otra sesión sin
+diferencias (la primera pasada falló por la propia prueba). test_project, test_actions, test_tutorial y test_scripts
+aprobadas. Autoprueba 215/215. Barra de recuperación revisada en captura. No se ha matado el EXE instalado.

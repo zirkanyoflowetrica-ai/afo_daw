@@ -52,7 +52,7 @@ Column {
     function insert() {
         var r = studio.call("fxAdd", trackId, "tune", 0)           // primero de la cadena, como en un estudio
         if (!r.ok) { studio.toast(r.error); return }
-        studio.fxCountChanged(); studio.dirty = true
+        studio.fxCountChanged(); studio.markDirty()
         load()
         if (mixer.tune.confirmed) useAnalysis()
         studio.toast("Afinador insertado al principio de la cadena de «" + trackName() + "»")
@@ -61,14 +61,14 @@ Column {
         if (!fx) return
         var r = studio.call("fxRemove", fx.id, trackId)
         if (!r.ok) { studio.toast(r.error); return }
-        studio.fxCountChanged(); studio.dirty = true; fx = null; hist = []
+        studio.fxCountChanged(); studio.markDirty(); fx = null; hist = []
     }
     function setP(id, v) {
         if (!fx) return
         if (!studio.autoWrite("fx", fx.id, id, v)) studio.call("fxParam", fx.id, id, v)
         var vals = fx.values.slice()
         for (var i = 0; i < desc.params.length; i++) if (desc.params[i].id === id) vals[i] = v
-        fx = Object.assign({}, fx, { values: vals }); studio.dirty = true
+        fx = Object.assign({}, fx, { values: vals }); studio.markDirty()
     }
     function releaseP(id) { if (fx) studio.autoRelease("fx", fx.id, id, pv(id)) }
     function trackName() { for (var i = 0; i < tracks.length; i++) if (tracks[i].id === trackId) return tracks[i].name; return "" }

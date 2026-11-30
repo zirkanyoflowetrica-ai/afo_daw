@@ -20,19 +20,21 @@ QtObject {
     function openSong(s) {
         if (s.hasAfo) return open(s.afo)
         if (!studio.engineOk) { studio.toast("Motor no disponible: no se puede abrir un proyecto"); return false }
-        clear()
+        clear(); fresh()
         file = ""; songTarget = s.afo; name = s.name
         var parts = String(s.path).replace(/\\/g, "/").split("/")
         where = { artist: parts[parts.length - 3], release: parts[parts.length - 2], song: parts[parts.length - 1] }
         studio.dirty = false
+        studio.history.reset()
         studio.toast("Canción nueva «" + s.name + "»: se guardará en su carpeta de la biblioteca")
         return true
     }
     // Proyecto suelto: sesión vacía, sin artista ni canción
     function newLoose() {
-        if (studio.engineOk) clear()
+        if (studio.engineOk) { clear(); fresh() }
         file = ""; songTarget = ""; name = ""; where = ({})
         studio.dirty = false
+        studio.history.reset()
     }
 
     function snapshot() {
@@ -81,6 +83,7 @@ QtObject {
         load(r.doc)
         file = r.path; name = r.name; where = r.where || ({}); songTarget = ""
         studio.dirty = false
+        studio.history.reset()
         studio.arrangeView.fitAll()            // el proyecto abierto se ve entero
         Qt.callLater(function () { studio.arrangeView.refresh(); studio.arrangeView.fitAll() })
         var miss = r.doc.missing || []
@@ -88,6 +91,30 @@ QtObject {
         return true
     }
 
+    // Copia de recuperación: se carga como el proyecto que era, con los cambios sin guardar
+    function recover(path) {
+        if (!studio.engineOk) { studio.toast("Motor no disponible: no se puede abrir un proyecto"); return false }
+        var r = studio.call("recoveryOpen", path)
+        if (!r.ok) { studio.toast(r.error); return false }
+        load(r.doc)
+        file = r.file; name = r.name; where = r.where || ({}); songTarget = ""
+        studio.history.reset()
+        var w = studio.call("recoverySave", JSON.stringify(snapshot()), file, name)
+        if (w.ok) studio.call("recoveryDiscard", path)
+        studio.dirty = true
+        Qt.callLater(function () { studio.arrangeView.refresh(); studio.arrangeView.fitAll() })
+        var miss = r.doc.missing || []
+        studio.toast("Recuperado: " + (name || "sin título") + (miss.length ? " · falta el audio de: " + miss.join(", ") : ""))
+        return true
+    }
+
+    // Proyecto nuevo: sin bucle, secciones, acordes ni tonalidad del anterior, y el master a 0 dB
+    function fresh() {
+        studio.setLoop(false, 0, 0, true)
+        studio.chords = []; studio.markers = []
+        studio.setSongKey("", "", true)
+        studio.setMaster(70); studio.call("setMasterCeiling", -1)
+    }
     // Vacía la sesión: pistas (y sus efectos) y la cadena del master
     function clear() {
         var s = studio
@@ -97,6 +124,84 @@ QtObject {
         s.vcas = []
         for (var i = s.tracks.length - 1; i >= 0; i--) s.removeTrackAt(i)
         s.call("fxRestore", 0, "[]")
+    }
+
+    // Una pista guardada, con su audio, sonido, efectos y automatización; devuelve sus ids nuevos
+    function loadTrack(d) {
+        var s = studio, sq = s.seq, mx = s.mixer
+        var id = -1, uid = ""
+        if (d.type === "audio") {
+            if (!d.path) return { id: -1, uid: "" }      // audio que ya no está: se avisa al final
+            var r = s.call("addAudioPath", d.path, d.name)
+            if (!r.ok) { s.toast(r.error); return { id: -1, uid: "" } }
+            s.addTrack(r.track, d.stem !== false)
+            id = r.track.id; uid = "a" + id
+        } else if (d.type === "ia") {
+            return { id: -1, uid: "" }                 // pistas de la antigua demostración: no tenían audio
+        } else {
+            var t = sq.mk(d.type, d.name)
+            ;["cfg", "roll", "pat", "clips", "midi", "midiSrc"].forEach(function (f) { if (d[f] !== undefined) t[f] = d[f] })
+            t.mute = !!d.mute; t.solo = !!d.solo
+            sq.push(t)
+            id = t.id; uid = t.uid
+            if (d.type === "voz" && d.path && id >= 0) {
+                var v = s.call("setTrackAudio", id, d.path, d.start || 0)
+                if (v.ok) {
+                    sq.replace(uid, { len: v.track.length_seconds, peaks: v.track.peaks, start: v.track.start_seconds || 0,
+                                      aclips: s.clipsOf(id) })
+                    mx.unlinkTrack(id); mx.linkTrack(v.track)
+                } else s.toast(v.error)
+            }
+        }
+        if (d.type === "audio") sq.replace(uid, { mute: !!d.mute, solo: !!d.solo })
+        if (d.aclips && id >= 0 && (d.type === "audio" || (d.type === "voz" && d.path))) {   // cortes (o todo borrado), volumen y fundidos
+            var ce = s.call("clipEdit", id, JSON.stringify({ op: "set", clips: d.aclips }))
+            if (ce.ok) sq.replace(uid, { aclips: ce.clips }); else s.toast(ce.error)
+        }
+        s.setTrackMixUid(uid, d.vol === undefined ? 70 : d.vol, d.pan === undefined ? 50 : d.pan)
+        var it = id >= 0 ? mx.itemOfTrack(id) : null
+        if (it && d.mix) { it.kind = d.mix.kind; it.role = d.mix.role; mx.touch() }
+        if (id >= 0 && d.fx && d.fx.length) {
+            var f = s.call("fxRestore", id, JSON.stringify(d.fx))
+            if (!f.ok) s.toast(f.error)
+        }
+        if (uid && d.color) sq.replace(uid, { color: d.color })       // F8: color de pista
+        if (uid && (d.takes || d.folder || d.fold || d.gen))   // F4: tomas y carpeta; F5: cómo se generó
+            sq.replace(uid, { takes: d.takes || [], take: d.take || 0, folder: d.folder || "", fold: !!d.fold, gen: d.gen || null })
+        if (id >= 0) {                                   // automatización del fader / paneo y modo
+            for (var p in (d.trackAuto || {})) s.call("trackAutoSet", id, p, JSON.stringify(d.trackAuto[p]))
+            if (d.autoMode) s.call("autoMode", id, d.autoMode)
+        }
+        return { id: id, uid: uid }
+    }
+    function loadVcas(list, id) {                           // G6: grupos VCA
+        ;(list || []).forEach(function (v) {
+            var g = studio.addVca(v.name)
+            if (!g) return
+            var ids = (v.members || []).map(id).filter(function (i) { return i !== undefined })
+            if (ids.length) studio.setVcaMembers(g.id, ids)
+            studio.setVcaPos(g.id, v.pos === undefined ? 70 : v.pos)
+        })
+    }
+    function loadAi(ai) {
+        var mx = studio.mixer
+        if (ai) {
+            if (ai.profile) mx.profile = ai.profile
+            if (ai.mode) mx.mode = ai.mode
+            if (ai.stepKnob !== undefined) mx.stepKnob = ai.stepKnob
+            if (ai.space !== undefined) mx.spaceKnob = ai.space
+            if (ai.masterSel !== undefined) mx.masterSel = ai.masterSel
+            mx.tuneStrength = ai.tuneStrength || 0
+            if (ai.tune) {
+                var c = ai.tune.confirmed
+                mx.setTune(ai.tune)
+                // La confirmación también vive en Python (mixsvc.approval): se repite con esa tonalidad
+                if (c) {
+                    mx.setTune({ mode: "Manual", key: c.key, scale: c.scale, bpm: c.bpm, confirmed: null })
+                    Qt.callLater(mx.confirmTune)
+                }
+            }
+        }
     }
 
     function load(doc) {
@@ -119,51 +224,9 @@ QtObject {
         var idOf = {}                                      // uid guardado → id nuevo del motor (envíos a buses Aux)
         var uidOf = {}                                     // uid guardado → uid nuevo (carpetas, F4)
         ;(doc.tracks || []).forEach(function (d) {
-            var id = -1, uid = ""
-            if (d.type === "audio") {
-                if (!d.path) return                        // audio que ya no está: se avisa al final
-                var r = s.call("addAudioPath", d.path, d.name)
-                if (!r.ok) { s.toast(r.error); return }
-                s.addTrack(r.track, d.stem !== false)
-                id = r.track.id; uid = "a" + id
-            } else if (d.type === "ia") {
-                return                                     // pistas de la antigua demostración: no tenían audio
-            } else {
-                var t = sq.mk(d.type, d.name)
-                ;["cfg", "roll", "pat", "clips", "midi", "midiSrc"].forEach(function (f) { if (d[f] !== undefined) t[f] = d[f] })
-                t.mute = !!d.mute; t.solo = !!d.solo
-                sq.push(t)
-                id = t.id; uid = t.uid
-                if (d.type === "voz" && d.path && id >= 0) {
-                    var v = s.call("setTrackAudio", id, d.path, d.start || 0)
-                    if (v.ok) {
-                        sq.replace(uid, { len: v.track.length_seconds, peaks: v.track.peaks, start: v.track.start_seconds || 0,
-                                          aclips: s.clipsOf(id) })
-                        mx.unlinkTrack(id); mx.linkTrack(v.track)
-                    } else s.toast(v.error)
-                }
-            }
-            if (d.type === "audio") sq.replace(uid, { mute: !!d.mute, solo: !!d.solo })
-            if (d.aclips && d.aclips.length && id >= 0) {    // cortes, volumen y fundidos guardados
-                var ce = s.call("clipEdit", id, JSON.stringify({ op: "set", clips: d.aclips }))
-                if (ce.ok) sq.replace(uid, { aclips: ce.clips }); else s.toast(ce.error)
-            }
-            s.setTrackMixUid(uid, d.vol === undefined ? 70 : d.vol, d.pan === undefined ? 50 : d.pan)
-            var it = id >= 0 ? mx.itemOfTrack(id) : null
-            if (it && d.mix) { it.kind = d.mix.kind; it.role = d.mix.role; mx.touch() }
-            if (id >= 0 && d.fx && d.fx.length) {
-                var f = s.call("fxRestore", id, JSON.stringify(d.fx))
-                if (!f.ok) s.toast(f.error)
-            }
-            if (uid && d.color) sq.replace(uid, { color: d.color })       // F8: color de pista
-            if (id >= 0 && d.uid) idOf[d.uid] = id
-            if (uid && d.uid) uidOf[d.uid] = uid
-            if (uid && (d.takes || d.folder || d.fold || d.gen))   // F4: tomas y carpeta; F5: cómo se generó
-                sq.replace(uid, { takes: d.takes || [], take: d.take || 0, folder: d.folder || "", fold: !!d.fold, gen: d.gen || null })
-            if (id >= 0) {                                   // automatización del fader / paneo y modo
-                for (var p in (d.trackAuto || {})) s.call("trackAutoSet", id, p, JSON.stringify(d.trackAuto[p]))
-                if (d.autoMode) s.call("autoMode", id, d.autoMode)
-            }
+            var t = loadTrack(d)
+            if (t.id >= 0 && d.uid) idOf[d.uid] = t.id
+            if (t.uid && d.uid) uidOf[d.uid] = t.uid
         })
         s.tracks = s.tracks.map(function (t) {              // la carpeta apunta al uid nuevo de su pista
             return t.folder ? Object.assign({}, t, { folder: uidOf[t.folder] || "" }) : t })
@@ -185,13 +248,7 @@ QtObject {
                 if (!k.ok) s.toast(k.error)
             })
         })
-        ;(doc.vcas || []).forEach(function (v) {            // G6: grupos VCA
-            var g = s.addVca(v.name)
-            if (!g) return
-            var ids = (v.members || []).map(function (u) { return idOf[u] }).filter(function (i) { return i !== undefined })
-            if (ids.length) s.setVcaMembers(g.id, ids)
-            s.setVcaPos(g.id, v.pos === undefined ? 70 : v.pos)
-        })
+        loadVcas(doc.vcas, function (u) { return idOf[u] })
         ;(doc.tracks || []).forEach(function (d) {          // G5: congelar al final, con efectos y envíos ya puestos
             if (!d.frozen || idOf[d.uid] === undefined || !uidOf[d.uid]) return
             var z = s.call("trackFreeze", idOf[d.uid], true)
@@ -199,24 +256,7 @@ QtObject {
         })
         s.call("setMasterCeiling", doc.master_ceiling === undefined ? -1 : doc.master_ceiling)
         mx.masterStats = null
-        var ai = doc.ai
-        if (ai) {
-            if (ai.profile) mx.profile = ai.profile
-            if (ai.mode) mx.mode = ai.mode
-            if (ai.stepKnob !== undefined) mx.stepKnob = ai.stepKnob
-            if (ai.space !== undefined) mx.spaceKnob = ai.space
-            if (ai.masterSel !== undefined) mx.masterSel = ai.masterSel
-            mx.tuneStrength = ai.tuneStrength || 0
-            if (ai.tune) {
-                var c = ai.tune.confirmed
-                mx.setTune(ai.tune)
-                // La confirmación también vive en Python (mixsvc.approval): se repite con esa tonalidad
-                if (c) {
-                    mx.setTune({ mode: "Manual", key: c.key, scale: c.scale, bpm: c.bpm, confirmed: null })
-                    Qt.callLater(mx.confirmTune)
-                }
-            }
-        }
+        loadAi(doc.ai)
         mx.versions = doc.masterVersions || []
         mx.versionSel = doc.versionSel === undefined ? -1 : doc.versionSel
         s.syncTrackStates()
