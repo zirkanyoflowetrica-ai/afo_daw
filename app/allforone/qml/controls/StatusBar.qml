@@ -42,6 +42,27 @@ Rectangle {
             MouseArea { id: devMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: root.studio.openAudioSettings() }
         }
+        Rectangle {                                  // carga del motor de audio y cortes
+            id: perf
+            objectName: "perfMeter"
+            readonly property int cuts: Math.max(0, root.studio.xruns - root.studio.xrunsSeen)
+            readonly property bool hot: root.studio.cpu >= 80
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.studio.engineOk && !root.noAudio
+            width: perfText.implicitWidth + 16; height: 22; radius: Theme.radius
+            color: cuts || hot ? Theme.rec : perfMouse.containsMouse ? Theme.pn2 : "transparent"
+            Text {
+                id: perfText
+                anchors.centerIn: parent
+                text: "CPU " + Math.round(root.studio.cpu) + " %" + (perf.cuts ? " · ⚠ " + perf.cuts + (perf.cuts === 1 ? " corte" : " cortes") : "")
+                color: perf.cuts || perf.hot ? Theme.inkOnColor : Theme.ink
+                font.family: Theme.font; font.pixelSize: 12; font.weight: 600
+            }
+            ToolTipLite { show: perfMouse.containsMouse
+                          text: "Tiempo que usa el motor de cada búfer. Si hay cortes: sube el búfer en Audio o congela pistas. Clic: poner los cortes a 0" }
+            MouseArea { id: perfMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: root.studio.xrunsSeen = root.studio.xruns }
+        }
         Text {                                       // proyecto y cambios sin guardar
             anchors.verticalCenter: parent.verticalCenter
             text: (root.studio.project.name || "Sin título") + (root.studio.dirty ? "  ● cambios sin guardar (Ctrl+S)" : "  ✓ guardado")

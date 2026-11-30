@@ -24,7 +24,13 @@ Column {
     }
     // F6: Ctrl+Z en el Mezclador deshace la mezcla automática
     property var sends: ({})                    // id de pista → [{aux, db, pre}]
-    readonly property var auxes: (studio ? studio.tracks : []).filter(function (t) { return t.type === "aux" && t.id >= 0 })
+    // lo que se dibuja: mientras se abre o se vacía un proyecto no se rehace nada, solo al acabar
+    property var shown: []
+    function follow() { if (studio && !studio.project.loading) shown = studio.tracks }
+    Connections { target: root.studio; function onTracksChanged() { root.follow() } }
+    Connections { target: root.studio ? root.studio.project : null; function onLoadingChanged() { root.follow() } }
+    onStudioChanged: follow()
+    readonly property var auxes: shown.filter(function (t) { return t.type === "aux" && t.id >= 0 })
     readonly property int sendRows: Math.min(4, auxes.length)
     readonly property int sendsH: auxes.length ? 20 + sendRows * 28 : 0
     readonly property int sendCount: { var n = 0; for (var k in sends) n += (sends[k] || []).length; return n }
@@ -41,11 +47,15 @@ Column {
         ids.push(0)
         var r = studio.call("dawLanes", JSON.stringify(ids))
         if (!r.ok) return
+        var j = JSON.stringify(r.tracks)
+        if (j === lastLanes) return             // igual que estaba: no se rehace ninguna tira
+        lastLanes = j
         lanes = r.tracks
         var s = {}
         for (var k in r.tracks) s[k] = r.tracks[k].sends || []
         sends = s
     }
+    property string lastLanes: ""
     function info(id) { return lanes[String(id)] || { inserts: [], sends: [] } }
     // Envío de una pista a un bus: −∞ (db <= −100) lo quita
     function sendOf(tid, auxId) {
@@ -161,11 +171,10 @@ Column {
                     x: 6; y: 5
                     spacing: root.gapX
                     Repeater {
-                        model: root.studio.tracks
+                        model: KeyedModel { id: stripModel; rows: root.shown }
                         Strip {
-                            required property var modelData
-                            required property int index
-                            track: modelData
+                            required property string mkey
+                            track: stripModel.map[mkey]
                         }
                     }
                     Repeater {                       // G6: grupos VCA, delante del master
@@ -237,7 +246,7 @@ Column {
     property real fitHeight: 0
     // las tiras se reparten el ancho (112-150 px); si no caben, se desplazan
     readonly property int gapX: 6
-    readonly property int stripN: Math.max(1, studio.tracks.length + studio.vcas.length)
+    readonly property int stripN: Math.max(1, shown.length + studio.vcas.length)
     readonly property int stripW: Math.max(112, Math.min(150, Math.floor((width - 170 - stripN * gapX) / stripN)))
     readonly property real stripH: fixedH + insertsH + faderH
     readonly property string rackName: {

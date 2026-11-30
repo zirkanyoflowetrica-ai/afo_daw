@@ -41,6 +41,7 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
+ChangesAssociations=yes
 RestartApplications=no
 
 [Languages]
@@ -63,6 +64,12 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 [Icons]
 Name: "{autoprograms}\AllForOne"; Filename: "{app}\AllForOne.exe"; WorkingDir: "{app}"
 Name: "{autodesktop}\AllForOne"; Filename: "{app}\AllForOne.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+
+[Registry]
+Root: HKCU; Subkey: "Software\Classes\.afo"; ValueType: string; ValueData: "AllForOne.Proyecto"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\AllForOne.Proyecto"; ValueType: string; ValueData: "Proyecto de AllForOne"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\AllForOne.Proyecto\DefaultIcon"; ValueType: string; ValueData: "{app}\AllForOne.exe,0"
+Root: HKCU; Subkey: "Software\Classes\AllForOne.Proyecto\shell\open\command"; ValueType: string; ValueData: """{app}\AllForOne.exe"" ""%1"""
 
 [Run]
 Filename: "{app}\AllForOne.exe"; Description: "Abrir AllForOne"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent

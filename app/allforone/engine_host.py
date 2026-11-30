@@ -370,9 +370,13 @@ class EngineHost:
         return out
 
     # --- efectos nativos -------------------------------------------------------------
-    @staticmethod
-    def effect_catalog() -> list[dict]:
-        return afo_audio.effect_catalog() if afo_audio is not None else []
+    _catalog = []                   # no cambia mientras el programa está abierto: se lee una vez
+
+    @classmethod
+    def effect_catalog(cls) -> list[dict]:
+        if not cls._catalog and afo_audio is not None:
+            cls._catalog = afo_audio.effect_catalog()
+        return cls._catalog
 
     def add_test_tone(self) -> dict:
         path = paths.media_dir() / "tono_prueba_440Hz.wav"
@@ -411,7 +415,15 @@ class EngineHost:
             "mloud": _loud(lv["master_loud"]) if "master_loud" in lv else None,
             "rec": self._rec_state(),
             "preview": self.engine.preview_playing(),
+            "perf": self.performance(),
         }
+
+    def performance(self) -> list:
+        """[carga del motor de audio en %, cortes] desde que se abrió el dispositivo."""
+        if not hasattr(self.engine, "performance"):
+            return [0, 0]
+        p = self.engine.performance()
+        return [round(100 * p["cpu"], 1), p["xruns"]]
 
     def _rec_state(self) -> dict | None:
         r = self.engine.record_state()

@@ -180,6 +180,40 @@ struct Engine::Impl
     std::map<int, std::unique_ptr<TrackSlot>> slots;
     int nextId = 1;
 
+    // Sonda de latencia: un callback más del dispositivo, solo mientras se mide
+    struct LatencyProbe : public juce::AudioIODeviceCallback
+    {
+        LatencyProbe (int channels, double sr) : burst (Engine::latencyBurst()), rate (sr)
+        {
+            in.setSize (juce::jlimit (1, 8, channels), juce::roundToInt (sr * 1.0) + (int) burst.size());
+            in.clear();
+        }
+        void audioDeviceIOCallbackWithContext (const float* const* inputs, int numIn, float* const* outputs, int numOut, int n,
+                                               const juce::AudioIODeviceCallbackContext&) override
+        {
+            for (int o = 0; o < numOut; ++o)
+                if (outputs[o] != nullptr)
+                    for (int i = 0; i < n; ++i)
+                        outputs[o][i] = pos + i < (int) burst.size() && o < 2 ? burst[(size_t) (pos + i)] : 0.0f;
+            const int room = juce::jmin (n, in.getNumSamples() - pos);
+            for (int c = 0; c < in.getNumChannels() && c < numIn && room > 0; ++c)
+                if (inputs[c] != nullptr)
+                    in.copyFrom (c, pos, inputs[c], room);
+            pos += juce::jmax (0, room);
+            if (room < n)
+                full = true;
+        }
+        void audioDeviceAboutToStart (juce::AudioIODevice*) override {}
+        void audioDeviceStopped() override {}
+        std::vector<float> burst;
+        juce::AudioBuffer<float> in;
+        double rate = 48000;
+        int pos = 0, reported = 0;
+        std::atomic<bool> full { false };
+    };
+    std::unique_ptr<LatencyProbe> probe;
+    LatencyResult latency;
+
     te::LevelMeasurer::Client masterClient;
     AfoMasterPlugin* master = nullptr;          // pertenece al Edit
     AfoMeterPlugin* masterLoud = nullptr;       // sonoridad tras la sección master
@@ -263,6 +297,8 @@ struct Engine::Impl
         if (edit != nullptr)
             edit->getTransport().stop (false, true);
 
+        if (probe != nullptr)
+            engine->getDeviceManager().deviceManager.removeAudioCallback (probe.get());
         windows.clear();                         // las ventanas de los plugins, antes que los plugins
         detachMasterMeter();
         if (armedInput != nullptr)
@@ -2076,6 +2112,121 @@ std::string Engine::setAudioDevice (const std::string& typeName, const std::stri
     impl->attachMasterMeter();
     impl->relinkAllLabs();                       // la latencia de cada rama, en muestras de la frecuencia nueva
     return toStd (err);
+}
+
+Performance Engine::performance() const
+{
+    auto& dm = impl->engine->getDeviceManager().deviceManager;
+    return { dm.getCpuUsage(), dm.getXRunCount() };
+}
+
+std::vector<float> Engine::latencyBurst()
+{
+    // 100 ms de ruido de media banda (−12 dB de pico), siempre el mismo: su autocorrelación es una aguja
+    constexpr int n = 4800;
+    std::vector<float> x ((size_t) n);
+    juce::Random r (20261129);
+    float low = 0;
+    for (int i = 0; i < n; ++i)
+    {
+        const float w = r.nextFloat() * 2.0f - 1.0f;
+        low += 0.45f * (w - low);
+        const float edge = (float) juce::jmin (i, n - 1 - i) / 240.0f;
+        x[(size_t) i] = 0.25f * juce::jmin (1.0f, edge) * juce::jlimit (-1.0f, 1.0f, low * 1.8f);
+    }
+    return x;
+}
+
+std::pair<int, double> Engine::findLatencyBurst (const std::vector<float>& rec)
+{
+    const auto ref = latencyBurst();
+    const int n = (int) ref.size(), m = (int) rec.size() - n;
+    if (m < 8)
+        return { -1, 0.0 };
+    int best = -1;
+    double peak = 0, sum = 0;
+    for (int d = 0; d < m; ++d)
+    {
+        float c = 0;
+        for (int i = 0; i < n; ++i)
+            c += ref[(size_t) i] * rec[(size_t) (d + i)];
+        const double a = std::abs ((double) c);
+        sum += a * a;
+        if (a > peak) { peak = a; best = d; }
+    }
+    const double rms = std::sqrt (sum / m);
+    const double conf = rms > 1.0e-12 ? peak / rms : 0.0;
+    return { conf >= 8.0 ? best : -1, conf };
+}
+
+std::string Engine::latencyStart()
+{
+    requireMessageThread();
+    auto& dm = impl->engine->getDeviceManager().deviceManager;
+    auto* dev = dm.getCurrentAudioDevice();
+    if (dev == nullptr)
+        return "No hay dispositivo de audio abierto";
+    if (dev->getActiveInputChannels().isZero())
+        return "Elige antes una entrada en Audio: sin entrada no se puede medir";
+    if (impl->edit->getTransport().isPlaying())
+        return "Detén la reproducción para medir";
+    if (impl->probe != nullptr)
+        dm.removeAudioCallback (impl->probe.get());
+    impl->probe = std::make_unique<Impl::LatencyProbe> (dev->getActiveInputChannels().countNumberOfSetBits(), dev->getCurrentSampleRate());
+    impl->probe->reported = dev->getInputLatencyInSamples() + dev->getOutputLatencyInSamples();
+    impl->latency = {};
+    impl->latency.running = true;
+    dm.addAudioCallback (impl->probe.get());
+    return {};
+}
+
+LatencyResult Engine::latencyResult()
+{
+    requireMessageThread();
+    auto& r = impl->latency;
+    if (! r.running || impl->probe == nullptr || ! impl->probe->full.load())
+    {
+        r.adjustMs = recordAdjustMs();
+        return r;
+    }
+    impl->engine->getDeviceManager().deviceManager.removeAudioCallback (impl->probe.get());
+    auto& p = *impl->probe;
+    const double sr = p.rate;
+    r.running = false; r.done = true;
+    r.reportedMs = 1000.0 * p.reported / sr;
+    for (int c = 0; c < p.in.getNumChannels(); ++c)
+    {
+        std::vector<float> x (p.in.getReadPointer (c), p.in.getReadPointer (c) + p.in.getNumSamples());
+        auto [at, conf] = findLatencyBurst (x);
+        if (conf > r.confidence)
+        {
+            r.confidence = conf; r.channel = c;
+            r.valid = at >= 0; r.samples = juce::jmax (0, at);
+        }
+    }
+    r.ms = 1000.0 * r.samples / sr;
+    r.adjustMs = recordAdjustMs();
+    impl->probe.reset();
+    return r;
+}
+
+void Engine::setRecordAdjustMs (double ms)
+{
+    requireMessageThread();
+    auto& tdm = impl->engine->getDeviceManager();
+    for (int i = 0; i < tdm.getNumWaveInDevices(); ++i)
+        if (auto* w = tdm.getWaveInDevice (i))
+            w->setRecordAdjustmentMs (ms);
+    tdm.saveSettings();
+}
+
+double Engine::recordAdjustMs() const
+{
+    auto& tdm = impl->engine->getDeviceManager();
+    for (int i = 0; i < tdm.getNumWaveInDevices(); ++i)
+        if (auto* w = tdm.getWaveInDevice (i))
+            return w->getRecordAdjustmentMs();
+    return 0.0;
 }
 
 bool Engine::showAudioControlPanel()

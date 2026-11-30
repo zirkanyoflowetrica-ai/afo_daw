@@ -13,6 +13,10 @@ QtObject {
     // una canción que aún no tiene .afo, el archivo donde se guardará la primera vez
     property var where: ({})
     property string songTarget: ""
+    property var missingFiles: []               // lo que no apareció al abrir: {path, name, size}
+    property var lost: []                       // pistas cuyo audio falta: se guardan tal cual hasta que aparezca
+    property var opened: null                   // documento abierto al que le faltan archivos
+    property bool packing: false
     readonly property string title: where.artist ? where.artist + " · " + where.release + " · " + where.song
                                                  : (name ? name : "Proyecto suelto")
 
@@ -52,7 +56,7 @@ QtObject {
                   tuneStrength: mx.tuneStrength,
                   tune: { mode: mx.tune.mode, key: mx.tune.key, scale: mx.tune.scale, bpm: mx.tune.bpm, method: mx.tune.method,
                           voices: mx.tune.voices, confirmed: mx.tune.confirmed, status: mx.tune.status } },
-            tracks: s.tracks.map(function (t) {
+            tracks: withLost(s.tracks.map(function (t) {
                 var it = t.id >= 0 ? mx.itemOfTrack(t.id) : null
                 return { uid: t.uid, id: t.id, type: t.type, name: t.name, vol: t.vol, pan: t.pan, mute: t.mute, solo: t.solo,
                          cfg: t.cfg || {}, roll: t.roll || {}, pat: t.pat || {}, clips: t.clips || [], start: t.start || 0,
@@ -61,10 +65,16 @@ QtObject {
                          folder: t.folder || undefined, fold: t.fold || undefined, gen: t.gen || undefined, color: t.color || undefined,
                          frozen: t.frozen || undefined,
                          stem: !!it, mix: it ? { kind: it.kind, role: it.role } : null }
-            })
+            }))
         }
     }
 
+    // Las pistas cuyo audio falta, en su sitio
+    function withLost(list) {
+        var out = list.slice()
+        lost.forEach(function (l) { out.splice(Math.min(l.at, out.length), 0, l.doc) })
+        return out
+    }
     // saveAs: elegir archivo aunque ya tenga uno
     function save(saveAs) {
         if (!studio.engineOk) { studio.toast("Motor no disponible: no se puede guardar el proyecto"); return false }
@@ -86,9 +96,46 @@ QtObject {
         studio.history.reset()
         studio.arrangeView.fitAll()            // el proyecto abierto se ve entero
         Qt.callLater(function () { studio.arrangeView.refresh(); studio.arrangeView.fitAll() })
-        var miss = r.doc.missing || []
-        studio.toast("Proyecto abierto: " + r.name + (miss.length ? " · falta el audio de: " + miss.join(", ") : ""))
+        studio.toast("Proyecto abierto: " + r.name)
+        askMissing(r.doc)
         return true
+    }
+    // Faltan archivos: se enseñan y se ofrece buscarlos
+    function askMissing(doc) {
+        opened = missingFiles.length ? doc : null
+        if (missingFiles.length) studio.missingBox.open(); else studio.missingBox.close()
+    }
+    function find(folder) {
+        if (!opened) return false
+        var r = studio.call("projectFind", JSON.stringify(opened), file, folder || "")
+        if (!r.ok) { if (!r.cancelled) studio.toast(r.error); return false }
+        if (!r.found) { studio.toast("En esa carpeta no está ninguno"); return false }
+        load(r.doc)
+        studio.history.reset()
+        studio.dirty = true
+        Qt.callLater(function () { studio.arrangeView.refresh(); studio.arrangeView.fitAll() })
+        studio.toast("Encontrados: " + r.found + (missingFiles.length ? " · faltan " + missingFiles.length : ""))
+        askMissing(r.doc)
+        return true
+    }
+    // Copia completa en otra carpeta: el proyecto y todos sus archivos
+    function pack(dest) {
+        if (!studio.engineOk) { studio.toast("Motor no disponible: no se puede guardar el proyecto"); return false }
+        if (packing) { studio.toast("Ya se está haciendo una copia"); return false }
+        var d = JSON.stringify(snapshot()), n = name || "Proyecto"
+        var r = dest ? studio.call("projectPackTo", d, n, dest) : studio.call("projectPack", d, n)
+        if (!r.ok) { if (!r.cancelled) studio.toast(r.error); return false }
+        packing = true
+        studio.toast("Copiando el proyecto con todo…")
+        return true
+    }
+    property var lastPack: null
+    function onPack(ev) {
+        packing = false; lastPack = ev
+        if (!ev.ok) { studio.toast(ev.error); return }
+        studio.toast("Copia completa: " + ev.files + " archivos, " + Math.max(1, Math.round(ev.size / 1048576)) + " MB"
+                     + (ev.missing.length ? " · no estaban " + ev.missing.length : "")
+                     + (ev.plugins.length ? " · el otro equipo necesita: " + ev.plugins.join(", ") : "") + " · " + ev.path)
     }
 
     // Copia de recuperación: se carga como el proyecto que era, con los cambios sin guardar
@@ -103,8 +150,8 @@ QtObject {
         if (w.ok) studio.call("recoveryDiscard", path)
         studio.dirty = true
         Qt.callLater(function () { studio.arrangeView.refresh(); studio.arrangeView.fitAll() })
-        var miss = r.doc.missing || []
-        studio.toast("Recuperado: " + (name || "sin título") + (miss.length ? " · falta el audio de: " + miss.join(", ") : ""))
+        studio.toast("Recuperado: " + (name || "sin título"))
+        askMissing(r.doc)
         return true
     }
 
@@ -117,13 +164,17 @@ QtObject {
     }
     // Vacía la sesión: pistas (y sus efectos) y la cadena del master
     function clear() {
-        var s = studio
+        var s = studio, was = loading
+        loading = true
         if (s.seq.recording) s.seq.stopTake(true)
         s.call("stop")
         s.vcas.forEach(function (v) { s.call("vcaRemove", v.id) })      // G6
         s.vcas = []
+        lost = []; missingFiles = []; opened = null
+        s.rackTrack = -1                            // si no, los paneles del canal se rehacen con cada pista que se quita
         for (var i = s.tracks.length - 1; i >= 0; i--) s.removeTrackAt(i)
         s.call("fxRestore", 0, "[]")
+        loading = was
     }
 
     // Una pista guardada, con su audio, sonido, efectos y automatización; devuelve sus ids nuevos
@@ -131,7 +182,7 @@ QtObject {
         var s = studio, sq = s.seq, mx = s.mixer
         var id = -1, uid = ""
         if (d.type === "audio") {
-            if (!d.path) return { id: -1, uid: "" }      // audio que ya no está: se avisa al final
+            if (!d.path) return { id: -1, uid: "" }
             var r = s.call("addAudioPath", d.path, d.name)
             if (!r.ok) { s.toast(r.error); return { id: -1, uid: "" } }
             s.addTrack(r.track, d.stem !== false)
@@ -223,13 +274,23 @@ QtObject {
         for (var k in h) if (["inst", "drums", "ia", "cinta"].indexOf(k) >= 0) s.setHidden(k, !!h[k])
         var idOf = {}                                      // uid guardado → id nuevo del motor (envíos a buses Aux)
         var uidOf = {}                                     // uid guardado → uid nuevo (carpetas, F4)
+        missingFiles = doc.missingFiles || []
         ;(doc.tracks || []).forEach(function (d) {
+            if (d.lost) return
             var t = loadTrack(d)
             if (t.id >= 0 && d.uid) idOf[d.uid] = t.id
             if (t.uid && d.uid) uidOf[d.uid] = t.uid
         })
         s.tracks = s.tracks.map(function (t) {              // la carpeta apunta al uid nuevo de su pista
             return t.folder ? Object.assign({}, t, { folder: uidOf[t.folder] || "" }) : t })
+        var gone = []
+        ;(doc.tracks || []).forEach(function (d, i) {       // pistas sin su audio: se guardan como estaban, apuntando a los uid nuevos
+            if (!d.lost) return
+            gone.push({ at: i, doc: Object.assign({}, d, { id: -1, uid: "perdida" + Date.now() + i, folder: uidOf[d.folder] || undefined,
+                sends: (d.sends || []).map(function (e) { return Object.assign({}, e, { to: uidOf[e.to] || "" }) }).filter(function (e) { return e.to }),
+                fx: (d.fx || []).map(function (f) { return f.keyFrom ? Object.assign({}, f, { keyFrom: uidOf[f.keyFrom] || "" }) : f }) }) })
+        })
+        lost = gone
         ;(doc.tracks || []).forEach(function (d) {          // envíos: cuando ya existen todos los buses
             ;(d.sends || []).forEach(function (e) {
                 if (idOf[d.uid] === undefined || idOf[e.to] === undefined) return
@@ -263,5 +324,6 @@ QtObject {
         s.refreshRacks()
         s.fxCountChanged()
         loading = false
+        s.followSelection(s.tracks[s.selected])
     }
 }

@@ -32,8 +32,14 @@ Rectangle {
     readonly property int rowH: 70
     readonly property int laneH: 58
     readonly property real beat: 60 / Math.max(40, studio ? studio.bpm : 96)
+    // lo que se dibuja: mientras se abre o se vacía un proyecto no se rehace nada, solo al acabar
+    property var shown: []
+    function follow() { if (studio && !studio.project.loading) shown = studio.tracks }
+    Connections { target: root.studio; function onTracksChanged() { root.follow() } }
+    Connections { target: root.studio ? root.studio.project : null; function onLoadingChanged() { root.follow() } }
+    onStudioChanged: follow()
     readonly property var rows: {
-        var t = studio ? studio.tracks : [], shut = {}
+        var t = shown, shut = {}
         t.forEach(function (k) { if (k.fold) shut[k.uid] = true })
         // F4: una carpeta plegada esconde sus pistas en el Arreglo (siguen sonando: ocultar ≠ silenciar)
         return t.filter(function (k) { return !(k.folder && shut[k.folder]) })
@@ -41,7 +47,7 @@ Rectangle {
     }
     readonly property real songLen: {
         var m = 16 * 4 * beat
-        ;(studio ? studio.tracks : []).forEach(function (t) {
+        ;shown.forEach(function (t) {
             ;(t.aclips || []).forEach(function (c) { m = Math.max(m, c.start + c.length) })
             if (!(t.aclips || []).length && t.len) m = Math.max(m, (t.start || 0) + t.len)
             ;(t.midi || []).forEach(function (n) { m = Math.max(m, (n[0] + n[1]) * beat) })
@@ -53,7 +59,7 @@ Rectangle {
     }
     readonly property int laneCount: { var n = 0; for (var k in lanes) n += (lanes[k].lanes || []).length; return n }
     readonly property int insertCount: { var n = 0; for (var k in lanes) n += (lanes[k].inserts || []).length; return n }
-    readonly property var auxes: (studio ? studio.tracks : []).filter(function (t) { return t.type === "aux" && t.id >= 0 })
+    readonly property var auxes: shown.filter(function (t) { return t.type === "aux" && t.id >= 0 })
 
     function refresh() {
         if (!studio || !studio.engineOk || !visible) return
@@ -61,6 +67,9 @@ Rectangle {
         ids.push(0)
         var r = studio.call("dawLanes", JSON.stringify(ids))
         if (!r.ok) return
+        var j = JSON.stringify(r.tracks)
+        if (j === lastLanes) return
+        lastLanes = j
         lanes = r.tracks
     }
     function addAux() {
@@ -156,6 +165,7 @@ Rectangle {
     Shortcut { sequence: "S"; enabled: root.keys && !!root.clipUid; onActivated: root.splitAt(root.clipUid, root.clipSel, root.studio.posSec) }
     Shortcut { sequences: [StandardKey.Delete, "Backspace"]; enabled: root.keys && !!root.selInfo; onActivated: root.removeSel() }
     Shortcut { sequence: "Ctrl+D"; enabled: root.keys && !!root.selInfo; onActivated: root.dupSel() }
+    property string lastLanes: ""
     function info(id) { return lanes[String(id)] || { inserts: [], lanes: [] } }
     function colorOf(t) { return studio.trackColor(t) }
     function kindOf(t) {
@@ -507,10 +517,11 @@ Rectangle {
             id: col
             width: flick.contentWidth
             Repeater {
-                model: root.rows
+                model: KeyedModel { id: rowModel; rows: root.rows }
                 Column {
                     id: trk
-                    required property var modelData
+                    required property string mkey
+                    readonly property var modelData: rowModel.map[mkey]
                     required property int index
                     readonly property var t: modelData
                     readonly property var inf: root.info(t.id)

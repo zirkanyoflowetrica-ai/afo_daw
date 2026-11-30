@@ -25,7 +25,7 @@ QtObject {
     }
     function doc() {                           // lo que se guarda, sin los borradores del laboratorio
         var d = pj.snapshot()
-        d.tracks = d.tracks.filter(function (t) { var x = sq.trackOf(t.uid); return !x || !x.lab })
+        d.tracks = d.tracks.filter(function (t) { var x = sq.trackOf(t.uid); return !t.lost && (!x || !x.lab) })
         return d
     }
     function reset() {

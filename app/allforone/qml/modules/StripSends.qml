@@ -25,10 +25,11 @@ Item {
             id: sendCol
             width: parent.width; spacing: 4
             Repeater {
-                model: sd.mix.auxes
+                model: KeyedModel { id: auxModel; rows: sd.mix.auxes }
                 Item {
                     id: sr
-                    required property var modelData
+                    required property string mkey
+                    readonly property var modelData: auxModel.map[mkey]
                     readonly property var snd: sd.mix.sendOf(sd.tid, modelData.id)
                     readonly property real pos: snd ? sd.mix.sendPos(snd.db) : 0
                     readonly property bool pre: !!(snd && snd.pre)

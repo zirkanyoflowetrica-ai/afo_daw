@@ -26,3 +26,12 @@ del proyecto compartiendo lo que no cambia y al deshacer solo se aplica la difer
 en datos/recuperacion como mucho cada 10 s con cambios sin guardar; Inicio la ofrece si el proceso ya no existe. Descartar
 mueve a `.papelera`, no borra. Arreglado de paso: pista de audio sin clips volvía con el audio entero; el bucle no se podía
 quitar; proyecto nuevo heredaba bucle, acordes, marcas, tono y techo del anterior.
+
+## ALFA-06, ALFA-07 y ALFA-15 · 29-11-2026 · Claude
+**Proyecto que viaja:** Archivo › «Guardar copia con todo…» copia al proyecto todos sus audios (pistas, tomas, clips, samples,
+Convolution, Match EQ, Reference) con rutas relativas; al abrir con archivos que faltan, se buscan en una carpeta por nombre y
+tamaño; seguir sin ellos no pierde pistas ni efectos (se guardan y vuelven). **.afo:** el instalador registra la extensión; un
+segundo doble clic se lo pasa a la ventana abierta. **Carga:** barra de estado con CPU y cortes; Audio › Medir latencia,
+Compensar y Quitar corrección. **Rendimiento:** Arreglo y Mezclador ya no rehacen todas las tiras con cada cambio
+(`KeyedModel.qml`: de 48 a 3 ms con 24 pistas) ni mientras se abre un proyecto; abrir 64 pistas con 124 efectos, de 128–212 s
+a 9 s, sin crecer en memoria.

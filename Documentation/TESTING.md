@@ -47,3 +47,10 @@ instalado abierto: Inicio muestra las dos canciones y «Chico melancólico» abr
 y guardar → abrir → comparar, sin diferencias. Caída: proceso matado a mitad de la canción y recuperada en otra sesión sin
 diferencias (la primera pasada falló por la propia prueba). test_project, test_actions, test_tutorial y test_scripts
 aprobadas. Autoprueba 215/215. Barra de recuperación revisada en captura. No se ha matado el EXE instalado.
+
+## 29-11-2026 · ALFA-06, ALFA-07 y ALFA-15
+34 pruebas aprobadas (historial, project, actions, rendimiento, tutorial, scripts): viaje de un proyecto a otra carpeta con los
+originales movidos, búsqueda de lo que falta, latencia a la muestra sobre grabaciones sintéticas (ruido, inversión, rebote) y
+sin señal no inventa. Dos procesos reales: el segundo `.afo` llega a la ventana abierta y el segundo proceso termina.
+Autoprueba de la ventana aprobada. Ensayo de aguante: 64 pistas, 124 efectos, CPU media 7,2 % y máxima 7,9 %, 0 cortes a 480
+muestras, abrir 8,7–9,0 s, memoria estable en 2,4 GB. Falta: 1 h y 50 aperturas; latencia con hardware real; `.afo` desde el EXE.

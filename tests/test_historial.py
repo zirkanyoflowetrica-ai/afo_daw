@@ -42,6 +42,19 @@ def test_se_recupera_la_cancion_si_el_programa_se_cae(tmp_path):
     assert o["nombre"] == "Mi canción" and o["sucio"] and o["quedan"] == 0 and o["papelera"] == 1
 
 
+@motor
+def test_el_proyecto_viaja_con_todo_y_encuentra_lo_que_falta(tmp_path):
+    a = run("viajar", tmp_path, tmp_path / "data")
+    assert "rc" not in a, a
+    o = run("llegar", tmp_path, tmp_path / "data2")
+    print(json.dumps(o, ensure_ascii=False, indent=1))
+    assert o["copia"]["ok"] and o["copia"]["missing"] == [] and o["copia"]["files"] >= 7
+    assert not o["privado"] and o["faltan en la copia"] == 0 and o["copia igual"] == []
+    assert o["faltan"] >= 7 and o["aviso"] and o["perdidas"] == o["siguen"] == 4
+    assert o["nada"] is False and o["encontrados"] and o["quedan"] == 0 and o["cerrado"]
+    assert o["original igual"] == []
+
+
 def doc(*tracks, **g):
     return {"tracks": [{"uid": u, "name": u, "type": "audio", **x} for u, x in tracks], "bpm": 90, **g}
 
@@ -91,3 +104,31 @@ def test_copia_de_recuperacion(tmp_path, monkeypatch):
     a.offer(d, "", "")
     a.clear()
     assert not a.path.exists()
+
+
+@motor
+def test_el_segundo_doble_clic_pasa_el_proyecto_a_la_ventana_abierta(tmp_path, monkeypatch):
+    """Dos programas de verdad: el primero se queda abierto; el segundo entrega su .afo y termina solo."""
+    import os
+    import subprocess
+    import sys
+    import time
+    from pathlib import Path
+
+    f = tmp_path / "Mi canción.afo"
+    f.write_text(json.dumps({"format": "allforone-project", "version": 1, "name": "Mi canción", "bpm": 123, "tracks": []}), encoding="utf-8")
+    env = dict(os.environ, AFO_DATA_DIR=str(tmp_path / "data"), PYTHONPATH=str(Path(__file__).resolve().parents[1] / "app"))
+    cmd = [sys.executable, "-X", "utf8", "-m", "allforone"]
+    first = subprocess.Popen(cmd, env=env)
+    try:
+        time.sleep(12)
+        assert first.poll() is None
+        t = time.monotonic()
+        assert subprocess.run([*cmd, str(f)], env=env, timeout=60).returncode == 0
+        assert time.monotonic() - t < 30 and first.poll() is None
+        time.sleep(4)
+        recent = [p.read_text(encoding="utf-8", errors="replace") for p in (tmp_path / "data").rglob("*.json")]
+        assert any("Mi canción" in x or "Mi canci\u00f3n" in x for x in recent), [len(x) for x in recent]
+        assert first.poll() is None
+    finally:
+        first.kill()                        # el que abrió esta prueba, con sus propios datos

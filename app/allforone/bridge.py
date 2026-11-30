@@ -1663,6 +1663,75 @@ class Bridge(QObject):
         except Exception as exc:
             return _err(f"No se pudo abrir el proyecto: {exc}")
 
+    @Slot(str, str, result=str)
+    @_safe
+    def projectPack(self, doc_json: str, name: str) -> str:
+        """Copia completa (proyecto y todos sus archivos) en la carpeta que se elija; avisa con el evento `packDone`."""
+        if (g := self._guard()):
+            return g
+        dest = QFileDialog.getExistingDirectory(self.parent_widget, "Dónde guardar la copia completa", self._project_dir())
+        if not dest:
+            return _err("", cancelled=True)
+        return self.projectPackTo(doc_json, name, dest)
+
+    @Slot(str, str, str, result=str)
+    @_safe
+    def projectPackTo(self, doc_json: str, name: str, dest: str) -> str:
+        doc = self._collect(doc_json)
+
+        def work():
+            try:
+                self.aiEvent.emit(_ok(type="packDone", **project.pack(dest, name, doc)))
+            except Exception as exc:
+                log.exception("copia completa")
+                self.aiEvent.emit(_err(f"No se pudo hacer la copia: {exc}", type="packDone"))
+        threading.Thread(target=work, daemon=True).start()
+        return _ok()
+
+    @Slot(str, str, str, result=str)
+    @_safe
+    def projectFind(self, doc_json: str, path: str, folder: str) -> str:
+        """Busca los archivos que faltan en una carpeta y devuelve el documento con los que aparecieron."""
+        if not folder:
+            folder = QFileDialog.getExistingDirectory(self.parent_widget, "Carpeta donde buscar los archivos", str(Path.home()))
+            if not folder:
+                return _err("", cancelled=True)
+        doc = json.loads(doc_json)
+        found = project.find_media(doc.get("missingFiles") or [], folder)
+        if found:
+            for t in doc.get("tracks", []):
+                t.pop("lost", None)
+                t.pop("rel", None)
+            media = doc.get("media") or {}
+            doc["media"] = {found.get(k, k): {"size": v.get("size", 0)} if k in found else v for k, v in media.items()}
+            doc = project.locate(project.swap_media(doc, found), path or str(Path(folder) / "x.afo"))
+        return _ok(doc=doc, found=len(found))
+
+    # --- latencia de ida y vuelta ------------------------------------------------------
+    @Slot(result=str)
+    @_safe
+    def latencyStart(self) -> str:
+        if (g := self._guard()):
+            return g
+        err = self.host.engine.latency_start()
+        return _err(err) if err else _ok()
+
+    @Slot(result=str)
+    @_safe
+    def latencyResult(self) -> str:
+        if (g := self._guard()):
+            return g
+        return _ok(result=self.host.engine.latency_result())
+
+    @Slot(float, result=str)
+    @_safe
+    def latencyApply(self, ms: float) -> str:
+        """Corrección al grabar, además de lo que dice el driver (0 = ninguna). Se recuerda con el dispositivo."""
+        if (g := self._guard()):
+            return g
+        self.host.engine.set_record_adjust_ms(float(ms))
+        return _ok(adjust=self.host.engine.record_adjust_ms())
+
     # --- historial único (deshacer todo) y autoguardado -------------------------------
     def _collect(self, doc_json: str) -> dict:
         eng = self.host.engine

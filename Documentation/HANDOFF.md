@@ -29,3 +29,8 @@ EXE_anterior_20261129_2124). Siguiente: Documentation/ALFA_1_0.md, punto 1 (auto
 ## 29-11-2026 · Claude · ALFA-02 y ALFA-04 cerrados
 Siguiente: ALFA_1_0.md punto 7 (proyecto que lleva sus audios). Toda edición nueva debe pasar por `markDirty` para entrar en
 el historial; si guarda un campo nuevo, `history.py` (FIELDS/NAMES) y `state/History.qml` deben saber aplicarlo.
+
+## 29-11-2026 · Claude · ALFA-07 y ALFA-15 cerrados; ALFA-06 a falta de la hora
+`python tools/aguante.py --minutos 60 --veces 50` es la prueba de aguante. La latencia se mide en la interfaz pero falta
+hacerlo con el equipo del usuario (aquí la salida es una SMART TV sin entradas). Listas nuevas en Arreglo/Mezclador: usar
+`KeyedModel` y `root.shown`, no `studio.tracks`. El catálogo de efectos se lee una vez (`EngineHost.effect_catalog`).

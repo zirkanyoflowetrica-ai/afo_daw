@@ -7,8 +7,10 @@ ruta absoluta y la relativa al proyecto, para poder mover la carpeta entera.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import shutil
 from datetime import datetime
 from pathlib import Path
 
@@ -16,6 +18,10 @@ FORMAT = "allforone-project"
 VERSION = 1
 MASTER = 0                       # id del master en las cadenas de efectos del motor
 AUDIO_TYPES = ("audio", "voz")
+MEDIA_DIR = "Audios"
+MEDIA_EXT = {".wav", ".flac", ".mp3", ".ogg", ".opus", ".aif", ".aiff", ".m4a", ".wma", ".aac", ".mid", ".midi", ".mp4", ".mov",
+             ".png", ".jpg", ".jpeg", ".webp", ".gif"}
+LOST_FILES: dict[int, str] = {}  # efecto → su archivo, que no apareció: se vuelve a guardar hasta que aparezca
 LAB_PARTS = ("fxlab", "fxlab_b", "fxlab_end")   # FX Lab (AF-62): inicio, «Rama B» y «Fin» en la cadena
 
 
@@ -44,8 +50,8 @@ def chain_of(engine, catalog: list[dict], track_id: int, labels: dict | None = N
         auto_pts = {pid: [[round(t, 6), v] for t, v in engine.effect_automation(e["id"], pid)] for pid in e.get("automated", [])}
         item = {"key": e["key"], "enabled": bool(e["enabled"]), "values": dict(zip(ids, e["values"])),
                 "automation": {k: v for k, v in auto_pts.items() if v}}
-        if e.get("file"):                    # respuesta al impulso, sonido o canción de referencia
-            item["file"] = e["file"]
+        if e.get("file") or e["id"] in LOST_FILES:   # respuesta al impulso, sonido o canción de referencia
+            item["file"] = e.get("file") or LOST_FILES[e["id"]]
         if e.get("learned"):                 # Match EQ: lo que escuchó
             item["learned"] = [round(float(x), 3) for x in e["learned"]]
         if labels.get(e["id"]):
@@ -137,6 +143,7 @@ def restore_chain(engine, catalog: list[dict], track_id: int, chain: list[dict],
             try:
                 engine.set_effect_file(eid, str(fx["file"]))
             except Exception:                # movido o borrado: el efecto queda sin archivo y se dice
+                LOST_FILES[eid] = str(fx["file"])
                 warnings.append(f"«{desc['name']}»: no se encuentra el archivo {Path(str(fx['file'])).name}")
         engine.set_effect_enabled(eid, bool(fx.get("enabled", True)))
         if on_added:
@@ -206,6 +213,102 @@ def collect(doc: dict, engine, catalog: list[dict], sources: dict[int, str], lab
     return out
 
 
+def is_media(s) -> bool:
+    return isinstance(s, str) and 4 < len(s) < 1024 and "\n" not in s and os.path.splitext(s)[1].lower() in MEDIA_EXT \
+        and (os.path.isabs(s) or s.startswith(MEDIA_DIR + "/"))
+
+
+def media_paths(doc) -> list[str]:
+    """Todo archivo que usa el proyecto, esté donde esté: pistas, tomas, pads, efectos, versiones del master…"""
+    out: dict[str, None] = {}
+
+    def walk(x):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k not in ("media", "recovery", "missingFiles"):
+                    walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+        elif is_media(x):
+            out[x] = None
+    walk(doc)
+    return list(out)
+
+
+def swap_media(x, table: dict[str, str]):
+    """El mismo documento con esas rutas cambiadas."""
+    if isinstance(x, dict):
+        return {k: v if k in ("media", "recovery") else swap_media(v, table) for k, v in x.items()}
+    if isinstance(x, list):
+        return [swap_media(v, table) for v in x]
+    return table.get(x, x) if isinstance(x, str) else x
+
+
+def pack(dest: str | Path, name: str, doc: dict, progress=None) -> dict:
+    """Copia completa del proyecto en `dest`/`name`: el .afo y, en Audios, cada archivo que usa (dos iguales, una
+    sola vez). Las rutas quedan relativas: se abre en otro equipo. El proyecto abierto no cambia."""
+    safe = "".join(c for c in name if c not in '<>:"/\\|?*').strip(" .") or "Proyecto"
+    root, n = Path(dest) / safe, 2
+    while root.exists():
+        root, n = Path(dest) / f"{safe} {n}", n + 1
+    audio = root / MEDIA_DIR
+    audio.mkdir(parents=True)
+    table, media, by_hash, missing, size = {}, {}, {}, [], 0
+    files = media_paths(doc)
+    for i, p in enumerate(files):
+        src = Path(p)
+        if progress:
+            progress(i, len(files))
+        if not src.is_file():
+            missing.append(p)
+            continue
+        h = hashlib.sha256()
+        with src.open("rb") as f:
+            while chunk := f.read(1 << 20):
+                h.update(chunk)
+        if h.digest() not in by_hash:
+            out, k = audio / src.name, 2
+            while out.exists():
+                out, k = audio / f"{src.stem} {k}{src.suffix}", k + 1
+            shutil.copy2(src, out)
+            by_hash[h.digest()] = out
+            size += out.stat().st_size
+        out = by_hash[h.digest()]
+        rel = f"{MEDIA_DIR}/{out.name}"
+        table[p] = rel
+        media[rel] = {"rel": rel, "size": out.stat().st_size}
+    new = swap_media({**doc, "media": media}, table)
+    for t in new.get("tracks", []):
+        t.pop("rel", None)
+    plugins = {fx.get("name", "?") for t in [*doc.get("tracks", []), {"fx": doc.get("master_fx")}] for fx in t.get("fx") or []
+               if fx.get("key") == "vst3"}
+    plugins |= {str(t["cfg"].get("pluginName") or "instrumento VST3") for t in doc.get("tracks", []) if (t.get("cfg") or {}).get("plugin")}
+    f = root / f"{safe}.afo"
+    f.write_text(json.dumps(new, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"path": str(f), "files": len(by_hash), "size": size, "missing": missing, "plugins": sorted(plugins)}
+
+
+def find_media(missing: list[dict], folder: str | Path) -> dict[str, str]:
+    """Busca por nombre en `folder` y sus subcarpetas los archivos que faltan; si hay varios, el del mismo tamaño."""
+    want: dict[str, list[dict]] = {}
+    for m in missing:
+        want.setdefault(m["path"].replace("\\", "/").rsplit("/", 1)[-1].lower(), []).append(m)
+    seen: dict[str, list[Path]] = {}
+    for d, _, files in os.walk(folder):
+        for f in files:
+            if f.lower() in want:
+                seen.setdefault(f.lower(), []).append(Path(d) / f)
+    out = {}
+    for n, items in want.items():
+        for m in items:
+            c = seen.get(n, [])
+            exact = [p for p in c if m.get("size") and p.stat().st_size == m["size"]]
+            if exact or len(c) == 1:
+                out[m["path"]] = str((exact or c)[0].resolve())
+    return out
+
+
 def save(path: str | Path, doc: dict) -> Path:
     path = Path(path)
     if path.suffix.lower() != ".afo":
@@ -217,6 +320,15 @@ def save(path: str | Path, doc: dict) -> Path:
                 t["rel"] = os.path.relpath(Path(t["path"]).resolve(), base)
             except ValueError:               # otra unidad en Windows: solo la ruta absoluta
                 t.pop("rel", None)
+    media = {}                               # cada archivo: dónde está respecto al proyecto y cuánto ocupa
+    for p in media_paths(doc):
+        media[p] = dict((doc.get("media") or {}).get(p) or {})
+        try:
+            media[p]["size"] = Path(p).stat().st_size
+            media[p]["rel"] = os.path.relpath(Path(p).resolve(), base)
+        except (OSError, ValueError):        # ya no está, o en otra unidad
+            pass
+    doc["media"] = media
     tmp = path.with_suffix(".afo.tmp")
     tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
     os.replace(tmp, path)                    # nunca deja un proyecto a medio escribir
@@ -230,8 +342,29 @@ def load(path: str | Path) -> dict:
         raise ValueError("No es un proyecto de AllForOne")
     if int(doc.get("version", 0)) > VERSION:
         raise ValueError("El proyecto es de una versión más nueva de AllForOne")
+    return locate(doc, path)
+
+
+def locate(doc: dict, path: str | Path) -> dict:
+    """Resuelve dónde está cada archivo del proyecto; lo que no aparece queda en `missing` y `missingFiles`."""
+    path = Path(path)
     base = path.parent
     missing = []
+    table, lost, info = {}, {}, doc.get("media") or {}
+    for t in doc.get("tracks", []):          # proyectos de antes de «media»: ruta relativa de la pista
+        if t.get("rel") and t.get("path") and t["path"] not in info:
+            info[t["path"]] = {"rel": t["rel"]}
+    for p in media_paths(doc):
+        m = info.get(p) or {}
+        cands = ([base / m["rel"]] if m.get("rel") else []) + [Path(p) if os.path.isabs(p) else base / p]
+        hit = next((c for c in cands if c.is_file()), None)
+        if hit:
+            table[p] = str(hit.resolve())
+        else:
+            table[p] = p if os.path.isabs(p) else str((base / p).resolve())
+            lost[table[p]] = {"path": table[p], "name": Path(p).name, "size": m.get("size", 0)}
+    doc = swap_media(doc, table)
+    doc["missingFiles"] = list(lost.values())
     for t in doc.get("tracks", []):
         if t.get("type") not in AUDIO_TYPES or not (t.get("path") or t.get("rel")):
             continue
@@ -239,8 +372,9 @@ def load(path: str | Path) -> dict:
         if t.get("rel"):
             cands.insert(0, base / t["rel"])       # junto al proyecto primero (carpeta movida)
         found = next((c for c in cands if c.is_file()), None)
-        t["path"] = str(found.resolve()) if found else ""
+        t["path"] = str(found.resolve()) if found else t.get("path", "")
         if not found:
+            t["lost"] = True                 # la pista no se pierde: vuelve cuando aparezca su audio
             missing.append(t.get("name", "?"))
     doc["missing"] = missing
     doc["file"] = str(path.resolve())

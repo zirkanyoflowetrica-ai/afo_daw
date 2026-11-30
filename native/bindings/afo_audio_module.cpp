@@ -250,6 +250,22 @@ PYBIND11_MODULE (afo_audio, m)
               }, py::arg ("type") = "")
         .def ("set_audio_device", &afo::Engine::setAudioDevice, py::arg ("type"), py::arg ("output"), py::arg ("input") = "",
               py::arg ("sample_rate") = 0.0, py::arg ("buffer_size") = 0)
+        .def ("performance", [] (const afo::Engine& e)
+              { auto p = e.performance(); py::dict d; d["cpu"] = p.cpu; d["xruns"] = p.xruns; return d; })
+        .def ("latency_start", &afo::Engine::latencyStart)
+        .def ("latency_result", [] (afo::Engine& e)
+              {
+                  auto r = e.latencyResult();
+                  py::dict d;
+                  d["running"] = r.running; d["done"] = r.done; d["valid"] = r.valid; d["samples"] = r.samples;
+                  d["channel"] = r.channel; d["ms"] = r.ms; d["reported_ms"] = r.reportedMs; d["adjust_ms"] = r.adjustMs;
+                  d["confidence"] = r.confidence;
+                  return d;
+              })
+        .def ("set_record_adjust_ms", &afo::Engine::setRecordAdjustMs, py::arg ("ms"))
+        .def ("record_adjust_ms", &afo::Engine::recordAdjustMs)
+        .def_static ("latency_burst", &afo::Engine::latencyBurst)
+        .def_static ("find_latency_burst", &afo::Engine::findLatencyBurst, py::arg ("recorded"))
         .def ("show_audio_control_panel", &afo::Engine::showAudioControlPanel)
         .def ("record_inputs", &afo::Engine::recordInputs)
         .def ("add_record_track", [] (afo::Engine& e, const std::string& name) { return toDict (e.addRecordTrack (name)); }, py::arg ("name"))

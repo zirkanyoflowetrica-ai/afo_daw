@@ -22,10 +22,10 @@ pierde trabajo**. Puede faltarle amplitud; no puede faltarle confianza.
 | 1 | **Autoguardado y recuperación tras un cierre** | **Hecho (ALFA-02)**: copia cada 10 s y barra «Recuperar» en Inicio; probado matando el proceso | Matar el proceso a mitad de una canción y recuperarla al abrir, con sus efectos y notas | M |
 | 2 | **Deshacer global** | **Hecho (ALFA-04)**: historial único, 37 operaciones de ida y vuelta | Un historial único; la autoprueba deshace y rehace una operación de cada tipo | G |
 | 3 | **Escucha humana** | Todo lo sonoro está medido (dB, LUFS, Hz); nadie ha valorado los 77 efectos del navegador, los instrumentos ni las mezclas | Lista de escucha por módulo firmada por ti, con arreglos | M (tu tiempo) |
-| 4 | **Prueba con hardware real** | Sin micrófono en las pruebas; UMC22 nunca medida; latencia de ida y vuelta sin medir | Grabar voz y teclado reales, latencia medida y compensada, sin cortes a 128–256 muestras | M (necesita tu equipo) |
+| 4 | **Prueba con hardware real** | **Herramienta hecha (ALFA-06)**: Audio › Medir latencia y Compensar; falta usarla con tu equipo | Grabar voz y teclado reales, latencia medida y compensada, sin cortes a 128–256 muestras | M (necesita tu equipo) |
 | 5 | **Windows limpio** | Instalado solo en tu PC | Instalar, abrir, producir, actualizar y desinstalar en una máquina virtual sin Python ni Visual Studio, conservando datos | M |
-| 6 | **Aguante** | Las pruebas llegan a unas 15 pistas | 64 pistas con efectos durante 1 h sin cortes; abrir y guardar 50 veces sin crecer en memoria; medidor de CPU y cortes a la vista | M |
-| 7 | **Proyecto que viaja** | El proyecto guarda rutas; los medios de fuera (y el audio de Convolution, Match EQ y Reference) se quedan donde estaban | «Guardar con todo»: copia medios al proyecto, abre en otro PC; buscar archivos perdidos | M |
+| 6 | **Aguante** | **En curso (ALFA-06)**: medidor hecho; ensayo con 64 pistas sin cortes; falta la hora completa | 64 pistas con efectos durante 1 h sin cortes; abrir y guardar 50 veces sin crecer en memoria; medidor de CPU y cortes a la vista | M |
+| 7 | **Proyecto que viaja** | **Hecho (ALFA-07)**: «Guardar copia con todo…» y búsqueda de lo que falta | «Guardar con todo»: copia medios al proyecto, abre en otro PC; buscar archivos perdidos | M |
 | 8 | **Publicación legal** | AGPLv3 exige el código de cada binario; hay pesos de separación con términos sin aclarar | Etiqueta en GitHub por versión, avisos dentro del instalador, revisión de modelos y samples | P |
 | 9 | **Repositorio unido** | Commits sin publicar aquí; en `E:\AFO` hay 77 archivos de Codex sin confirmar | Una sola rama `main` limpia con las dos líneas (XH1–XH7) y la suite en verde | M |
 
@@ -47,7 +47,7 @@ le borran todos los clips podría volver con el audio entero, porque al abrir so
 | 12 | Elegir salida por pista (auriculares, monitores B) | Salida estéreo única |
 | 13 | Aprender controles MIDI y atajos configurables | No hay |
 | 14 | Accesibilidad: lector de pantalla y foco con teclado | Ninguna etiqueta `Accessible` en la interfaz |
-| 15 | Doble clic en un `.afo` abre el programa | El instalador no registra la extensión |
+| 15 | Doble clic en un `.afo` abre el programa | **Hecho (ALFA-15)** |
 | 16 | Avisar de versiones nuevas y enviar un informe de fallo (solo si el usuario quiere) | No hay |
 | 17 | Firma digital del EXE y los instaladores | Sin firma: Windows avisa (SmartScreen). El certificado cuesta dinero |
 | 18 | Interfaz en inglés | Solo español |

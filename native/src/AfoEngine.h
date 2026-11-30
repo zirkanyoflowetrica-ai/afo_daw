@@ -46,6 +46,18 @@ struct AudioDeviceOptions
     double inputLatencyMs = 0, outputLatencyMs = 0;
 };
 
+// Cuánto trabaja el motor: carga del callback (0–1) y cortes desde que se abrió el dispositivo
+struct Performance { double cpu = 0; int xruns = 0; };
+
+// Latencia de ida y vuelta medida: una ráfaga de ruido sale por la salida y vuelve por la entrada
+struct LatencyResult
+{
+    bool running = false, done = false, valid = false;
+    int samples = 0, channel = -1;             // muestras entre lo que sale y lo que entra; canal de entrada que lo oyó
+    double ms = 0, reportedMs = 0, adjustMs = 0;   // medida, la que dice el driver y la corrección aplicada al grabar
+    double confidence = 0;                     // cuánto destaca el pico sobre el resto (≥ 8 = claro)
+};
+
 // Estado de la grabación
 struct RecordState
 {
@@ -254,6 +266,15 @@ public:
     std::string setAudioDevice (const std::string& typeName, const std::string& output, const std::string& input,
                                 double sampleRate, int bufferSize);
     bool showAudioControlPanel();             // ASIO: abre el panel del driver (bloquea hasta cerrarlo)
+
+    Performance performance() const;
+    std::string latencyStart();                // "" o por qué no se puede; suena 0,1 s de ruido
+    LatencyResult latencyResult();
+    void setRecordAdjustMs (double ms);        // corrección al grabar, además de lo que dice el driver
+    double recordAdjustMs() const;
+    // Muestra en la que empieza la ráfaga dentro de lo grabado y cuánto destaca (−1 si no está)
+    static std::pair<int, double> findLatencyBurst (const std::vector<float>& recorded);
+    static std::vector<float> latencyBurst();
 
     // Grabación (Tracktion graba en disco desde su propio hilo; el callback de audio no hace E/S)
     std::vector<std::string> recordInputs() const;                      // entradas mono/estéreo disponibles

@@ -69,6 +69,53 @@ def _prepare_qt_environment() -> None:
     os.environ.setdefault("NUMBA_CACHE_DIR", str(paths.user_data_dir() / "cache" / "numba"))
 
 
+def channel() -> str:
+    """Una ventana por carpeta de datos: quien llega con un proyecto se lo pasa a la que ya está abierta."""
+    import hashlib
+
+    return "AllForOne-" + hashlib.sha1(str(paths.user_data_dir().resolve()).lower().encode()).hexdigest()[:16]
+
+
+def hand_over(path: str) -> bool:
+    from PySide6.QtNetwork import QLocalSocket
+
+    s = QLocalSocket()
+    s.connectToServer(channel())
+    if not s.waitForConnected(400):
+        return False
+    s.write(path.encode("utf-8"))
+    ok = s.waitForBytesWritten(2000)
+    s.disconnectFromServer()
+    return ok
+
+
+def listen(window):
+    from PySide6.QtCore import QMetaObject, Q_ARG
+    from PySide6.QtNetwork import QLocalServer
+
+    server = QLocalServer(window)
+    QLocalServer.removeServer(channel())
+    if not server.listen(channel()):
+        log.warning("Canal de proyectos: %s", server.errorString())
+
+    def arrived():
+        sock = server.nextPendingConnection()
+
+        def read():
+            path = bytes(sock.readAll()).decode("utf-8", "replace")
+            if path.lower().endswith(".afo") and os.path.isfile(path):
+                window.show()
+                window.raise_()
+                window.requestActivate()
+                QMetaObject.invokeMethod(window, "openFromOutside", Q_ARG("QVariant", path))
+        sock.readyRead.connect(read)
+        sock.disconnected.connect(sock.deleteLater)
+        if sock.bytesAvailable():
+            read()
+    server.newConnection.connect(arrived)
+    return server
+
+
 def main(argv: list[str] | None = None) -> int:
     _source_packages()                          # antes de que nada importe librosa (EXE)
     parser = argparse.ArgumentParser(prog="AllForOne")
@@ -80,6 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--run-script", metavar="SCRIPT", help=argparse.SUPPRESS)   # F8: proceso de un script del usuario
     parser.add_argument("--script-io", metavar="JSON", help=argparse.SUPPRESS)
     parser.add_argument("--verbose", action="store_true")
+    parser.add_argument("proyecto", nargs="?", help="Proyecto .afo que se abre (doble clic en el Explorador)")
     args, qt_args = parser.parse_known_args(argv if argv is not None else sys.argv[1:])
 
     if args.scan_plugins:                       # sin interfaz ni motor: solo abrir plugins y guardar la lista
@@ -114,6 +162,10 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName("AllForOne")
     app.setOrganizationName("AllForOne")
 
+    doc = os.path.abspath(args.proyecto) if args.proyecto and args.proyecto.lower().endswith(".afo") else ""
+    if doc and not args.selftest and hand_over(doc):
+        return 0                                # ya hay una ventana: lo abre ella
+
     from .engine_host import EngineHost
 
     host = EngineHost.create()
@@ -130,6 +182,11 @@ def main(argv: list[str] | None = None) -> int:
 
     qml_engine, window, _bridge = build_native_window(host)
     window.show()
+    server = listen(window)                     # noqa: F841  vivo mientras dure la ventana
+    if doc:
+        from PySide6.QtCore import QMetaObject, Q_ARG, QTimer
+
+        QTimer.singleShot(400, lambda: QMetaObject.invokeMethod(window, "openFromOutside", Q_ARG("QVariant", doc)))
     rc = app.exec()
     if host.ok:
         host.engine.stop()

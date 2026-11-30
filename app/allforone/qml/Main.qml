@@ -25,6 +25,9 @@ Window {
     property var deviceInfo: ({})
     property real latencyMs: 0
     property bool dirty: false
+    property real cpu: 0                        // carga del motor de audio (%) y cortes del dispositivo
+    property int xruns: 0
+    property int xrunsSeen: 0                   // los que ya se dieron por vistos (clic en la barra de estado)
     // Vista principal: «home» (Inicio: la biblioteca; sale al arrancar, sin proyecto abierto, F4),
     // «arrange» (Arreglo: pistas, clips y automatización) o «mixer» (Mezclador: la consola). Tab o F5 / F6.
     property string view: "home"
@@ -269,6 +272,7 @@ Window {
         "file.open": function () { pj.open("") },
         "file.save": function () { pj.save(false) },
         "file.saveAs": function () { pj.save(true) },
+        "file.pack": function () { pj.pack("") },
         "file.import": function () { importAudio() },
         "file.export": function () { exportMix() },
         "file.audio": function () { openAudioSettings() },
@@ -618,6 +622,8 @@ Window {
                  artists: homeView.tree.map(function (x) { return x.name }), song: homeView.song,
                  recent: homeView.recent.map(function (x) { return x.path }) }
     }
+    // Doble clic en un .afo del Explorador: lo que no esté guardado queda en la copia de recuperación
+    function openFromOutside(path) { hist.flush(); if (pj.open(path)) view = "arrange" }
     function projectCommand(what, path) {
         if (what === "save") { pj.file = path; return pj.save(false) }
         if (what === "open") return pj.open(path)
@@ -630,7 +636,7 @@ Window {
     // La selección manda (DISENO_DAW §1.3): al elegir una pista, Efectos muestra su cadena y el panel de
     // detalle abre su editor (patrón, notas, clips)
     function followSelection(t) {
-        if (!t || loading) return
+        if (!t || loading || project.loading) return
         selPicked = { id: t.id, type: t.type }                          // el tipo lo dice la pista elegida
         if (t.id > 0) rackTrack = t.id
         if (t.type === "inst") sq.oct = (t.cfg && t.cfg.oct) || 4      // la Octava es de cada pista
@@ -1276,7 +1282,7 @@ Window {
     Connections {
         target: afo
         function onAiEvent(s) {
-            try { var ev = JSON.parse(s); if (ev.type === "aiTempoKey") win.onTempoKey(ev); else if (ev.type === "aiSongAnalysis") win.onSongAnalysis(ev); else if (ev.type === "scriptDone") win.onScriptDone(ev); else if (!lb.onAiEvent(ev)) sq.onAiEvent(ev) } catch (e) { console.warn(e) }
+            try { var ev = JSON.parse(s); if (ev.type === "aiTempoKey") win.onTempoKey(ev); else if (ev.type === "aiSongAnalysis") win.onSongAnalysis(ev); else if (ev.type === "packDone") pj.onPack(ev); else if (ev.type === "scriptDone") win.onScriptDone(ev); else if (!lb.onAiEvent(ev)) sq.onAiEvent(ev) } catch (e) { console.warn(e) }
         }
         function onPluginScanEvent(s) { try { win.onScanEvent(JSON.parse(s)) } catch (e) { console.warn(e) } }
         function onStateChanged(s) {
@@ -1290,6 +1296,7 @@ Window {
             if (st.mloud) win.masterLoud = st.mloud
             win.vu = MD.dbToPct(st.vu)            // RMS con balística VU calculado en el motor
             win.rec = st.rec
+            win.cpu = st.perf[0]; win.xruns = st.perf[1]
             win.previewing = !!st.preview
             if (sq.recording && !(st.rec && st.rec.recording)) {    // el motor dejó de grabar (dispositivo perdido)
                 sq.stopTake(false)
@@ -1325,7 +1332,7 @@ Window {
     AudioSettings { id: audioSettings; studio: win }
 
     // ---------------- aviso (#toast) ----------------
-    function toast(t) { toastText.text = t; toastBox.opacity = 1; toastTimer.restart() }
+    function toast(t) { toastText.text = t; toastBox.opacity = 1; toastTimer.interval = Math.max(2400, t.length * 45); toastTimer.restart() }
     Timer { id: toastTimer; interval: 2400; onTriggered: toastBox.opacity = 0 }
 
     // ---------------- barra de menús (F1): Archivo · Editar · Pista · Clip · Mezcla · Ver ----------------
@@ -1403,6 +1410,8 @@ Window {
     ActionMenu { id: ctxMenu; objectName: "ctxMenu"; studio: win }
     CommandPalette { id: palette; objectName: "palette"; studio: win }
     TempoKeyBox { id: tkBox; objectName: "tempoKeyBox"; studio: win }
+    MissingBox { id: missBox; objectName: "missingBox"; studio: win }
+    readonly property var missingBox: missBox
     AiClipBox { id: aiBox; objectName: "aiClipBox"; studio: win }
     // F5: Pista nueva (Audio, Instrumento, Batería, Voz, Intérprete IA, Generar con IA, Por piezas)
     NewTrackBox { id: newBox; objectName: "newTrackBox"; studio: win }

@@ -18,6 +18,7 @@ _A = [
     ("file.open", "Abrir proyecto…", "Archivo", 1, "Ctrl+O", "Abre un proyecto .afo"),
     ("file.save", "Guardar", "Archivo", 2, "Ctrl+S", "Guarda el proyecto"),
     ("file.saveAs", "Guardar como…", "Archivo", 2, "Ctrl+Shift+S", "Guarda el proyecto con otro nombre"),
+    ("file.pack", "Guardar copia con todo…", "Archivo", 2, "", "Copia el proyecto y cada audio que usa en una carpeta, para llevarlo a otro equipo"),
     ("file.import", "Importar audio…", "Archivo", 3, "", "Añade archivos de audio como pistas nuevas"),
     ("file.export", "Exportar mezcla…", "Archivo", 3, "", "Escribe la mezcla con el master en un WAV"),
     ("file.audio", "Ajustes de audio…", "Archivo", 4, "Ctrl+,", "Tarjeta de sonido, frecuencia y búfer"),

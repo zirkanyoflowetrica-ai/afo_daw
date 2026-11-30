@@ -1,6 +1,7 @@
 """Proceso de tests/test_historial.py: la ventana real con un proyecto completo.
   deshacer  → una operación de cada tipo, deshecha y rehecha; y guardar → abrir → comparar
   caer      → hace la canción, espera la copia automática y se mata a sí mismo
+  viajar, llegar → copia con todo, originales movidos: se abre la copia; y el original busca lo que falta
   recuperar → otra sesión: encuentra la copia, la recupera y la compara"""
 import json
 import os
@@ -235,9 +236,83 @@ def recover():
     out["papelera"] = len(list((recovery.folder() / ".papelera").glob("*.afo")))
 
 
+def names(d):                            # dónde está cada archivo no cuenta; cuál es, sí
+    import ntpath
+    from allforone import project
+    return project.swap_media(d, {p: ntpath.basename(p) for p in project.media_paths(d)})
+
+
+def travel():
+    import numpy as np
+    import soundfile as sf
+    ids = song()
+    media = folder / "fuera"
+    media.mkdir()
+    t = np.arange(24000) / 48000
+    rng = np.random.default_rng(3)
+    sf.write(str(media / "sala.wav"), rng.standard_normal((24000, 2)) * np.exp(-9 * t)[:, None] * 0.2, 48000)
+    sf.write(str(media / "caja.wav"), rng.standard_normal(9000) * np.exp(-30 * t[:9000]) * 0.5, 48000)
+    sf.write(str(media / "refer.wav"), np.sin(700 * t) * 0.2, 48000)
+    au = [i for i in ids if i[2] == "audio"]
+    drum = next(i for i in ids if i[2] == "drum")
+    for tid, key, f in ((au[0][1], "convolution", "sala"), (0, "reference", "refer")):
+        ev(f"call('fxAdd', {tid}, '{key}', -1)")
+        e = ev(f"call('fxList', {tid}).chain.filter(e => e.key === '{key}')[0].id")
+        r = ev(f"call('fxSetFile', {e}, {json.dumps(str(media / (f + '.wav')))})")
+        assert r["ok"], r
+    ev(f"seq.replace('{drum[0]}', {{cfg: Object.assign({{}}, seq.trackOf('{drum[0]}').cfg, {{smp: ['', {json.dumps(str(media / 'caja.wav'))}]}})}})")
+    ev(f"seq.update('{drum[0]}')")
+    ev("project.name = 'Viaje'")
+    flush()
+    was = names(norm(doc()))
+    f = folder / "original" / "Viaje.afo"
+    f.parent.mkdir()
+    ev(f"projectCommand('save', {json.dumps(str(f))})")
+    (folder / "usb").mkdir()
+    ev(f"project.pack({json.dumps(str(folder / 'usb'))})")
+    for _ in range(300):
+        wait(0.1)
+        if not ev("project.packing"):
+            break
+    p = ev("project.lastPack")
+    out["copia"], text = {k: p.get(k) for k in ("ok", "files", "missing", "plugins")}, Path(p["path"]).read_text(encoding="utf-8")
+    out["privado"] = str(folder).replace("\\", "\\\\") in text or "Users" in text
+    out["path"], out["was"] = p["path"], was
+    (folder / "viaje.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+
+
+def arrive():                            # otro proceso: el motor del primero tenía abiertos los archivos
+    out.update(json.loads((folder / "viaje.json").read_text(encoding="utf-8")))
+    was, p, f, media = out.pop("was"), {"path": out.pop("path")}, folder / "original" / "Viaje.afo", folder / "fuera"
+    (folder / "usb").rename(folder / "otro equipo")
+    (folder / "stems").rename(folder / "disco viejo")
+    media.rename(folder / "disco viejo" / "sonidos")
+    q = folder / "otro equipo" / Path(p["path"]).relative_to(folder / "usb")
+    ev(f"project.open({json.dumps(str(q))})")
+    wait(0.8)
+    out["faltan en la copia"] = ev("project.missingFiles.length")
+    out["copia igual"] = diff(was, names(norm(doc())))[:8]
+    ev(f"project.open({json.dumps(str(f))})")
+    wait(0.8)
+    out["faltan"], out["aviso"], out["perdidas"] = ev("project.missingFiles.length"), ev("missingBox.opened"), ev("project.lost.length")
+    window.grabWindow().save(str(folder / "faltan.png"))
+    ev("project.save(false)")             # guardar sin ellos no los pierde
+    ev(f"project.open({json.dumps(str(f))})")
+    out["siguen"] = ev("project.lost.length")
+    out["nada"] = ev(f"project.find({json.dumps(str(folder / 'original'))})")
+    out["encontrados"] = ev(f"project.find({json.dumps(str(folder / 'disco viejo'))})")
+    wait(0.8)
+    out["quedan"], out["cerrado"] = ev("project.missingFiles.length"), not ev("missingBox.opened")
+    out["original igual"] = diff(was, names(norm(doc())))[:8]
+
+
 wait(1.0)
 if mode == "deshacer":
     undo_all()
+elif mode == "viajar":
+    travel()
+elif mode == "llegar":
+    arrive()
 elif mode == "caer":
     recovery.EVERY = 0.5
     song()
