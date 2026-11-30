@@ -44,7 +44,7 @@ QtObject {
     function snapshot() {
         var s = studio, sq = s.seq, mx = s.mixer
         return {
-            bpm: s.bpm, click: { on: s.clickOn, vol: s.clickVol }, loop: s.loop, songKey: s.songKey, chords: s.chords, markers: s.markers, sus: sq.sus, oct: sq.oct, hidden: s.hidden,
+            bpm: s.bpm, meter: s.meter, click: { on: s.clickOn, vol: s.clickVol }, loop: s.loop, songKey: s.songKey, chords: s.chords, markers: s.markers, midiMap: s.midiMap.map, sus: sq.sus, oct: sq.oct, hidden: s.hidden,
             master: { pos: s.masterPos, drive: s.masterDrive, tone: s.masterTone, limiter: s.limiter },
             masterVersions: mx.versions, versionSel: mx.versionSel, masterStats: mx.masterStats,
             // G6: grupos VCA con sus miembros por uid
@@ -63,7 +63,7 @@ QtObject {
                          midi: t.midi || undefined, midiSrc: t.midiSrc || undefined,
                          takes: t.takes && t.takes.length ? t.takes : undefined, take: t.takes ? t.take || 0 : undefined,
                          folder: t.folder || undefined, fold: t.fold || undefined, gen: t.gen || undefined, color: t.color || undefined,
-                         frozen: t.frozen || undefined,
+                         frozen: t.frozen || undefined, out: t.out || undefined,
                          stem: !!it, mix: it ? { kind: it.kind, role: it.role } : null }
             }))
         }
@@ -157,7 +157,7 @@ QtObject {
 
     // Proyecto nuevo: sin bucle, secciones, acordes ni tonalidad del anterior, y el master a 0 dB
     function fresh() {
-        studio.setLoop(false, 0, 0, true)
+        studio.setLoop(false, 0, 0, true); studio.setMeter(4)
         studio.chords = []; studio.markers = []
         studio.setSongKey("", "", true)
         studio.setMaster(70); studio.call("setMasterCeiling", -1)
@@ -170,6 +170,7 @@ QtObject {
         s.call("stop")
         s.vcas.forEach(function (v) { s.call("vcaRemove", v.id) })      // G6
         s.vcas = []
+        s.midiMap.set([])
         lost = []; missingFiles = []; opened = null
         s.rackTrack = -1                            // si no, los paneles del canal se rehacen con cada pista que se quita
         for (var i = s.tracks.length - 1; i >= 0; i--) s.removeTrackAt(i)
@@ -220,6 +221,7 @@ QtObject {
         if (uid && d.color) sq.replace(uid, { color: d.color })       // F8: color de pista
         if (uid && (d.takes || d.folder || d.fold || d.gen))   // F4: tomas y carpeta; F5: cómo se generó
             sq.replace(uid, { takes: d.takes || [], take: d.take || 0, folder: d.folder || "", fold: !!d.fold, gen: d.gen || null })
+        if (d.out && uid) s.setTrackOut(uid, d.out, true)
         if (id >= 0) {                                   // automatización del fader / paneo y modo
             for (var p in (d.trackAuto || {})) s.call("trackAutoSet", id, p, JSON.stringify(d.trackAuto[p]))
             if (d.autoMode) s.call("autoMode", id, d.autoMode)
@@ -264,6 +266,7 @@ QtObject {
         loading = true
         clear()
         s.applyTempo(doc.bpm || 96)
+        s.setMeter(doc.meter || 4)
         var ck = doc.click || {}, lp = doc.loop || {}                    // G1
         s.setClick(!!ck.on, ck.vol === undefined ? 60 : ck.vol)
         s.setLoop(!!lp.on, lp.start || 0, lp.end || 0, true)
@@ -313,6 +316,7 @@ QtObject {
                 if (!k.ok) s.toast(k.error)
             })
         })
+        s.midiMap.set(doc.midiMap); s.midiMap.remap(uidOf)
         loadVcas(doc.vcas, function (u) { return idOf[u] })
         ;(doc.tracks || []).forEach(function (d) {          // G5: congelar al final, con efectos y envíos ya puestos
             if (!d.frozen || idOf[d.uid] === undefined || !uidOf[d.uid]) return

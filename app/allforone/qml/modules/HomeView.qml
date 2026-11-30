@@ -146,6 +146,7 @@ Rectangle {
                     color: ch.hovered ? Theme.pn2 : Theme.device
                     border.width: cell.on ? 2 : 1; border.color: cell.on ? Theme.accent : Theme.line
                     HoverHandler { id: ch }
+                    Reach { name: cell.modelData.name; on: cell.on; role: Accessible.ListItem; onAct: cell.on ? col.opened(cell.modelData) : col.picked(cell.modelData) }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: col.picked(cell.modelData); onDoubleClicked: col.opened(cell.modelData) }
                     Cover { id: cv; x: 8; y: 8; width: parent.width - 16; height: Math.round(width * 9 / 16); source: cell.modelData.cover || "" }
                     Text { x: 10; y: cv.y + cv.height + 6; width: parent.width - 20; elide: Text.ElideRight; text: cell.modelData.name
@@ -196,6 +197,7 @@ Rectangle {
                             : row.modelData.releases.length + (row.modelData.releases.length === 1 ? " lanzamiento" : " lanzamientos")
                         color: row.on ? Theme.pressedInk : Theme.ink; opacity: 0.85; font.family: Theme.font; font.pixelSize: 11 }
                 }
+                Reach { name: row.modelData.name; on: row.on; role: Accessible.ListItem; onAct: row.on ? col.opened(row.modelData) : col.picked(row.modelData) }
                 MouseArea { anchors.fill: parent; onClicked: col.picked(row.modelData); onDoubleClicked: col.opened(row.modelData) }
                 NeoButton {
                     id: rmBtn
@@ -311,6 +313,7 @@ Rectangle {
                             Text { width: parent.width; elide: Text.ElideRight; text: rc.modelData.artist ? rc.modelData.artist + " · " + rc.modelData.release : rc.modelData.modified
                                    color: Theme.inkDim; font.family: Theme.font; font.pixelSize: 11 }
                         }
+                        Reach { name: "Abrir " + rc.modelData.name; onAct: { if (root.pj.open(rc.modelData.path)) root.studio.view = "arrange" } }
                         MouseArea { id: rcM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: { if (root.pj.open(rc.modelData.path)) root.studio.view = "arrange" } }
                         ToolTipLite { text: rc.modelData.path + " · " + rc.modelData.modified; show: rcM.containsMouse }

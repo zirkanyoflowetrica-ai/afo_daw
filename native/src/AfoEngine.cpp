@@ -251,6 +251,67 @@ struct Engine::Impl
     int armedTrack = 0;
     bool monitor = false;
     te::WaveInputDevice* armedInput = nullptr;
+    // ALFA-13: lo que mueve el controlador. Llega en el hilo MIDI (no el de audio) y la interfaz lo recoge.
+    struct CcListener : public te::PhysicalMidiInputDevice::Listener
+    {
+        void handleIncomingMidiMessage (const juce::MidiMessage& m) override
+        {
+            if (m.isController())
+                push (m.getChannel(), m.getControllerNumber(), m.getControllerValue());
+        }
+        void push (int ch, int cc, int v)
+        {
+            const std::scoped_lock l (lock);
+            if (queue.size() < 1024)
+                queue.emplace_back (ch, cc, v);
+        }
+        std::mutex lock;
+        std::vector<std::tuple<int, int, int>> queue;
+    };
+    CcListener ccListener;
+    std::vector<std::shared_ptr<te::MidiInputDevice>> ccDevices;
+    void closeMidiInputs()
+    {
+        for (auto& d : ccDevices)
+            if (auto* p = dynamic_cast<te::PhysicalMidiInputDevice*> (d.get()))
+                p->removeListener (&ccListener);
+        ccDevices.clear();
+    }
+
+    std::map<int, juce::String> wantedOut;                  // ALFA-12: salida pedida (pista → nombre)
+    te::WaveOutputDevice* waveOut (const juce::String& name)
+    {
+        for (auto* d : engine->getDeviceManager().getWaveOutputDevices())
+            if (d != nullptr && d->getName() == name)
+                return d;
+        return nullptr;
+    }
+    // true si cambió por dónde sale alguna pista
+    bool routeOutputs()
+    {
+        bool changed = false;
+        auto* main = engine->getDeviceManager().getDefaultWaveOutDevice();
+        for (auto& [id, name] : wantedOut)
+        {
+            auto it = slots.find (id);
+            if (it == slots.end())
+                continue;
+            auto& out = it->second->track->getOutput();
+            auto* dev = name.isEmpty() ? nullptr : waveOut (name);
+            if (dev != nullptr && dev->isEnabled() && dev != main)
+            {
+                if (out.getOutputDevice (false) != dev) { out.setOutputToDeviceID (dev->getDeviceID()); changed = true; }
+            }
+            else if (! out.usesDefaultAudioOut()) { out.setOutputToDefaultDevice (false); changed = true; }
+        }
+        return changed;
+    }
+    bool toMaster (te::AudioTrack& t)
+    {
+        auto& out = t.getOutput();
+        return out.usesDefaultAudioOut() || out.getOutputDevice (false) == engine->getDeviceManager().getDefaultWaveOutDevice();
+    }
+
     std::shared_ptr<te::MidiInputDevice> armedMidi;      // G2: «All MIDI Ins» dirigida a armedTrack
     std::vector<te::EditItemID> clipsBeforeRec;          // G2: clips de la pista antes de grabar MIDI
     std::map<int, te::FolderTrack::Ptr> vcaFolders;      // G6: grupos VCA por id
@@ -308,6 +369,7 @@ struct Engine::Impl
 
         if (probe != nullptr)
             engine->getDeviceManager().deviceManager.removeAudioCallback (probe.get());
+        closeMidiInputs();
         windows.clear();                         // las ventanas de los plugins, antes que los plugins
         detachMasterMeter();
         if (armedInput != nullptr)
@@ -359,7 +421,7 @@ struct Engine::Impl
             const bool hear = anySolo ? (s->track->isSolo (false) || s->track->isSoloIsolate (false)) && ! s->track->isMuted (false)
                                       : ! s->track->isMuted (false);
             const int index = all.indexOf (s->track.get());
-            if (hear && index >= 0)
+            if (hear && index >= 0 && toMaster (*s->track))   // lo que sale por otra salida no es parte de la mezcla
                 audible.setBit (index);
         }
         return audible;
@@ -1892,6 +1954,19 @@ void Engine::setTempo (double bpm)
             s->synth->bpm = (float) juce::jlimit (20.0, 400.0, bpm);         // arpegiador
 }
 
+void Engine::setMeter (int beats)
+{
+    requireMessageThread();
+    if (auto* t = impl->edit->tempoSequence.getTimeSig (0))
+        t->setStringTimeSig (juce::String (juce::jlimit (2, 7, beats)) + "/4");
+}
+int Engine::meter() const
+{
+    if (auto* t = impl->edit->tempoSequence.getTimeSig (0))
+        return t->numerator;
+    return 4;
+}
+
 void Engine::setClickEnabled (bool on)
 {
     requireMessageThread();
@@ -2118,6 +2193,7 @@ std::string Engine::setAudioDevice (const std::string& typeName, const std::stri
     tdm.rescanWaveDeviceList();
     tdm.dispatchPendingUpdates();
     tdm.saveSettings();
+    impl->routeOutputs();                        // ALFA-12: cada pista a su salida, si el dispositivo nuevo la tiene
     transport.freePlaybackContext();
     transport.ensureContextAllocated();
     impl->attachMasterMeter();
@@ -2561,6 +2637,78 @@ std::string Engine::armMidi (int trackId)
     edit.restartPlayback();
     impl->attachMasterMeter();
     return {};
+}
+
+int Engine::openMidiInputs()
+{
+    requireMessageThread();
+    impl->closeMidiInputs();
+    for (auto& d : impl->engine->getDeviceManager().getMidiInDevices())
+        if (auto* p = dynamic_cast<te::PhysicalMidiInputDevice*> (d.get()))
+        {
+            if (! p->isEnabled())
+                p->setEnabled (true);
+            p->addListener (&impl->ccListener);
+            impl->ccDevices.push_back (d);
+        }
+    return (int) impl->ccDevices.size();
+}
+
+std::vector<std::tuple<int, int, int>> Engine::pollMidiCc()
+{
+    std::vector<std::tuple<int, int, int>> r;
+    const std::scoped_lock l (impl->ccListener.lock);
+    r.swap (impl->ccListener.queue);
+    return r;
+}
+
+void Engine::injectMidiCc (int channel, int control, int value)
+{
+    impl->ccListener.push (juce::jlimit (1, 16, channel), juce::jlimit (0, 127, control), juce::jlimit (0, 127, value));
+}
+
+std::vector<std::string> Engine::waveOutputs()
+{
+    requireMessageThread();
+    std::vector<std::string> r;
+    auto& dm = impl->engine->getDeviceManager();
+    for (auto* d : dm.getWaveOutputDevices())
+        if (d != nullptr && d->isEnabled() && d != dm.getDefaultWaveOutDevice())
+            r.push_back (toStd (d->getName()));
+    return r;
+}
+
+bool Engine::setTrackOutput (int trackId, const std::string& output)
+{
+    requireMessageThread();
+    impl->slot (trackId);                        // pista inexistente: excepción
+    impl->wantedOut[trackId] = juce::String::fromUTF8 (output.c_str());
+    if (impl->routeOutputs())
+    {
+        impl->edit->restartPlayback();
+        impl->attachMasterMeter();
+    }
+    return output == trackOutput (trackId);
+}
+
+std::string Engine::trackOutput (int trackId)
+{
+    requireMessageThread();
+    auto& t = *impl->slot (trackId).track;
+    if (impl->toMaster (t))
+        return {};
+    auto* d = t.getOutput().getOutputDevice (false);
+    return d != nullptr ? toStd (d->getName()) : std::string();
+}
+
+std::vector<int> Engine::directOutTracks()
+{
+    requireMessageThread();
+    std::vector<int> r;
+    for (auto& [id, s] : impl->slots)
+        if (! impl->toMaster (*s->track))
+            r.push_back (id);
+    return r;
 }
 
 bool Engine::midiArmed() const { return impl->armedMidi != nullptr; }

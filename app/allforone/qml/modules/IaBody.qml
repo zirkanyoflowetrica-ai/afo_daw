@@ -69,8 +69,8 @@ Column {
                 Hint {
                     width: parent.width; color: Theme.ink
                     icon: "bajar"
-                    text: "Una sola vez · se puede reanudar"
-                    more: "De Hugging Face (mradermacher/MIDI-LLM_Llama-3.2-1B-GGUF) a modelos\\midi junto al programa."
+                    text: "Built with Llama · una sola vez · se puede reanudar"
+                    more: "De Hugging Face (mradermacher/MIDI-LLM_Llama-3.2-1B-GGUF) a modelos\\midi junto al programa. Licencia Llama 3.2 Community: al descargarlo la aceptas."
                 }
                 Row {
                     width: parent.width; spacing: 8
@@ -219,7 +219,7 @@ Column {
                 width: parent.width; color: Theme.ink
                 icon: "bajar"
                 text: "Una sola vez · se puede reanudar"
-                more: "De Hugging Face (Serveurperso/ACE-Step-1.5-GGUF) a modelos\\acestep junto al programa."
+                more: "De Hugging Face (Serveurperso/ACE-Step-1.5-GGUF) a modelos\\acestep junto al programa. Licencia MIT."
             }
             Repeater {
                 model: root.ai.packs || []

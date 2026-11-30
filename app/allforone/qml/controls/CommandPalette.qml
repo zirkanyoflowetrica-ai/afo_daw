@@ -87,6 +87,10 @@ B.Popup {
                             Text { anchors.centerIn: parent; text: "IA"; color: Theme.inkOnColor; font.family: Theme.font; font.pixelSize: 10; font.weight: 800 } }
                 Text { id: keys; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                        text: d.modelData.keys || ""; color: d.fg; font.family: Theme.font; font.pixelSize: 12 }
+                Accessible.role: Accessible.MenuItem
+                Accessible.name: d.modelData.label
+                Accessible.description: d.modelData.tip
+                Accessible.onPressAction: root.run(d.index)
                 MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: root.cur = d.index; onClicked: root.run(d.index) }
             }
         }

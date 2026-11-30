@@ -73,6 +73,7 @@ QtObject {
     }
     function settle(map) {
         applying = false
+        studio.midiMap.remap(map)
         seen = rev
         wait.stop()
         var s = studio.call("historySettle", JSON.stringify(doc()), JSON.stringify(map), pj.file || pj.songTarget, pj.name)
@@ -169,6 +170,7 @@ QtObject {
         }
         if (has("fx")) { var f = s.call("fxApply", t.id, JSON.stringify(d.fx || [])); if (!f.ok) s.toast(f.error) }
         if (has("trackAuto")) ["volume", "pan"].forEach(function (p) { s.call("trackAutoSet", t.id, p, JSON.stringify((d.trackAuto || {})[p] || [])) })
+        if (has("out")) s.setTrackOut(uid, d.out || "", true)
         if (has("autoMode")) s.call("autoMode", t.id, d.autoMode || "read")
         if (has("mix")) { var it = s.mixer.itemOfTrack(t.id); if (it && d.mix) { it.kind = d.mix.kind; it.role = d.mix.role; s.mixer.touch() } }
     }
@@ -199,6 +201,8 @@ QtObject {
         else if (k === "loop") s.setLoop(!!d.loop.on, d.loop.start || 0, d.loop.end || 0, true)
         else if (k === "songKey") s.setSongKey(d.songKey.key || "", d.songKey.scale || "", true)
         else if (k === "chords") s.chords = d.chords || []
+        else if (k === "meter") s.setMeter(d.meter || 4)
+        else if (k === "midiMap") s.midiMap.set(d.midiMap)
         else if (k === "markers") s.markers = d.markers || []
         else if (k === "sus") sq.sus = !!d.sus
         else if (k === "hidden") { for (var h in d.hidden) s.setHidden(h, !!d.hidden[h]) }

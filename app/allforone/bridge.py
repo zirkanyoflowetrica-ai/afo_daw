@@ -10,6 +10,7 @@ import functools
 import json
 import logging
 import math
+import os
 import queue
 import threading
 from datetime import datetime
@@ -192,6 +193,74 @@ class Bridge(QObject):
         ex = tutorial.example_file()
         return _ok(song=tutorial.song(), example=str(ex) if ex.is_file() else "")
 
+    @Slot(result=str)
+    @_safe
+    def supportReport(self) -> str:
+        """Ayuda › Guardar informe de fallo…: un ZIP sin nada privado, donde se elija."""
+        from . import support
+        default = Path.home() / f"AllForOne_informe_{datetime.now():%Y%m%d_%H%M}.zip"
+        path, _ = QFileDialog.getSaveFileName(self.parent_widget, "Guardar informe de fallo", str(default), "ZIP (*.zip)")
+        if not path:
+            return json.dumps({"ok": False, "cancelled": True})
+        dev = self.host.engine.current_device() if self.host.engine is not None else {}
+        return _ok(path=support.report(path, {"audio": dev}))
+
+    @Slot(result=str)
+    @_safe
+    def supportCheck(self) -> str:
+        """Ayuda › Buscar versión nueva: solo al pedirlo; contesta por aiEvent."""
+        from . import support
+        threading.Thread(target=lambda: self._mixer_events.put({"type": "aiUpdate", **support.check()}), name="afo-version", daemon=True).start()
+        return _ok()
+
+    @Slot(str, result=str)
+    @_safe
+    def supportPage(self, what: str) -> str:
+        from . import support
+        os.startfile(support.PAGE if what == "releases" else support.ISSUES)  # noqa: S606
+        return _ok()
+
+    @Slot(result=str)
+    @_safe
+    def openLicenses(self) -> str:
+        """Abre los avisos legales: licencias/LEEME.md del programa o, en desarrollo, THIRD_PARTY_NOTICES.md."""
+        root = paths.app_root()
+        f = next((p for p in (root / "licencias" / "LEEME.md", root / "THIRD_PARTY_NOTICES.md") if p.is_file()), None)
+        if f is None:
+            return _err("No están los avisos de licencia junto al programa")
+        os.startfile(str(f))  # noqa: S606
+        return _ok(path=str(f))
+
+    def _lessons(self, insts_json: str) -> list[dict]:
+        from . import lecciones
+        return lecciones.chapters(self.host.effect_catalog(), json.loads(insts_json))
+
+    @Slot(str, result=str)
+    @_safe
+    def lessons(self, insts_json: str) -> str:
+        """Tutorial de todo: capítulos y lo que ya se respondió (lecciones.py)."""
+        from . import lecciones
+        return _ok(chapters=self._lessons(insts_json), verdicts=lecciones.verdicts())
+
+    @Slot(str, int, str, result=str)
+    @_safe
+    def lessonVerdict(self, lid: str, ok: int, note: str) -> str:
+        from . import lecciones
+        return _ok(verdicts=lecciones.set_verdict(lid, None if ok < 0 else bool(ok), note))
+
+    @Slot(str, str, result=str)
+    @_safe
+    def lessonReport(self, insts_json: str, path: str) -> str:
+        """Guarda la lista de escucha donde se elija (`path` vacío = preguntar)."""
+        from . import __version__, lecciones
+        if not path:
+            path, _ = QFileDialog.getSaveFileName(self.parent_widget, "Guardar lista de escucha",
+                                                  str(Path.home() / "Lista de escucha.md"), "Texto (*.md *.txt)")
+        if not path:
+            return _ok(path="")
+        Path(path).write_text(lecciones.report(self._lessons(insts_json), __version__), encoding="utf-8")
+        return _ok(path=path)
+
     # --- transporte -------------------------------------------------------------
     @Slot(result=str)
     @_safe
@@ -237,6 +306,28 @@ class Bridge(QObject):
             return g
         self.host.engine.set_tempo(float(bpm))
         return _ok(bpm=self.host.engine.tempo())
+
+    @Slot(int, int, result=str)
+    @_safe
+    def keyName(self, modifiers: int, key: int) -> str:
+        """Nombre de una combinación de teclas («Ctrl+Shift+P»); vacío si solo hay modificadores."""
+        from PySide6.QtCore import QKeyCombination, Qt
+        from PySide6.QtGui import QKeySequence
+        if key in [int(k) for k in (Qt.Key_Control, Qt.Key_Shift, Qt.Key_Alt, Qt.Key_AltGr, Qt.Key_Meta)] + [0]:
+            return _ok(keys="")
+        if key == int(Qt.Key_Backtab):
+            key = int(Qt.Key_Tab)
+        mods = Qt.KeyboardModifiers(modifiers) & ~Qt.KeypadModifier
+        return _ok(keys=QKeySequence(QKeyCombination(mods, Qt.Key(key))).toString(QKeySequence.PortableText))
+
+    @Slot(int, result=str)
+    @_safe
+    def setMeter(self, beats: int) -> str:
+        """Compás del proyecto: negras por compás, 2..7."""
+        if (g := self._guard()):
+            return g
+        self.host.engine.set_meter(int(beats))
+        return _ok(meter=self.host.engine.meter())
 
     # G1: metrónomo y bucle (los hace Tracktion: el clic va al dispositivo y nunca a la exportación)
     @Slot(bool, float, result=str)
@@ -500,6 +591,30 @@ class Bridge(QObject):
             return g
         eng = self.host.engine
         return _ok(inputs=eng.midi_inputs(), armed=eng.midi_armed())
+
+    @Slot(result=str)
+    @_safe
+    def midiControls(self) -> str:
+        """ALFA-13: escucha las perillas y faders de los controladores conectados (lo movido llega en stateChanged)."""
+        if (g := self._guard()):
+            return g
+        return _ok(devices=self.host.engine.open_midi_inputs())
+
+    @Slot(result=str)
+    @_safe
+    def trackOutputs(self) -> str:
+        """ALFA-12: otras salidas del dispositivo (aparte de la del master)."""
+        if (g := self._guard()):
+            return g
+        return _ok(outs=self.host.engine.wave_outputs())
+
+    @Slot(int, str, result=str)
+    @_safe
+    def setTrackOutput(self, track_id: int, output: str) -> str:
+        """"" = master. here=False: esa salida no está en este dispositivo y la pista suena por el master."""
+        if (g := self._guard()):
+            return g
+        return _ok(here=self.host.engine.set_track_output(int(track_id), output))
 
     @Slot(int, result=str)
     @_safe
@@ -2574,19 +2689,44 @@ class Bridge(QObject):
             return g
         if self.host.engine.length_seconds() <= 0:
             return _err("No hay audio en el motor para exportar (importa audio o añade el tono de prueba).")
+        return self._export_dialog("Exportar mezcla", None)
+
+    @Slot(float, float, result=str)
+    @_safe
+    def exportSpan(self, start: float, end: float) -> str:
+        """Exporta solo un tramo (el bucle), en segundos."""
+        if (g := self._guard()):
+            return g
+        if end - start < 0.05:
+            return _err("Marca antes un tramo en la regla")
+        return self._export_dialog("Exportar el tramo del bucle", (start, end))
+
+    def _export_dialog(self, title: str, span) -> str:
+        from . import exporter
         default = Path.home() / f"AllForOne_mezcla_{datetime.now():%Y%m%d_%H%M%S}.wav"
-        path, _ = QFileDialog.getSaveFileName(self.parent_widget, "Exportar mezcla", str(default), "WAV (*.wav)")
+        path, chosen = QFileDialog.getSaveFileName(self.parent_widget, title, str(default), ";;".join(exporter.FORMATS))
         if not path:
             return json.dumps({"ok": False, "cancelled": True})
-        return self.export_to(path)
+        return self.export_to(path, chosen, span)
 
-    def export_to(self, path: str) -> str:
-        if not path.lower().endswith(".wav"):
-            path += ".wav"
-        if not self.host.engine.render_to_wav(path):
-            return _err("No se exportó nada: no hay pistas audibles en el motor (revisa mute/solo).")
+    def export_to(self, path: str, chosen: str = "", span=None) -> str:
+        from . import exporter
         from ._native import afo_audio
-        return _ok(path=path, measure=afo_audio.measure_file(path))
+        path, fmt = exporter.pick(path, chosen)
+        plain = fmt == exporter.FORMATS[exporter.DEFAULT] and not span
+        raw = path if plain else str(Path(path).with_name(Path(path).name + ".afo-mezcla.wav"))
+        if not self.host.engine.render_to_wav(raw):
+            return _err("No se exportó nada: no hay pistas audibles en el motor (revisa mute/solo).")
+        if plain:
+            return _ok(path=path, measure=afo_audio.measure_file(path))
+        try:
+            measure = afo_audio.measure_file(raw)
+            exporter.convert(raw, path, fmt, span)
+        except (ValueError, RuntimeError, OSError) as exc:
+            return _err(f"No se pudo escribir el archivo: {exc}")
+        finally:
+            Path(raw).unlink(missing_ok=True)
+        return _ok(path=path, measure=measure)
 
     # --- mezcla automática (paneles Mezcla automática, Afinador, Master automático, Antes/Después) ---------------
     @Slot(str, str, result=str)

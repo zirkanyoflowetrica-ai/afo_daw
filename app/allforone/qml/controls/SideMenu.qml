@@ -32,6 +32,7 @@ Rectangle {
                 border.width: Theme.buttonBorder; border.color: Theme.line
                 Text { anchors.centerIn: parent; text: parent.modelData; color: parent.on ? Theme.pressedInk : Theme.ink
                        font.family: Theme.font; font.pixelSize: 10; font.weight: 700; font.letterSpacing: 0.4 }
+                Reach { name: parent.modelData; role: Accessible.PageTab; on: parent.on; onAct: root.tab = parent.index }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.tab = parent.index }
             }
         }
@@ -197,6 +198,7 @@ Rectangle {
             Text { visible: en.enabled; x: parent.width - 22; anchors.verticalCenter: parent.verticalCenter; text: "+"
                    color: Theme.ink; font.family: Theme.font; font.pixelSize: 18; font.weight: 700 }
         }
+        Reach { name: en.title; hint: en.sub; onAct: en.clicked() }
         MouseArea { id: em; anchors.fill: parent; hoverEnabled: true; enabled: en.enabled
                     cursorShape: Qt.PointingHandCursor; onClicked: en.clicked() }
     }
@@ -211,6 +213,7 @@ Rectangle {
         border.width: Theme.buttonBorder; border.color: Theme.line
         Text { anchors.centerIn: parent; text: sb.glyph; color: sb.accent ? Theme.inkOnAccent : Theme.ink
                font.family: "Segoe UI Symbol"; font.pixelSize: 14; font.weight: 700 }
+        Reach { name: sb.tip || sb.glyph; onAct: sb.clicked() }
         MouseArea { id: sbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sb.clicked() }
         ToolTipLite { text: sb.tip; show: sbm.containsMouse }
     }

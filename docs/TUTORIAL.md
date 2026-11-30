@@ -29,3 +29,24 @@ python tools/seguir_tutorial.py --ejemplo "ejemplos/Tu primera cancion"   # rege
 ```
 
 La voz la canta ACE-Step en el equipo (modelo base, `docs/IA_LOCAL.md`); sin él, el paso ofrece grabarla.
+
+## Tutorial de todo (ALFA-03)
+
+En el mismo sitio (Navegador › Tutorial), una lista de capítulos: la ventana, grabar, audio y clips, notas y
+batería, IA en tu equipo, mezclar, master y entrega, los 16 instrumentos y los efectos, familia por familia
+(`app/allforone/lecciones.py`). Cada lección dice qué hacer y **qué tienes que oír**, en una línea cada cosa.
+
+| Botón | Qué hace |
+|---|---|
+| Muéstrame | Abre el sitio y marca el control |
+| Escuchar | Pone el efecto o el instrumento en el proyecto, con una frase que suena en bucle |
+| Con efecto / Sin efecto | Compara al momento |
+| Parar y quitar | Deja el proyecto exactamente como estaba |
+| Bien / Algo falla | Apunta tu veredicto, con una nota si quieres |
+| Guardar lista de escucha… | Un archivo de texto con lo oído, lo que falla y lo que queda |
+
+Los veredictos se guardan en la carpeta de datos (`escucha.json`) y sobreviven a las actualizaciones. Este
+tutorial es la **lista de escucha** del punto 3 de `Documentation/ALFA_1_0.md`: las pruebas comprueban que
+cada lección se abre, suena, se quita y no toca el proyecto; si gusta o no, solo puede decirlo una persona.
+
+`tests/test_lecciones.py` recorre todas; `tests/ventana_historial.py lecciones` lo hace en la ventana real.

@@ -32,6 +32,8 @@ Rectangle {
     readonly property int rowH: 70
     readonly property int laneH: 58
     readonly property real beat: 60 / Math.max(40, studio ? studio.bpm : 96)
+    readonly property real barLen: beat * (studio ? studio.meter : 4)
+    onBarLenChanged: rulerCv.requestPaint()
     // lo que se dibuja: mientras se abre o se vacía un proyecto no se rehace nada, solo al acabar
     property var shown: []
     function follow() { if (studio && !studio.project.loading) shown = studio.tracks }
@@ -154,9 +156,9 @@ Rectangle {
         edit(clipUid, { op: "fades", clip: clipSel, "in": fi, out: fo })
     }
     readonly property bool keys: visible && !!studio && !studio.typing
-    Shortcut { sequence: "S"; enabled: root.keys && !!root.clipUid; onActivated: root.splitAt(root.clipUid, root.clipSel, root.studio.posSec) }
-    Shortcut { sequences: [StandardKey.Delete, "Backspace"]; enabled: root.keys && !!root.selInfo; onActivated: root.removeSel() }
-    Shortcut { sequence: "Ctrl+D"; enabled: root.keys && !!root.selInfo; onActivated: root.dupSel() }
+    Shortcut { sequence: "S"; enabled: root.keys && !!root.clipUid && root.studio.std("edit.split") && root.studio.std("clip.split"); onActivated: root.splitAt(root.clipUid, root.clipSel, root.studio.posSec) }
+    Shortcut { sequences: [StandardKey.Delete, "Backspace"]; enabled: root.keys && !!root.selInfo && root.studio.std("edit.delete") && root.studio.std("clip.delete"); onActivated: root.removeSel() }
+    Shortcut { sequence: "Ctrl+D"; enabled: root.keys && !!root.selInfo && root.studio.std("edit.duplicate") && root.studio.std("clip.duplicate"); onActivated: root.dupSel() }
     function info(id) { return lanes[String(id)] || { inserts: [], lanes: [] } }
     function colorOf(t) { return studio.trackColor(t) }
     function kindOf(t) {
@@ -387,7 +389,7 @@ Rectangle {
             onOffChanged: requestPaint(); onPChanged: requestPaint(); onWidthChanged: requestPaint(); onInkChanged: requestPaint()
             onPaint: {
                 var ctx = getContext("2d"); ctx.reset()
-                var bar = 4 * root.beat, pxBar = bar * p, every = Math.max(1, Math.ceil(46 / pxBar))
+                var bar = root.barLen, pxBar = bar * p, every = Math.max(1, Math.ceil(46 / pxBar))
                 ctx.fillStyle = ink; ctx.strokeStyle = ink; ctx.font = "600 11px '" + Theme.font + "'"
                 for (var b = Math.floor(off / pxBar); b * pxBar - off < width; b++) {
                     var x = b * pxBar - off
@@ -461,6 +463,7 @@ Rectangle {
                     color: Theme.button; border.width: 1; border.color: Theme.line
                     Text { x: 6; width: parent.width - 8; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
                            text: modelData.label; color: Theme.ink; font.family: Theme.font; font.pixelSize: 12; font.weight: 800 }
+                    Reach { name: "Sección " + modelData.label; hint: root.fmtTime(modelData.start); onAct: root.seek(modelData.start) }
                     MouseArea { id: mkM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: root.seek(modelData.start) }
                     ToolTipLite { show: mkM.containsMouse
@@ -478,6 +481,7 @@ Rectangle {
                     color: Theme.input; border.width: 1; border.color: Theme.line
                     Text { x: 5; width: parent.width - 7; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
                            text: modelData.name_es; color: Theme.ink; font.family: Theme.font; font.pixelSize: 12; font.weight: 700 }
+                    Reach { name: "Acorde " + modelData.name_es; hint: root.fmtTime(modelData.start); onAct: root.seek(modelData.start) }
                     MouseArea { id: chM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: root.seek(modelData.start) }
                     ToolTipLite { show: chM.containsMouse
@@ -526,8 +530,8 @@ Rectangle {
                             color: trk.index % 2 ? Theme.device : Qt.darker(Theme.device, Theme.dark ? 0.9 : 1.03)
                             Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: Theme.deviceBorder; opacity: 0.4 }
                             Repeater {
-                                model: Math.ceil(root.songLen / (4 * root.beat))
-                                Rectangle { x: index * 4 * root.beat * root.pps; width: 1; height: parent.height
+                                model: Math.ceil(root.songLen / root.barLen)
+                                Rectangle { x: index * root.barLen * root.pps; width: 1; height: parent.height
                                             color: Theme.deviceInk; opacity: index % 4 ? 0.08 : 0.2 }
                             }
                             MouseArea { anchors.fill: parent; onClicked: function (m) { root.clipSel = 0; root.seek(m.x / root.pps) } }
@@ -589,6 +593,8 @@ Rectangle {
                                             }
                                         }
                                     }
+                                    Reach { name: "Clip de " + trk.t.name + ", empieza en " + root.fmtTime(ac.v.start || 0); on: ac.picked
+                                            onAct: root.pick(trk.t.uid, ac.modelData.id) }
                                     MouseArea {              // cuerpo: elegir, mover o cortar
                                         anchors.fill: parent
                                         preventStealing: true
@@ -735,6 +741,8 @@ Rectangle {
                             color: Theme.deviceHead
                             border.width: 1; border.color: Theme.deviceBorder
                             Rectangle { width: 8; height: parent.height; color: trk.c }
+                            Reach { name: "Pista " + trk.t.name; enabled: !trk.master
+                                    onAct: { var i = root.studio.seq.indexOf(trk.t.uid); if (i >= 0) root.studio.seq.pick(i) } }
                             MouseArea { anchors.fill: parent; enabled: !trk.master; acceptedButtons: Qt.LeftButton | Qt.RightButton
                                         onClicked: function (m) {
                                             var i = root.studio.seq.indexOf(trk.t.uid); if (i >= 0) root.studio.seq.pick(i)
@@ -755,6 +763,7 @@ Rectangle {
                                                font.family: Theme.font; font.pixelSize: 12; font.weight: 700 }
                                         HoverHandler { id: fh; cursorShape: Qt.PointingHandCursor }
                                         ToolTipLite { text: (trk.t.fold ? "Desplegar" : "Plegar") + " la carpeta: " + headCol.kids + " pistas (siguen sonando)"; show: fh.hovered }
+                                        Reach { name: (trk.t.fold ? "Desplegar" : "Plegar") + " la carpeta"; onAct: root.studio.seq.toggleFold(trk.t.uid) }
                                         MouseArea { anchors.fill: parent; onClicked: root.studio.seq.toggleFold(trk.t.uid) }
                                     }
                                     Icon { name: root.studio.trackKind(trk.t)[0]; size: 17; color: Theme.deviceInk; anchors.verticalCenter: parent.verticalCenter }

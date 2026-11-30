@@ -130,11 +130,23 @@ Column {
             StripInserts {
                 mix: root.mix; tid: root.tid; name: root.track ? root.track.name : ""
                 width: parent.width
-                height: right.height - roleRow.height - 8 - fxBtn.height - 8 - sendsBox.height - 8
+                height: right.height - roleRow.height - 8 - fxBtn.height - 8 - sendsBox.height - 8 - (outSel.visible ? outSel.height + 8 : 0)
             }
             NeoButton { id: fxBtn; width: parent.width; text: "Cadena de efectos"; fontSize: 12; padY: 4; shadow: 0
                         tip: "Abre la cadena de efectos de la pista en el editor"
                         onClicked: { root.studio.rackTrack = root.tid; root.studio.goTo("fx") } }
+            Select {                             // ALFA-12: solo si el dispositivo tiene más salidas (o el proyecto pide una)
+                id: outSel
+                objectName: "inspOut"
+                readonly property string cur: root.track && root.track.out || ""
+                visible: !!root.studio && (root.studio.trackOuts.length > 0 || cur !== "")
+                width: parent.width; fontSize: 12; padY: 4
+                options: [["", "Salida: master"]].concat((root.studio ? root.studio.trackOuts : []).map(function (o) { return [o, o] }),
+                         cur && root.studio.trackOuts.indexOf(cur) < 0 ? [[cur, "⚠ " + cur]] : [])
+                current: cur
+                tip: "Por dónde sale. Fuera del master no pasa por sus efectos ni se exporta en la mezcla"
+                onPicked: function (v) { root.studio.setTrackOut(root.track.uid, v) }
+            }
             Item {
                 id: sendsBox
                 width: parent.width; height: root.mix && root.mix.sendsH > 0 ? root.mix.sendsH : addAux.height

@@ -29,3 +29,8 @@ Ejercicios incorpora 15 escalas/modos y 9 patrones predeterminados, editor de no
 
 ## HUB-01 · AF Hub 0.4.0 · 29-11-2026
 Launcher independiente renovado, dos tarjetas con estados reales Instalar/Abrir, detección de programas existentes y vínculo manual. Instalación offline de Cantoria/AFO con paquetes incluidos, hashes, aislamiento y activación de versiones. Instalador con identidad AF propia, asistente español y accesos directos. 15 pruebas unitarias y pruebas reales de instalación/verificación de ambos programas; Cantoria empaquetado abre, AFO abre su GUI real con perfil de prueba. Instalación/apertura/desinstalación de AF Hub verificadas, datos y DAW original conservados. Paquete completo ~473 MB; sin servidor ni actualización remota ficticia. Empaquetado futuro de Cantoria deja de reemplazar AFHub.exe. Relevo: afhub/docs/HANDOFF.md.
+
+## 30-11-2026 · Después del 1.0
+Quedan para después, dicho claro: cambios de tempo a mitad de canción (clips, rejillas e IA suponen un tempo), compases con
+denominador 8 (Tracktion cambia la duración del tiempo con el denominador) e interfaz en inglés (miles de textos).
+La firma digital depende de comprar un certificado.

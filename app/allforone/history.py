@@ -9,7 +9,7 @@ from __future__ import annotations
 LIMIT = 200
 VOLATILE_TRACK = ("id", "rel", "stem")          # no son ediciones
 GLOBALS = ("bpm", "click", "loop", "songKey", "chords", "markers", "sus", "hidden", "master", "vcas", "ai",
-           "master_fx", "master_ceiling")
+           "master_fx", "master_ceiling", "midiMap", "meter")
 
 
 def _clean_fx(chain):
@@ -65,10 +65,10 @@ def plan(cur: dict, want: dict) -> dict:
 
 FIELDS = {"fx": "efectos", "vol": "volumen", "pan": "paneo", "mute": "mute", "solo": "solo", "aclips": "clips", "midi": "notas",
           "roll": "notas", "pat": "patrón", "cfg": "sonido", "sends": "envíos", "trackAuto": "automatización", "name": "nombre",
-          "color": "color", "path": "audio", "takes": "toma", "take": "toma", "folder": "carpeta", "frozen": "congelar"}
+          "color": "color", "path": "audio", "takes": "toma", "take": "toma", "folder": "carpeta", "frozen": "congelar", "out": "salida"}
 NAMES = {"bpm": "tempo", "click": "metrónomo", "loop": "bucle", "songKey": "tonalidad", "chords": "acordes", "markers": "secciones",
          "master": "master", "master_fx": "efectos del master", "master_ceiling": "techo del master", "vcas": "grupos VCA",
-         "ai": "ajustes de mezcla", "hidden": "módulos", "sus": "sostenido"}
+         "ai": "ajustes de mezcla", "hidden": "módulos", "sus": "sostenido", "midiMap": "controles MIDI", "meter": "compás"}
 
 
 def describe(cur: dict, want: dict) -> str:
@@ -162,5 +162,8 @@ def _remap(doc: dict, m: dict[str, str]) -> dict:
         if t.get("fx"):
             t["fx"] = chain(t["fx"])
         tracks.append(t)
+    if doc.get("midiMap"):
+        doc = {**doc, "midiMap": [{**x, "to": {**x["to"], "uid": g(x["to"]["uid"])}} if x.get("to", {}).get("uid") else x
+                                  for x in doc["midiMap"]]}
     return {**doc, "tracks": tracks, "master_fx": chain(doc.get("master_fx")),
             "vcas": [{**v, "members": [g(u) for u in v.get("members", [])]} for v in doc.get("vcas") or []]}

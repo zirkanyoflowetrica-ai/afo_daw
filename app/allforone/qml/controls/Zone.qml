@@ -112,6 +112,8 @@ Rectangle {
                            font.family: Theme.font; font.pixelSize: 12; font.weight: tb.on ? 700 : 600 }
                     HoverHandler { id: th }
                     ToolTipLite { text: (tl.truncated ? tb.modelData[1] + ": " : "") + (tb.modelData[2] || ""); show: th.hovered && text.length > 0 }
+                    Reach { name: tb.modelData[1]; hint: tb.modelData[2] || ""; role: Accessible.PageTab; on: tb.on
+                            onAct: { root.current = tb.modelData[0]; root.folded = false; root.picked(tb.modelData[0]) } }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                 onClicked: { root.current = tb.modelData[0]; root.folded = false; root.picked(tb.modelData[0]) } }
                 }
@@ -142,6 +144,7 @@ Rectangle {
                    font.family: Theme.font; font.pixelSize: 15; font.weight: 700 }
             HoverHandler { id: fh }
             ToolTipLite { text: root.foldTip; show: fh.hovered && text.length > 0 }
+            Reach { name: (root.folded ? "Desplegar " : "Plegar ") + root.title; onAct: root.folded = !root.folded }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.folded = !root.folded }
         }
     }
@@ -183,6 +186,8 @@ Rectangle {
                 }
                 HoverHandler { id: sh; cursorShape: Qt.PointingHandCursor }
                 ToolTipLite { text: sr.modelData[2] || ""; show: sh.hovered && !sr.on && text.length > 0 }
+                Reach { name: sr.modelData[1]; hint: sr.modelData[2] || ""; role: Accessible.PageTab; on: sr.on
+                        onAct: { root.current = sr.modelData[0]; root.picked(sr.modelData[0]) } }
                 MouseArea { anchors.fill: parent
                             onClicked: { root.current = sr.modelData[0]; root.picked(sr.modelData[0]) } }
                 HelpButton {

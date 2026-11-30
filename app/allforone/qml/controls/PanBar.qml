@@ -13,6 +13,13 @@ Rectangle {
     width: 100; height: 24; radius: 3
     color: Theme.input; border.width: 1; border.color: activeFocus ? Theme.focus : Theme.line
     activeFocusOnTab: true
+    readonly property real minimumValue: 0
+    readonly property real maximumValue: 100
+    readonly property real stepSize: 2
+    Accessible.role: Accessible.Slider
+    Accessible.name: (tip || "Paneo") + ": " + text
+    Accessible.onIncreaseAction: setValue(value + 2)
+    Accessible.onDecreaseAction: setValue(value - 2)
     Keys.onLeftPressed: setValue(value - 2)
     Keys.onRightPressed: setValue(value + 2)
     readonly property real at: 1 + (width - 2) * value / 100

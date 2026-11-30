@@ -2,6 +2,11 @@
   deshacer  → una operación de cada tipo, deshecha y rehecha; y guardar → abrir → comparar
   caer      → hace la canción, espera la copia automática y se mata a sí mismo
   viajar, llegar → copia con todo, originales movidos: se abre la copia; y el original busca lo que falta
+  lecciones → cada lección del tutorial: se prueba, suena, se quita y el proyecto vuelve a como estaba
+  accesible → lector de pantalla (árbol de accesibilidad) y teclado en todas las vistas
+  atajos → cada tecla anunciada existe; cambiarlas, choques y volver a las de fábrica
+  midi → perillas del controlador: aprender, sin saltos, efectos, órdenes, guardar y abrir; y la salida de una pista
+  escala → la ventana a la escala de Windows de QT_SCALE_FACTOR, en pantallas completas (AFO_TAMANOS)
   recuperar → otra sesión: encuentra la copia, la recupera y la compara"""
 import json
 import os
@@ -160,6 +165,9 @@ def undo_all():
         ("congelar", f"(call('trackFreeze', {at(inst)}.id, true), {rep(inst, '{frozen: true}')})"),
         ("descongelar", f"(call('trackFreeze', {at(inst)}.id, false), {rep(inst, '{frozen: false}')})"),
         ("tempo", "applyTempo(101)"),
+        ("compás", "setMeter(3)"),
+        ("controles MIDI", "(midiMap.set([{ch: 1, cc: 7, to: {kind: 'master'}}]), markDirty())"),
+        ("salida de una pista", f"setTrackOut({uid(au)}, 'Otra 3/4')"),
         ("tonalidad", "setSongKey('D', 'Menor natural', false)"),
         ("secciones", "setSongInfo(chords, [{start: 0, end: 4, label: 'Uno'}], null)"),
         ("bucle", "setLoop(true, 1, 5)"),
@@ -306,13 +314,344 @@ def arrive():                            # otro proceso: el motor del primero te
     out["original igual"] = diff(was, names(norm(doc())))[:8]
 
 
+def lessons_all():
+    """Todo el tutorial sobre una canción completa, sin altavoces (master a cero): nivel de la pista que se prueba."""
+    ids = song()
+    voz = next(i for i in ids if i[2] == "audio")
+    ev(f"seq.replace('{voz[0]}', {{gen: {{kind: 'part', cfg: {{part: 'Voz cantada'}}}}}})")
+    ev("setMaster(0)")
+    ev("lessons.load() && tutorial.load()")
+    for s in ("lead", "pad", "chords"):
+        ev(f"lessons.source('{s}')")
+    ev("setLoop(true, 1, 3, true)")
+    flush()
+    was, out["lecciones"], out["mal"], out["sin control"], out["mudos"] = norm(doc()), 0, [], [], []
+    loop = ev("loop")
+    for c in ev("lessons.chapters.map(c => [c.id, c.lessons])"):
+        for x in c[1]:
+            out["lecciones"] += 1
+            ev(f"(lessons.chapter = {json.dumps(c[0])})")
+            if x["kind"] == "flow":
+                ev(f"lessons.showIt({json.dumps(x)})")
+                wait(0.15)
+                if x["show"] and not ev(f"!!findNamed(contentItem, {json.dumps(x['show'])})"):
+                    out["sin control"].append(x["id"])
+                ev("closeOverlays()") if ev("typeof closeOverlays === 'function'") else None
+                continue
+            if not ev(f"lessons.tryIt({json.dumps(x)})"):
+                out["mal"].append(f"{x['id']}: no se probó")
+                continue
+            peak, t = -100.0, time.monotonic()
+            tid = ev("lessons.trying.track")
+            while time.monotonic() - t < 2.5 and peak < -50:
+                wait(0.1)
+                peak = max(peak, ev("Math.max.apply(null, tracks.map(t => trackLevel(t.id)))") if tid == 0 else ev(f"trackLevel({tid})"))
+            if peak < -50:
+                out["mudos"].append(f"{x['id']} {peak:.0f}")
+            if x["kind"] == "fx":
+                ev("lessons.toggle()")
+                wait(0.1)
+                if ev("lessons.trying.on"):
+                    out["mal"].append(f"{x['id']}: no se quita al comparar")
+            ev("lessons.stopTry(false)")
+            wait(0.1)
+            d = diff(was, norm(doc()))
+            if d or ev("playing") or ev("loop") != loop or ev("tracks.some(t => !!t.solo)"):
+                out["mal"].append(f"{x['id']}: {d[:2]} {ev('loop')} {ev('playing')}")
+                was = norm(doc())
+    ev("lessons.judge('fx.eq', 1, '')")
+    ev("lessons.judge('fx.space', 0, 'suena metálica')")
+    r = ev(f"call('lessonReport', JSON.stringify(seq.insts), {json.dumps(str(folder / 'lista.md'))})")
+    out["lista"] = (folder / "lista.md").read_text(encoding="utf-8")[:400] if r["ok"] else r["error"]
+    ev("lessons.chapter = 'fx:Voz profesional'")
+    ev("goTo('learn')")
+    wait(0.5)
+    window.grabWindow().save(str(folder / "lecciones.png"))
+
+
+def accessible():
+    """Lo que ve un lector de pantalla en cada vista: controles con nombre, pulsables; y Tab por los controles."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QAccessible
+    from PySide6.QtTest import QTest
+    R = QAccessible.Role
+    roles = {R.PushButton: "botón", R.Button: "botón", R.Slider: "deslizador", R.Dial: "perilla", R.ComboBox: "lista", R.CheckBox: "casilla",
+             R.PageTab: "pestaña", R.ListItem: "elemento", R.RadioButton: "opción", R.ButtonMenu: "menú", R.MenuItem: "orden"}
+    QAccessible.setActive(True)
+    song()
+
+    def walk():
+        seen, todo = [], [QAccessible.queryAccessibleInterface(window)]
+        while todo:
+            i = todo.pop()
+            if i is None or not i.isValid():
+                continue
+            seen.append(i)
+            todo += [i.child(k) for k in range(i.childCount())]
+        return seen
+
+    def look(where):
+        wait(0.4)
+        bare, kinds = [], {}
+        for i in walk():
+            k = roles.get(i.role())
+            if not k or i.state().invisible:
+                continue
+            kinds[k] = kinds.get(k, 0) + 1
+            if not i.text(QAccessible.Text.Name).strip():
+                o = i.object()
+                bare.append(f"{k} {o.metaObject().className()} {o.objectName()}")
+        out["vistas"][where] = kinds
+        out["sin nombre"] += [f"{where}: {b}" for b in bare]
+
+    out["vistas"], out["sin nombre"] = {}, []
+    ev("view = 'home'")
+    look("Inicio")
+    for v in ("arrange", "mixer"):
+        ev(f"view = '{v}'")
+        for z in ("navZ", "inspZ", "detZ"):
+            for t in ev(f"{z}.tabs.map(t => t[0])"):
+                ev(f"{z}.folded = false")
+                ev(f"{z}.current = '{t}'")
+                if v == "arrange":
+                    look(f"Arreglo · {t}")
+        if v == "mixer":
+            look("Mezclador")
+    # pulsar desde el lector de pantalla: el silencio de una pista, y subir un fader
+    tid = ev("tracks.filter(t => t.type === 'audio')[0].id")
+    hit = next((i for i in walk() if i.role() in (R.PushButton, R.Button) and i.text(QAccessible.Text.Name).lower().startswith("silenci")), None)
+    out["silencio"] = hit.text(QAccessible.Text.Name) if hit else None
+    if hit:
+        was = ev("tracks.map(t => !!t.mute)")
+        hit.actionInterface().doAction("Press")
+        wait(0.3)
+        out["pulsa"] = ev("tracks.map(t => !!t.mute)") != was
+        hit.actionInterface().doAction("Press")
+        wait(0.3)
+    sl = next((i for i in walk() if i.role() == R.Slider and i.valueInterface()), None)
+    out["deslizador"] = [sl.text(QAccessible.Text.Name), sl.valueInterface().currentValue(), sl.valueInterface().maximumValue()] if sl else None
+    # Tab: de fábrica cambia de vista; con la orden, recorre los controles
+    window.requestActivate()
+    wait(0.3)
+    ev("contentItem.forceActiveFocus()")
+    v0 = ev("view")
+    QTest.keyClick(window, Qt.Key_Tab)
+    wait(0.2)
+    out["tab de fábrica"] = ev("view") != v0
+    ev("runAction('view.tabFocus')")
+    v0, names = ev("view"), []
+    for _ in range(60):
+        QTest.keyClick(window, Qt.Key_Tab)
+        wait(0.02)
+        f = window.activeFocusItem()
+        i = QAccessible.queryAccessibleInterface(f) if f else None
+        names.append(i.text(QAccessible.Text.Name) if i else "")
+    out["tab"], out["misma vista"] = names, ev("view") == v0
+    f = next((i for i in walk() if i.text(QAccessible.Text.Name) == "Menú Archivo"), None)
+    if f:
+        f.object().forceActiveFocus()
+        QTest.keyClick(window, Qt.Key_Return)
+        wait(0.4)
+        i = QAccessible.queryAccessibleInterface(window.activeFocusItem())
+        out["menú"] = i.text(QAccessible.Text.Name) if i else ""
+        QTest.keyClick(window, Qt.Key_Down)
+        wait(0.1)
+        i = QAccessible.queryAccessibleInterface(window.activeFocusItem())
+        out["menú abajo"] = i.text(QAccessible.Text.Name) if i else ""
+
+
+def controls():
+    """Lo que manda un controlador (entra por el mismo sitio que el de verdad) mueve lo aprendido."""
+    ids = song()
+    q = json.dumps
+    a = next(i for i in ids if i[2] == "audio")
+    b = [i for i in ids if i[2] == "audio"][1]
+
+    def cc(control, *values, ch=1):
+        for v in values:
+            host.engine.inject_midi_cc(ch, control, v)
+            wait(0.12)
+
+    def tr(uid):
+        return ev(f"tracks.filter(t => t.uid === {q(uid)})[0]")
+    ev("runAction('edit.midiMap')")
+    wait(0.3)
+    out["paso 1"] = ev("midiMap.learning")
+    ev(f"setTrackMixUid({q(a[0])}, 40, 50)")
+    out["paso 2"] = ev("midiMap.name(midiMap.touched)")
+    cc(21, 10)
+    ev(f"setTrackMixUid({q(b[0])}, {tr(b[0]).get('vol', 70)}, 20)")
+    cc(22, 10)
+    ev("setMaster(60)")
+    cc(23, 10)
+    ev("runAction('transport.metronome')")
+    ev("runAction('transport.metronome')")
+    cc(40, 127)
+    ev(f"rackTrack = {a[1]}")
+    ev("goTo('fx')")
+    wait(0.6)
+    ev("rackApi.pickTarget(%d)" % a[1])
+    chain = ev("rackApi.chain")
+    i = next(n for n, e in enumerate(chain) if e["key"] == "compressor")
+    d = next(x for x in host.effect_catalog() if x["key"] == "compressor")
+    p = d["params"][0]
+    ev(f"rackApi.setParamOf(rackApi.chain[{i}], 0, {(p['min'] + p['max']) / 2})")
+    cc(24, 64)
+    out["mapa"] = ev("midiMap.map.map(x => [x.cc, midiMap.name(x.to)])")
+    window.grabWindow().save(str(folder / "controles.png"))
+    ev("runAction('edit.midiMap')")
+    out["aprender apagado"] = not ev("midiMap.learning")
+    # sin saltos: el fader está en 40 y la perilla llega desde abajo
+    ev(f"setTrackMixUid({q(a[0])}, 40, 50)")
+    cc(21, 12, 20, 35)
+    out["antes de alcanzarlo"] = tr(a[0])["vol"]
+    cc(21, 49, 55, 90)
+    out["después"] = tr(a[0])["vol"]
+    out["motor dB"] = host.engine.track_volume_db(a[1]) if hasattr(host.engine, "track_volume_db") else None
+    cc(22, 20, 30, 127)
+    out["paneo"] = tr(b[0])["pan"]
+    cc(23, 70, 77, 80, 127)
+    out["master"] = ev("masterPos")
+    on = ev("clickOn")
+    cc(40, 0, 127, 0)
+    out["orden"] = ev("clickOn") != on
+    cc(40, 127, 0)
+    out["orden otra vez"] = ev("clickOn") == on
+    cc(24, 64, 70, 100, 127)
+    fx = ev(f"call('fxList', {a[1]}).chain[{i}]")
+    out["efecto"] = [round(fx["values"][0], 3), p["min"], p["max"]]
+    out["otro canal no mueve"] = (cc(21, 5, 5, ch=2), tr(a[0])["vol"])[1]
+    flush()
+    ev("history.undo()")
+    ev("history.redo()")
+    n = len(ev("midiMap.map"))
+    f = folder / "con_controles.afo"
+    r = ev(f"call('projectSave', JSON.stringify(project.snapshot()), {q(str(f))})")
+    out["guardado"] = r.get("ok")
+    ev("project.newLoose()")
+    out["proyecto nuevo sin controles"] = ev("midiMap.map.length") == 0
+    ev(f"project.open({q(str(f))})")
+    wait(0.5)
+    out["abierto"] = [n, ev("midiMap.map.map(x => midiMap.name(x.to))")]
+    v = ev("tracks.filter(t => t.type === 'audio')[0].vol")
+    cc(21, round(v * 1.27), 60)
+    out["sigue moviendo"] = [v, ev("tracks.filter(t => t.type === 'audio')[0].vol")]
+    # ALFA-12: salida de una pista
+    t = ev("tracks.filter(t => t.type === 'audio')[0]")
+    out["otras salidas"] = host.engine.wave_outputs()
+    ev(f"setTrackOut({q(t['uid'])}, 'Salida que no existe 7/8')")
+    out["salida que falta"] = [host.engine.track_output(t["id"]), ev("tracks.filter(t => t.type === 'audio')[0].out"), host.engine.direct_out_tracks()]
+    flush()
+    ev("history.undo()")
+    out["deshacer la salida"] = ev("tracks.filter(t => t.type === 'audio')[0].out || ''")
+    if out["otras salidas"]:
+        o = out["otras salidas"][0]
+        ev(f"setTrackOut({q(t['uid'])}, {q(o)})")
+        out["por otra"] = [o, host.engine.track_output(t["id"]), host.engine.direct_out_tracks() == [t["id"]]]
+        ev(f"setTrackOut({q(t['uid'])}, '')")
+        out["de vuelta"] = host.engine.direct_out_tracks()
+
+
+def scales():
+    """Sin huecos, sin cabecera cortada y con sitio para la vista principal, a esta escala."""
+    song()
+    out["escala"] = window.devicePixelRatio()
+    out["medidos"], out["mal"] = [], {}
+    for s in os.environ["AFO_TAMANOS"].split(","):
+        w, h = (int(x) for x in s.split("x"))
+        window.resize(w, h)
+        for v in ("arrange", "mixer", "home"):
+            ev(f"view = '{v}'")
+            wait(0.5)
+            f = ev("layoutCommand('fit', [], null)")
+            W, H = int(f["w"]), int(f["h"])
+            out["medidos"].append(f"{W}x{H} {v}")
+            probs = [] if (W, H) == (w, h) else [f"pedido {w}x{h}"]
+            if v != "home":
+                body = H - f["zones"]["menus"]["h"] - f["zones"]["cabecera"]["h"] - f["zones"]["estado"]["h"]
+                probs += [n for n, ok in (("huecos", f["covered"] == W * H), ("cabecera se sale", f["headerRight"] <= W),
+                                          ("vista estrecha", f["mainW"] >= 0.4 * W), ("vista baja", f["mainH"] >= 0.4 * body)) if not ok]
+            if probs:
+                out["mal"][f"{W}x{H} {v}"] = [probs, {k: f[k] for k in ("covered", "headerRight", "mainW", "mainH")}]
+            window.grabWindow().save(str(folder / f"{W}x{H}_{v}.png"))
+
+
+def shortcuts():
+    from PySide6.QtCore import QObject, Qt
+    from PySide6.QtTest import QTest
+    song()
+    ev("view = 'arrange'")
+    wait(0.4)
+    keys = set()
+    for o in window.findChildren(QObject):
+        if o.metaObject().className() == "QQuickShortcut":
+            for p in ("portableText",):
+                keys.add(str(o.property(p)))
+            for s in (o.property("sequences") or []):
+                from PySide6.QtGui import QKeySequence
+                keys |= {k.toString(QKeySequence.PortableText) for k in QKeySequence.keyBindings(QKeySequence.StandardKey(s))} if isinstance(s, int) else {str(s)}
+    out["teclas"] = sorted(keys)
+    shown = {"Espacio": "Space", "Supr": "Del", "Mayús": "Shift"}
+    out["anunciadas sin tecla"] = []
+    for a in ev("actionsReg.filter(x => x.keys).map(x => [x.id, x.keys])"):
+        k = a[1]
+        for es, en in shown.items():
+            k = k.replace(es, en)
+        if k not in keys:
+            out["anunciadas sin tecla"].append(a)
+    on = lambda: ev("clickOn")
+
+    def press(k, mod=Qt.NoModifier):
+        QTest.keyClick(window, k, mod)
+        wait(0.2)
+    c0 = on()
+    press(Qt.Key_C)
+    out["C de fábrica"] = on() != c0
+    ev("runAction('edit.keys')")
+    wait(0.5)
+    box = window.findChild(QObject, "keysBox")
+    ev("keysBox.grab('transport.metronome')")
+    wait(0.2)
+    press(Qt.Key_L)
+    out["choque"] = box.property("clash")
+    press(Qt.Key_M, Qt.ControlModifier | Qt.ShiftModifier)
+    out["cogidas"] = [box.property("grabbing"), ev("actionsReg.filter(x => x.id === 'transport.metronome')[0].keys")]
+    window.grabWindow().save(str(folder / "atajos.png"))
+    ev("keysBox.close()")
+    wait(0.5)
+    c0 = on()
+    press(Qt.Key_C)
+    out["C ya no"] = on() == c0
+    press(Qt.Key_M, Qt.ControlModifier | Qt.ShiftModifier)
+    out["las nuevas sí"] = on() != c0
+    out["guardadas"] = json.loads(ev("layoutStore.load()"))["keys"]
+    ev("setKey('transport.metronome', null)")
+    wait(0.2)
+    c0 = on()
+    press(Qt.Key_C)
+    out["de fábrica otra vez"] = on() != c0
+    ev("runAction('view.mixer')")
+    press(Qt.Key_F5)
+    out["F5"] = ev("view")
+
+
 wait(1.0)
-if mode == "deshacer":
+if mode == "atajos":
+    shortcuts()
+elif mode == "escala":
+    scales()
+elif mode == "midi":
+    controls()
+elif mode == "accesible":
+    accessible()
+elif mode == "deshacer":
     undo_all()
 elif mode == "viajar":
     travel()
 elif mode == "llegar":
     arrive()
+elif mode == "lecciones":
+    lessons_all()
 elif mode == "caer":
     recovery.EVERY = 0.5
     song()

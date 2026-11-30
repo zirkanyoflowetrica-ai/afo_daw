@@ -13,6 +13,7 @@ B.Popup {
     readonly property int count: items.length
     property string armed: ""                 // orden que borra, esperando el segundo clic
     onClosed: armed = ""
+    onOpened: if (studio && studio.tabFocus) { var f = col.nextItemInFocusChain(true); if (f) f.forceActiveFocus(Qt.PopupFocusReason) }
     padding: 4
     width: 330
     modal: false
@@ -64,10 +65,18 @@ B.Popup {
                     }
                     Text { id: keysTxt; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                            text: rowItem.modelData.keys || ""; color: parent.fg; font.family: Theme.font; font.pixelSize: 12 }
+                    Reach {
+                        name: rowItem.modelData.label; hint: rowItem.modelData.tip; role: Accessible.MenuItem
+                        on: rowItem.checked; enabled: rowItem.on
+                        onAct: ma.run()
+                        Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)
+                        Keys.onUpPressed: nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
+                    }
                     MouseArea {
                         id: ma; anchors.fill: parent; hoverEnabled: true
                         cursorShape: rowItem.on ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: {
+                        onClicked: run()
+                        function run() {
                             if (!rowItem.on) return
                             if (rowItem.modelData.confirm && root.armed !== rowItem.modelData.id) { root.armed = rowItem.modelData.id; return }
                             root.close(); root.studio.runAction(rowItem.modelData.id)

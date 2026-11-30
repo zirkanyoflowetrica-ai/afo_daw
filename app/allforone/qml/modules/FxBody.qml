@@ -203,9 +203,15 @@ Column {
         autoPts = pts
         patch(r.effect)
     }
+    function learnParam(e, p) {
+        var t = target ? studio.tracks.filter(function (x) { return x.id === root.target })[0] : null
+        var at = chain.map(function (x) { return x.id }).indexOf(e.id)
+        if (at >= 0) studio.midiMap.touch({ kind: "fx", uid: t ? t.uid : "", index: at, key: e.key, param: p.id })
+    }
     function setParam(i, v) { setParamOf(cur, i, v) }
     function setParamOf(e, i, v) {
         var p = typeOf(e.key).params[i]
+        if (studio.midiMap.learning) learnParam(e, p)
         if (!studio.autoWrite("fx", e.id, p.id, v)) studio.call("fxParam", e.id, p.id, v)
         var vals = e.values.slice(); vals[i] = v
         var id = e.id

@@ -14,7 +14,8 @@ Rectangle {
     readonly property int rowH: 14
     readonly property int keysW: 44
     property real beatW: 26
-    readonly property real endBeat: { var e = 16; notes.forEach(function (n) { e = Math.max(e, n[0] + n[1]) }); return Math.ceil(e / 4 + 2) * 4 }
+    readonly property real endBeat: { var e = 16; notes.forEach(function (n) { e = Math.max(e, n[0] + n[1]) }); return Math.ceil(e / meter + 2) * meter }
+    readonly property int meter: seq && seq.studio ? seq.studio.meter : 4
     property string uid: t ? t.uid : ""
     readonly property var names: ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
     function nameOf(p) { return names[p % 12] + (Math.floor(p / 12) - 1) }
@@ -52,7 +53,7 @@ Rectangle {
         clip: true; boundsBehavior: Flickable.StopAtBounds
         Canvas {                                // filas y rejilla: solo lo que se ve
             x: flick.contentX; y: flick.contentY; width: flick.width; height: flick.height
-            property string k: [x, y, root.beatW, root.grid, width, height].join()
+            property string k: [x, y, root.beatW, root.grid, root.meter, width, height].join()
             onKChanged: requestPaint()
             onPaint: {
                 var c = getContext("2d"); c.reset()
@@ -63,7 +64,7 @@ Rectangle {
                 }
                 var g = root.grid * root.beatW >= 7 ? root.grid : 1
                 for (var b = Math.floor(x / root.beatW / g); b * g * root.beatW < x + width; b++) {
-                    var q = b * g, bar = Math.abs(q / 4 - Math.round(q / 4)) < 1e-6, bt = Math.abs(q - Math.round(q)) < 1e-6
+                    var q = b * g, bar = Math.abs(q / root.meter - Math.round(q / root.meter)) < 1e-6, bt = Math.abs(q - Math.round(q)) < 1e-6
                     c.fillStyle = "rgba(255,255,255," + (bar ? 0.4 : bt ? 0.16 : 0.07) + ")"
                     c.fillRect(Math.round(q * root.beatW - x), 0, 1, height)
                 }

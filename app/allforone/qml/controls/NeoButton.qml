@@ -45,6 +45,11 @@ Item {
     width: implicitWidth
     height: implicitHeight
     activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: (text || tip).replace(/<[^>]*>/g, "")
+    Accessible.description: text ? tip : ""
+    Accessible.pressed: pressedState
+    Accessible.onPressAction: press()
 
     Rectangle {                                 // sombra
         x: root.sh; y: root.sh

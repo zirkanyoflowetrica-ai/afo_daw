@@ -56,3 +56,8 @@ el historial; si guarda un campo nuevo, `history.py` (FIELDS/NAMES) y `state/His
 `python tools/aguante.py --minutos 60 --veces 50` es la prueba de aguante. La latencia se mide en la interfaz pero falta
 hacerlo con el equipo del usuario (aquí la salida es una SMART TV sin entradas). Listas nuevas en Arreglo/Mezclador: usar
 `KeyedModel` y `root.shown`, no `studio.tracks`. El catálogo de efectos se lee una vez (`EngineHost.effect_catalog`).
+
+## 30-11-2026 · Claude · alpha 1.0: queda lo que solo puede hacer una persona
+Hecho y probado todo lo programable de `ALFA_1_0.md`. Falta: medir la latencia con la UMC22 (Audio › Medir latencia), probar el
+instalador en un Windows limpio, y la escucha humana (punto 3), lo último, con Navegador › Tutorial. Los atajos propios van en
+`diseno_nativo.json` (`keys`); toda tecla nueva de la interfaz necesita `win.std("id")` en su `Shortcut`.

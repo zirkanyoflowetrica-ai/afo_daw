@@ -120,6 +120,20 @@ $nargs = @('-m', 'nuitka',
     # La interfaz es Qt Quick: nada de Chromium en la distribucion
     '--nofollow-import-to=PySide6.QtWebEngineCore', '--nofollow-import-to=PySide6.QtWebEngineWidgets',
     '--nofollow-import-to=PySide6.QtWebEngineQuick', '--nofollow-import-to=PySide6.QtWebChannel',
+    # El complemento «qml» arrastra todo Qt: fuera Chromium (203 MB) y lo que la interfaz no importa; varios
+    # de esos modulos (Charts, DataVisualization, VirtualKeyboard, Quick3D Physics...) son ademas solo GPL
+    '--noinclude-dlls=qt6webengine*', '--noinclude-dlls=qt6webview*', '--noinclude-dlls=qt6webchannel*', '--noinclude-dlls=qt6websockets*',
+    '--noinclude-dlls=qt63d*', '--noinclude-dlls=qt6quick3d*', '--noinclude-dlls=qt6charts*', '--noinclude-dlls=qt6datavisualization*',
+    '--noinclude-dlls=qt6graphs*', '--noinclude-dlls=qt6pdf*', '--noinclude-dlls=qt6virtualkeyboard*', '--noinclude-dlls=qt6location*',
+    '--noinclude-dlls=qt6positioning*', '--noinclude-dlls=qt6scxml*', '--noinclude-dlls=qt6statemachine*', '--noinclude-dlls=qt6remoteobjects*',
+    '--noinclude-dlls=qt6sensors*', '--noinclude-dlls=qt6texttospeech*', '--noinclude-dlls=qt6quicktimeline*', '--noinclude-dlls=qt6quicktest*',
+    '--noinclude-dlls=PySide6/qml/QtWebEngine/*', '--noinclude-dlls=PySide6/qml/QtWebView/*', '--noinclude-dlls=PySide6/qml/QtWebChannel/*',
+    '--noinclude-dlls=PySide6/qml/QtWebSockets/*', '--noinclude-dlls=PySide6/qml/Qt3D/*', '--noinclude-dlls=PySide6/qml/QtQuick3D/*',
+    '--noinclude-dlls=PySide6/qml/QtCharts/*', '--noinclude-dlls=PySide6/qml/QtDataVisualization/*', '--noinclude-dlls=PySide6/qml/QtGraphs/*',
+    '--noinclude-dlls=PySide6/qml/QtQuick/Pdf/*', '--noinclude-dlls=PySide6/qml/QtQuick/VirtualKeyboard/*', '--noinclude-dlls=PySide6/qml/QtLocation/*',
+    '--noinclude-dlls=PySide6/qml/QtPositioning/*', '--noinclude-dlls=PySide6/qml/QtScxml/*', '--noinclude-dlls=PySide6/qml/QtRemoteObjects/*',
+    '--noinclude-dlls=PySide6/qml/QtSensors/*', '--noinclude-dlls=PySide6/qml/QtTextToSpeech/*', '--noinclude-dlls=PySide6/qml/QtQuick/Timeline/*',
+    '--noinclude-dlls=PySide6/qml/QtTest/*', '--noinclude-dlls=PySide6/qml/QtQuick/Scene2D/*', '--noinclude-dlls=PySide6/qml/QtQuick/Scene3D/*',
     '--nofollow-import-to=gradio', '--nofollow-import-to=torch', '--nofollow-import-to=transformers',
     '--nofollow-import-to=beat_this', '--nofollow-import-to=mdxnet_infer',
     "--windows-icon-from-ico=$Root\app\allforone\qml\assets\icon.ico",
@@ -146,6 +160,7 @@ Ok ("Empaquetado en {0:N1} min" -f $sw.Elapsed.TotalMinutes)
 Copy-Item (Join-Path $Root 'THIRD_PARTY_NOTICES.md') $Out
 Copy-Item (Join-Path $Root 'LICENSE') $Out -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $Root 'README.md') $Out -ErrorAction SilentlyContinue
+if ((Run-Native $Py @('-X', 'utf8', (Join-Path $PSScriptRoot 'licencias.py'), $Out)) -ne 0) { Fail "Faltan textos de licencia (tools\licencias.py)" }
 # librosa y numba como codigo Python (main._source_packages los carga de aqui): numba compila funciones
 # desde su bytecode, que el codigo compilado por Nuitka no tiene; sin esto el analisis (tempo, tonalidad,
 # acordes, secciones) falla en el EXE. Se dejan compilados a .pyc para no hacerlo en cada arranque.
@@ -203,7 +218,8 @@ Step "Comprobaciones de la distribucion"
 foreach ($rel in @('AllForOne.exe', 'motores\acestep\ace-synth.exe', 'motores\acestep\ggml-vulkan.dll', 'motores\llama\llama-server.exe', 'motores\llama\ggml-vulkan.dll', 'motores\demucs\afo-demucs.exe', 'allforone\qml\Main.qml', 'allforone\qml\modules\FxBody.qml', 'allforone\qml\theme\qmldir', 'allforone\qml\assets\fonts\SpaceGrotesk-Bold.ttf', 'allforone\qml\assets\icon.ico', 'templates\Professional\theme.json')) {
     if (-not (Test-Path (Join-Path $Out $rel))) { Fail "Falta $rel en la distribucion" }
 }
-if (Get-ChildItem $Out -Recurse -Filter 'QtWebEngineProcess.exe') { Fail "La distribucion lleva Qt WebEngine (Chromium) y ya no lo usa" }
+if (-not (Test-Path (Join-Path $Out 'licencias\LEEME.md'))) { Fail "Falta licencias\LEEME.md" }
+if (Get-ChildItem $Out -Recurse -Include 'QtWebEngineProcess.exe', 'qt6webenginecore.dll', 'qt6charts.dll', 'qt6virtualkeyboard.dll') { Fail "La distribucion lleva Qt WebEngine (Chromium) y ya no lo usa" }
 if (-not (Get-ChildItem $Out -Recurse -Filter 'afo_audio*.pyd')) { Fail "Falta afo_audio*.pyd" }
 Ok "Ejecutable, interfaz QML, fuentes y afo_audio presentes; sin Chromium"
 

@@ -51,6 +51,7 @@ Window {
     function refreshDevice() {
         if (!engineOk) return
         var r = call("deviceStatus")
+        refreshOuts()
         if (r.ok) { deviceInfo = r.device; latencyMs = r.latency_ms }
     }
     Timer { interval: 2500; repeat: true; running: win.engineOk; onTriggered: win.refreshDevice() }
@@ -86,7 +87,7 @@ Window {
     function loopSection() {
         var m = sectionAt(posSec)
         if (m) return setLoop(true, m.start, m.end)
-        var bar = 4 * 60 / Math.max(40, bpm), s = Math.floor(posSec / bar + 1e-6) * bar
+        var bar = meter * 60 / Math.max(40, bpm), s = Math.floor(posSec / bar + 1e-6) * bar
         return setLoop(true, s, s + 4 * bar)
     }
     // Saltar entre secciones (F7: Editar › Analizar el proyecto las pone). Al reproducir, «anterior»
@@ -104,6 +105,14 @@ Window {
         return true
     }
     property real bpm: 96
+    property int meter: 4                      // negras por compás (ALFA-11): 2/4 … 7/4
+    function setMeter(n) {
+        n = Math.max(2, Math.min(7, Math.round(n || 4)))
+        if (n === meter) return
+        meter = n
+        if (engineOk) call("setMeter", n)
+        markDirty()
+    }
     property int step: -1                     // semicorchea dentro de los 16 compases (como la plantilla)
     property var tracks: []
     // G6: grupos VCA [{id, name, pos, members: [id de pista]}]; los miembros son los del motor
@@ -185,11 +194,49 @@ Window {
     property var history: hist
     Tutorial { id: tut; studio: win }           // «Tu primera canción» (Navegador › Tutorial)
     property alias tutorial: tut
+    MidiMap { id: mmap; studio: win }           // perillas y faders del controlador (Editar › Controles MIDI)
+    property alias midiMap: mmap
+    readonly property var rackApi: fxMain
+    function rackType(key) { return fxMain.typeOf(key) }
+    function rackParam(tid, e, param) {         // un parámetro de un efecto: dónde está (0..1) y cómo moverlo
+        var d = fxMain.typeOf(e.key); if (!d) return null
+        for (var i = 0; i < d.params.length; i++) if (d.params[i].id === param) {
+            var p = d.params[i], n = i, v = e.values[i] !== undefined ? e.values[i] : p.def
+            return { pos: fxMain.toPos(p, v) / 100, set: function (x) { fxMain.setParamOf(e, n, p.choices.length ? Math.round(fxMain.fromPos(p, 100 * x)) : fxMain.fromPos(p, 100 * x)) } }
+        }
+        return null
+    }
+    Lessons { id: les; studio: win; tut: tut }  // tutorial de todo, por capítulos
+    property alias lessons: les
 
     // ---------------- órdenes (F1): un registro (actions.py) → menús, clic derecho y Ctrl+K ----------------
-    property var actionsReg: []
+    readonly property var actionsReg: actionsBase.map(function (a) {
+        return ownKeys[a.id] === undefined ? a : Object.assign({}, a, { keys: showKey(ownKeys[a.id]), keys0: a.keys }) })
     property var actionMenus: []
-    function loadActions() { var r = call("actionList"); if (r.ok) { actionsReg = r.actions; actionMenus = r.menus } }
+    function loadActions() { var r = call("actionList"); if (r.ok) { actionsBase = r.actions; actionMenus = r.menus } }
+    property var actionsBase: []
+    // Atajos propios (ALFA-13): id de la orden → teclas; "" = sin atajo. El de fábrica de esa orden se apaga.
+    property var ownKeys: savedLayout.keys || ({})
+    function std(id) { return ownKeys[id] === undefined }
+    function setKey(id, seq) {
+        var o = Object.assign({}, ownKeys)
+        if (seq === null) delete o[id]; else o[id] = seq
+        ownKeys = o
+        saveLayout()
+    }
+    function showKey(seq) {
+        return String(seq).replace("Shift+", "Mayús+").replace(/Space$/, "Espacio").replace(/Del$/, "Supr").replace(/Left$/, "←")
+                          .replace(/Right$/, "→").replace(/Up$/, "↑").replace(/Down$/, "↓").replace(/Return$/, "Intro")
+    }
+    Instantiator {
+        model: Object.keys(win.ownKeys).filter(function (k) { return win.ownKeys[k] })
+        Shortcut {
+            required property string modelData
+            sequence: win.ownKeys[modelData] || ""
+            enabled: !keysBox.opened && !win.typing && (win.view !== "home" || /^(file|view|help)\./.test(modelData))
+            onActivated: win.runAction(modelData)
+        }
+    }
     function actionsOf(menu) { return actionsReg.filter(function (a) { return a.menu === menu }) }
     function actionsCtx(ctx) { return actionsReg.filter(function (a) { return a.ctx.indexOf(ctx) >= 0 }) }
     readonly property var selTrackObj: selected >= 0 && selected < tracks.length ? tracks[selected] : null
@@ -197,6 +244,7 @@ Window {
     function actionEnabled(id) {
         var t = selTrackObj, a = arrange
         switch (id) {
+        case "file.exportLoop": return engineOk && loop.end - loop.start >= 0.05
         case "file.import": case "file.export": case "track.newAudio": return engineOk
         case "edit.analyze": return engineOk && !songBusy
         case "script.folder": case "script.reload": return true
@@ -245,6 +293,7 @@ Window {
         var t = selTrackObj
         switch (id) {
         case "edit.snap": return arrange.snap
+        case "edit.midiMap": return mmap.learning
         case "transport.metronome": return clickOn
         case "track.midiKeys": return !!sq.midiUid
         case "transport.loop": return loop.on
@@ -254,6 +303,7 @@ Window {
         case "track.mute": return !!t && !!t.mute
         case "mix.abA": return mx.abState === "A"
         case "mix.abB": return mx.abState === "B"
+        case "view.tabFocus": return tabFocus
         case "view.arrange": return view === "arrange"
         case "view.mixer": return view === "mixer"
         case "view.lab": return newBox.opened && newBox.page === "lab"
@@ -275,7 +325,10 @@ Window {
         "file.pack": function () { pj.pack("") },
         "file.import": function () { importAudio() },
         "file.export": function () { exportMix() },
+        "file.exportLoop": function () { exportMix(true) },
         "file.audio": function () { openAudioSettings() },
+        "edit.midiMap": function () { if (midiMapBox.opened) midiMapBox.close(); else midiMapBox.open() },
+        "edit.keys": function () { keysBox.open() },
         "edit.analyze": function () { view = "arrange"; analyzeSong() },
         "edit.undo": function () { hist.undo() },   // F6: en el Mezclador deshace la mezcla automática
         "edit.redo": function () { arrange.redo() },
@@ -356,14 +409,19 @@ Window {
         "view.themeOscuro": function () { setTheme("Oscuro") },
         "view.themeGrafito": function () { setTheme("Grafito") },
         "view.themeClaro": function () { setTheme("Claro") },
+        "help.updates": function () { toast("Mirando en GitHub…"); call("supportCheck") },
+        "help.report": function () { var r = call("supportReport"); if (r.ok) toast("Informe guardado: " + r.path); else if (!r.cancelled) toast(r.error) },
+        "help.licenses": function () { var r = call("openLicenses"); if (!r.ok) toast(r.error) },
         "help.tutorial": function () { if (view === "home") view = "arrange"; tut.load(); goTo("learn") },
         "help.example": function () { tut.openExample() },
+        "view.tabFocus": function () { tabFocus = !tabFocus; saveLayout(); toast(tabFocus ? "Tab recorre los controles" : "Tab cambia de vista") },
         "view.palette": function () { palette.open() },
         "script.folder": function () { call("scriptsFolder") },
         "script.reload": function () { loadActions(); toast(actionsOf("Scripts").length - 2 + " script(s) en el menú Scripts") }
     })
     function runAction(id) {
         var h = handlerOf(id)
+        if (mmap.learning && id !== "edit.midiMap") mmap.touch({ kind: "act", act: id })
         if (!h) { toast("Orden desconocida: " + id); return false }
         if (id.indexOf("script.") === 0 && !actionHandlers[id] && (!engineOk || scriptBusy)) {
             toast(scriptBusy ? "Ya corre el script «" + scriptBusy + "»" : "Los scripts necesitan el motor de audio"); return false }
@@ -372,8 +430,8 @@ Window {
         h()
         return true
     }
-    Shortcut { sequence: "Ctrl+K"; onActivated: palette.open() }
-    Shortcut { sequence: "F1"; onActivated: runAction("help.tutorial") }
+    Shortcut { sequence: "Ctrl+K"; enabled: win.std("view.palette"); onActivated: palette.open() }
+    Shortcut { sequence: "F1"; enabled: win.std("help.tutorial"); onActivated: runAction("help.tutorial") }
 
     // ---------------- tempo y tonalidad (F11): audio ⇄ proyecto, como en un DAW profesional ----------------
     // Tonalidad del proyecto: la que se ve en la cabecera; el Afinador y la IA la usan
@@ -587,30 +645,31 @@ Window {
         markDirty()
         return moved
     }
-    Shortcut { sequences: [StandardKey.Open]; onActivated: pj.open("") }
-    Shortcut { sequences: [StandardKey.Save]; onActivated: pj.save(false) }
+    Shortcut { sequences: [StandardKey.Open]; enabled: win.std("file.open"); onActivated: pj.open("") }
+    Shortcut { sequences: [StandardKey.Save]; enabled: win.std("file.save"); onActivated: pj.save(false) }
     onPlayingChanged: if (!playing) markAuto()
     property bool autoWrote: false             // se grabó automatización al mover un control mientras suena
     function markAuto() { if (autoWrote) { autoWrote = false; markDirty() } }
-    Shortcut { sequence: "Ctrl+Shift+S"; onActivated: pj.save(true) }
-    Shortcut { sequences: [StandardKey.Undo]; context: Qt.ApplicationShortcut; enabled: !win.typing && win.view !== "home" && hist.canUndo; onActivated: hist.undo() }
-    Shortcut { sequences: [StandardKey.Redo, "Ctrl+Y"]; context: Qt.ApplicationShortcut; enabled: !win.typing && win.view !== "home" && hist.redoCount > 0; onActivated: hist.redo() }
-    Shortcut { sequence: "F4"; onActivated: win.view = "home" }
-    Shortcut { sequence: "Shift+Space"; enabled: !win.typing; onActivated: { if (win.engineOk) win.call("stop"); win.step = -1 } }
-    Shortcut { sequence: "Ctrl+Shift+R"; onActivated: win.resetLayout() }
+    Shortcut { sequence: "Ctrl+Shift+S"; enabled: win.std("file.saveAs"); onActivated: pj.save(true) }
+    Shortcut { sequences: [StandardKey.Undo]; context: Qt.ApplicationShortcut; enabled: win.std("edit.undo") && !win.typing && win.view !== "home" && hist.canUndo; onActivated: hist.undo() }
+    Shortcut { sequences: [StandardKey.Redo, "Ctrl+Y"]; context: Qt.ApplicationShortcut; enabled: win.std("edit.redo") && !win.typing && win.view !== "home" && hist.redoCount > 0; onActivated: hist.redo() }
+    Shortcut { sequence: "F4"; enabled: win.std("file.home"); onActivated: win.view = "home" }
+    Shortcut { sequence: "Shift+Space"; enabled: win.std("transport.stop") && !win.typing; onActivated: { if (win.engineOk) win.call("stop"); win.step = -1 } }
+    Shortcut { sequence: "Ctrl+Shift+R"; enabled: win.std("view.reset"); onActivated: win.resetLayout() }
     // G1: metrónomo, bucle y secciones (no mientras se escribe en un campo)
-    Shortcut { sequence: "C"; enabled: !win.typing && win.view !== "home"; onActivated: win.runAction("transport.metronome") }
-    Shortcut { sequence: "L"; enabled: !win.typing && win.view !== "home"; onActivated: win.runAction("transport.loop") }
-    Shortcut { sequence: "Q"; enabled: !win.typing && win.view !== "home"; onActivated: win.runAction("clip.quantize") }   // G2
-    Shortcut { sequence: "Ctrl+L"; enabled: !win.typing && win.view !== "home"; onActivated: win.runAction("transport.loopSection") }
-    Shortcut { sequence: ","; enabled: !win.typing && win.view !== "home"; onActivated: win.runAction("transport.prevMarker") }
-    Shortcut { sequence: "."; enabled: !win.typing && win.view !== "home"; onActivated: win.runAction("transport.nextMarker") }
-    Shortcut { sequence: "Ctrl+,"; onActivated: win.openAudioSettings() }
-    Shortcut { sequence: "F5"; onActivated: win.view = "arrange" }
-    Shortcut { sequence: "F6"; onActivated: win.view = "mixer" }
-    Shortcut { sequence: "F7"; onActivated: win.dualWindow = !win.dualWindow }
-    Shortcut { sequence: "F8"; onActivated: win.newTrack("lab") }
-    Shortcut { sequence: "Ctrl+Shift+N"; enabled: !win.typing; onActivated: win.newTrack("") }
+    Shortcut { sequence: "R"; enabled: win.std("transport.record") && !win.typing && win.view !== "home"; onActivated: win.runAction("transport.record") }
+    Shortcut { sequence: "C"; enabled: win.std("transport.metronome") && !win.typing && win.view !== "home"; onActivated: win.runAction("transport.metronome") }
+    Shortcut { sequence: "L"; enabled: win.std("transport.loop") && !win.typing && win.view !== "home"; onActivated: win.runAction("transport.loop") }
+    Shortcut { sequence: "Q"; enabled: win.std("clip.quantize") && !win.typing && win.view !== "home"; onActivated: win.runAction("clip.quantize") }   // G2
+    Shortcut { sequence: "Ctrl+L"; enabled: win.std("transport.loopSection") && !win.typing && win.view !== "home"; onActivated: win.runAction("transport.loopSection") }
+    Shortcut { sequence: ","; enabled: win.std("transport.prevMarker") && !win.typing && win.view !== "home"; onActivated: win.runAction("transport.prevMarker") }
+    Shortcut { sequence: "."; enabled: win.std("transport.nextMarker") && !win.typing && win.view !== "home"; onActivated: win.runAction("transport.nextMarker") }
+    Shortcut { sequence: "Ctrl+,"; enabled: win.std("file.audio"); onActivated: win.openAudioSettings() }
+    Shortcut { sequence: "F5"; enabled: win.std("view.arrange"); onActivated: win.view = "arrange" }
+    Shortcut { sequence: "F6"; enabled: win.std("view.mixer"); onActivated: win.view = "mixer" }
+    Shortcut { sequence: "F7"; enabled: win.std("view.dual"); onActivated: win.dualWindow = !win.dualWindow }
+    Shortcut { sequence: "F8"; enabled: win.std("view.lab"); onActivated: win.newTrack("lab") }
+    Shortcut { sequence: "Ctrl+Shift+N"; enabled: win.std("track.new") && !win.typing; onActivated: win.newTrack("") }
     property alias arrangeView: arrange
     // Para la autoprueba: guardar y abrir proyectos sin diálogo
     // Para la autoprueba: Inicio (biblioteca). a/b según la acción
@@ -1006,7 +1065,7 @@ Window {
 
     // ---------------- diseño guardado ----------------
     function saveLayout() {
-        layoutStore.save(JSON.stringify({ v: layoutVersion, theme: Theme.name, view: view === "home" ? "arrange" : view, look2: 3, detailH: detailH,
+        layoutStore.save(JSON.stringify({ v: layoutVersion, theme: Theme.name, view: view === "home" ? "arrange" : view, look2: 3, tabFocus: tabFocus, keys: ownKeys, detailH: detailH,
                                           fold: { nav: navZ.folded, insp: inspZ.folded, detail: detZ.folded },
                                           tab: { nav: navZ.current, insp: inspZ.current, detail: detZ.current }, backdrop: backdrop }))
     }
@@ -1016,7 +1075,7 @@ Window {
     property var savedLayout: {
         var d
         try { d = JSON.parse(layoutStore.load()) } catch (e) { return {} }
-        return d.v === layoutVersion ? d : { theme: d.theme, look2: d.look2, backdrop: d.backdrop }
+        return d.v === layoutVersion ? d : { theme: d.theme, look2: d.look2, backdrop: d.backdrop, keys: d.keys }
     }
     function resetLayout() {
         navZ.folded = false; inspZ.folded = false; detZ.folded = false; detailH = 360
@@ -1155,6 +1214,7 @@ Window {
     function setTrackMixUid(uid, vol, pan) {
         var i = sq.indexOf(uid), old = i >= 0 ? tracks[i] : null
         var ov = old && old.vol !== undefined ? old.vol : -1, op = old && old.pan !== undefined ? old.pan : -1
+        if (mmap.learning && i >= 0) mmap.touch({ kind: Math.round(vol) !== ov ? "vol" : "pan", uid: uid })
         var t = sq.replace(uid, { vol: Math.round(vol), pan: pan })
         if (!t || t.id < 0 || !engineOk) return
         if (Math.round(vol) !== ov && !autoWrite("track", t.id, "volume", MD.faderToDb(Math.round(vol))))
@@ -1175,6 +1235,18 @@ Window {
         if (!playing || !engineOk) return
         var r = call("autoTouch", kind, id, param, value, "end")
         if (r.ok && r.writing) autoRev++
+    }
+    // ALFA-12: por dónde sale una pista ("" = master). Si esa salida no está, suena por el master y se recuerda
+    property var trackOuts: []
+    function refreshOuts() { if (!engineOk) return; var r = call("trackOutputs"); if (r.ok) trackOuts = r.outs }
+    function setTrackOut(uid, name, quiet) {
+        var t = sq.trackOf(uid); if (!t || t.id < 0) return
+        sq.replace(uid, { out: name })
+        var r = call("setTrackOutput", t.id, name)
+        if (!r.ok) toast(r.error)
+        else if (name && !r.here) toast("«" + t.name + "» suena por el master: falta la salida " + name)
+        else if (!quiet) toast(name ? "«" + t.name + "» sale por " + name + ": no entra en la mezcla exportada" : "«" + t.name + "» sale por el master")
+        if (!quiet) markDirty()
     }
     function trackRelease(uid) {
         var i = sq.indexOf(uid); if (i < 0) return
@@ -1211,7 +1283,7 @@ Window {
         var t = tracks.slice(), c = {}; c[k] = !t[i][k]; t[i] = Object.assign({}, t[i], c); tracks = t; syncTrackStates()
     }
     function trackLevel(id) { var v = trackDb[String(id)]; return v === undefined ? -100 : v }
-    function setMaster(v) { masterPos = v; if (engineOk) call("setMasterVolume", v) }
+    function setMaster(v) { mmap.touch({ kind: "master" }); masterPos = v; if (engineOk) call("setMasterVolume", v) }
     // G6: grupos VCA (Mezclador). Los miembros se releen del motor tras cada cambio.
     function vcaOf(trackId) {
         for (var i = 0; i < vcas.length; i++) if (vcas[i].members.indexOf(trackId) >= 0) return vcas[i]
@@ -1257,9 +1329,9 @@ Window {
         masterDrive = drive; masterTone = tone; limiter = lim
         if (engineOk) call("setMasterProcessing", drive, tone, lim)
     }
-    function exportMix() {
+    function exportMix(span) {
         toast("Renderizando mezcla…")
-        var r = call("exportMix")
+        var r = span === true ? call("exportSpan", loop.start, loop.end) : call("exportMix")
         toast(r.ok ? "Exportado: " + r.path : (r.cancelled ? "Exportación cancelada" : r.error))
     }
     function syncTrackStates() {
@@ -1278,12 +1350,12 @@ Window {
     function importPaths(paths) { mx.importToTracks(paths) }   // audio → ficha + pista + tira
     function timeText() {
         var beats = Math.max(0, posSec) * bpm / 60
-        return (Math.floor(beats / 4) + 1) + "." + (Math.floor(beats % 4) + 1)
+        return (Math.floor(beats / meter) + 1) + "." + (Math.floor(beats % meter) + 1)
     }
     Connections {
         target: afo
         function onAiEvent(s) {
-            try { var ev = JSON.parse(s); if (ev.type === "aiTempoKey") win.onTempoKey(ev); else if (ev.type === "aiSongAnalysis") win.onSongAnalysis(ev); else if (ev.type === "packDone") pj.onPack(ev); else if (ev.type === "scriptDone") win.onScriptDone(ev); else if (!lb.onAiEvent(ev)) sq.onAiEvent(ev) } catch (e) { console.warn(e) }
+            try { var ev = JSON.parse(s); if (ev.type === "aiTempoKey") win.onTempoKey(ev); else if (ev.type === "aiSongAnalysis") win.onSongAnalysis(ev); else if (ev.type === "packDone") pj.onPack(ev); else if (ev.type === "aiUpdate") win.onUpdate(ev); else if (ev.type === "scriptDone") win.onScriptDone(ev); else if (!lb.onAiEvent(ev)) sq.onAiEvent(ev) } catch (e) { console.warn(e) }
         }
         function onPluginScanEvent(s) { try { win.onScanEvent(JSON.parse(s)) } catch (e) { console.warn(e) } }
         function onStateChanged(s) {
@@ -1297,6 +1369,7 @@ Window {
             if (st.mloud) win.masterLoud = st.mloud
             win.vu = MD.dbToPct(st.vu)            // RMS con balística VU calculado en el motor
             win.rec = st.rec
+            if (st.cc && st.cc.length) mmap.feed(st.cc)
             win.cpu = st.perf[0]; win.xruns = st.perf[1]
             win.previewing = !!st.preview
             if (sq.recording && !(st.rec && st.rec.recording)) {    // el motor dejó de grabar (dispositivo perdido)
@@ -1314,6 +1387,10 @@ Window {
     }
 
     // ---------------- configuración de audio ----------------
+    function onUpdate(ev) {
+        toast(ev.ok ? ev.text : ev.error)
+        if (ev.ok && ev.new) call("supportPage", "releases")
+    }
     function openAudioSettings() {
         if (!engineOk) { toast("Motor nativo no disponible"); return }
         audioSettings.show()
@@ -1358,6 +1435,8 @@ Window {
                     color: open || mma.containsMouse ? Theme.s3 : "transparent"
                     Text { id: mt; anchors.centerIn: parent; text: mb.modelData; color: Theme.ink
                            font.family: Theme.font; font.pixelSize: 13; font.weight: 600 }
+                    Reach { name: "Menú " + mb.modelData; role: Accessible.ButtonMenu
+                            onAct: { barMenu.menu = mb.modelData; barMenu.items = win.actionsOf(mb.modelData); barMenu.openAt(mb, 0, mb.height) } }
                     MouseArea {
                         id: mma; anchors.fill: parent; hoverEnabled: true
                         onClicked: { barMenu.menu = mb.modelData; barMenu.items = win.actionsOf(mb.modelData); barMenu.openAt(mb, 0, mb.height) }
@@ -1411,6 +1490,8 @@ Window {
     ActionMenu { id: ctxMenu; objectName: "ctxMenu"; studio: win }
     CommandPalette { id: palette; objectName: "palette"; studio: win }
     TempoKeyBox { id: tkBox; objectName: "tempoKeyBox"; studio: win }
+    MidiMapBox { id: midiMapBox; objectName: "midiMapBox"; studio: win }
+    KeysBox { id: keysBox; objectName: "keysBox"; studio: win }
     MissingBox { id: missBox; objectName: "missingBox"; studio: win }
     readonly property var missingBox: missBox
     AiClipBox { id: aiBox; objectName: "aiClipBox"; studio: win }
@@ -1543,7 +1624,7 @@ Window {
                     width: Math.max(100, implicitWidth)
                     onClicked: {
                         if (!win.engineOk) { win.toast("Motor nativo no disponible"); return }
-                        var r = win.call("togglePlay"); if (!r.ok) win.toast(r.error)
+                        win.runAction("transport.play")
                     }
                 }
                 NeoButton {                         // G1
@@ -1578,7 +1659,7 @@ Window {
                 Row {
                     spacing: 6
                     anchors.verticalCenter: parent.verticalCenter
-                    Text { text: "Tempo"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 600
+                    Text { text: "Tempo"; visible: headGroups.width >= 1320; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 600
                            anchors.verticalCenter: parent.verticalCenter }
                     Rectangle {
                         width: 64; height: 32
@@ -1598,7 +1679,15 @@ Window {
                             }
                         }
                     }
-                    Text { text: "Tono"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 600
+                    Select {
+                        objectName: "meterSel"
+                        width: 58; anchors.verticalCenter: parent.verticalCenter
+                        options: [2, 3, 4, 5, 6, 7].map(function (n) { return [String(n), n + "/4"] })
+                        current: String(win.meter)
+                        tip: "Compás: la regla, las rejillas y el acento del clic. La rejilla de batería sigue en 16 pasos"
+                        onPicked: function (v) { win.setMeter(parseInt(v)) }
+                    }
+                    Text { text: "Tono"; visible: headGroups.width >= 1320; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 600
                            anchors.verticalCenter: parent.verticalCenter }
                     Select {
                         objectName: "songKey"
@@ -1647,6 +1736,7 @@ Window {
                                    color: Theme.inkDim; font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
                         }
                     }
+                    Reach { name: "Nivel del master"; onAct: win.goTo("master") }
                     MouseArea { id: hmM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.goTo("master") }
                     ToolTipLite { text: "Master: nivel, LUFS a corto plazo y pico. Clic: Inspector › Master"; show: hmM.containsMouse }
                 }
@@ -1740,7 +1830,7 @@ Window {
         }
         ZonePage { zid: "fxlist"; tint: "fx"; minWidth: 246; Browser { id: fxBrowser; studio: win } }
         ZonePage { zid: "recent"; tint: "pistas"; minWidth: 246; Browser { studio: win; mode: "home" } }
-        ZonePage { zid: "learn"; tint: "pistas"; minWidth: 246; TutorialBody { objectName: "tutorialBody"; tut: win.tutorial; studio: win } }
+        ZonePage { zid: "learn"; tint: "pistas"; minWidth: 246; TutorialBody { objectName: "tutorialBody"; tut: win.tutorial; les: win.lessons; studio: win } }
         ZonePage { zid: "audios"; tint: "audios"; minWidth: 246; AudiosBody { mixer: mx; studio: win } }
     }
 
@@ -2012,12 +2102,13 @@ Window {
     Timer { id: firstFit; interval: 60; onTriggered: { win.loading = false; hist.reset() } }
     // Tab cambia Arreglo ⇄ Mezclador (no mientras se escribe en un campo de texto)
     readonly property bool typing: !!activeFocusItem && activeFocusItem.cursorPosition !== undefined
-    Shortcut { sequence: "Tab"; enabled: !win.typing && !win.dualWindow && win.view !== "home"; onActivated: win.view = win.view === "mixer" ? "arrange" : "mixer" }
-    Shortcut { sequence: "Ctrl+B"; onActivated: navZ.folded = !navZ.folded }
-    Shortcut { sequence: "Ctrl+I"; onActivated: inspZ.folded = !inspZ.folded }
-    Shortcut { sequence: "Ctrl+E"; onActivated: detZ.folded = !detZ.folded }
+    property bool tabFocus: savedLayout.tabFocus === true                   // ALFA-14: Tab recorre los controles en vez de cambiar de vista
+    Shortcut { sequence: "Tab"; enabled: win.std("view.toggle") && !win.tabFocus && !win.typing && !win.dualWindow && win.view !== "home"; onActivated: win.view = win.view === "mixer" ? "arrange" : "mixer" }
+    Shortcut { sequence: "Ctrl+B"; enabled: win.std("view.nav"); onActivated: navZ.folded = !navZ.folded }
+    Shortcut { sequence: "Ctrl+I"; enabled: win.std("view.insp"); onActivated: inspZ.folded = !inspZ.folded }
+    Shortcut { sequence: "Ctrl+E"; enabled: win.std("view.detail"); onActivated: detZ.folded = !detZ.folded }
     Shortcut {                                      // Espacio: reproducir / pausa, como en cualquier DAW
-        sequence: "Space"; enabled: win.engineOk
+        sequence: "Space"; enabled: win.engineOk && win.std("transport.play")
         onActivated: { var r = win.call("togglePlay"); if (!r.ok) win.toast(r.error) }
     }
 }

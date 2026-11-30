@@ -57,3 +57,16 @@ segundo doble clic se lo pasa a la ventana abierta. **Carga:** barra de estado c
 Compensar y Quitar corrección. **Rendimiento:** Arreglo y Mezclador ya no rehacen todas las tiras con cada cambio
 (`KeyedModel.qml`: de 48 a 3 ms con 24 pistas) ni mientras se abre un proyecto; abrir 64 pistas con 124 efectos, de 128–212 s
 a 9 s, sin crecer en memoria.
+
+## ALFA-03, 06, 08, 09, 10, 11, 12, 13, 14, 16, 19 y 20 · 30-11-2026 · Claude
+**Una sola línea (ALFA-09):** unida la rama de Codex `codex-instantanea`: carriles del mezclador y del secuenciador, academia,
+ecosistema y avisos del motor; la interfaz es la nuestra y lo rechazado sigue en su rama. Al unir se rompió y se arregló:
+apagar el Grabador no desarmaba su pista; la voz no se rearmaba al enchufar una entrada ni al apagar el teclado MIDI.
+**Tutorial de todo (ALFA-03):** 153 lecciones por capítulos con Muéstrame, Escuchar, Con/Sin efecto, veredicto y lista de
+escucha en texto. **Licencias (ALFA-08):** `tools/licencias.py` genera los avisos que viajan con el programa.
+**Exportar (ALFA-10):** FLAC, MP3, 16/24/32 bits y tramo. **Compás (ALFA-11):** 2/4 a 7/4. **Salida por pista (ALFA-12).**
+**Controles MIDI y atajos (ALFA-13):** aprender perillas sin saltos; Editar › Atajos de teclado… cambia cualquier tecla y
+no deja dos órdenes con la misma. La R de grabar, anunciada en el menú, no existía: ya está. **Accesibilidad (ALFA-14):**
+nombres para el lector de pantalla y Tab por los controles. **Avisos e informe de fallo (ALFA-16):** solo si se piden.
+**Escalas (ALFA-19):** 100, 125, 150 y 200 %. Cabecera sin «Tempo» y «Tono» escritos en ventanas estrechas para que quepa el
+compás. **Pruebas en GitHub (ALFA-20):** `.github/workflows/pruebas.yml`.

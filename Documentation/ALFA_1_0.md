@@ -24,7 +24,7 @@ pierde trabajo**. Puede faltarle amplitud; no puede faltarle confianza.
 | 3 | **Escucha humana** | Todo lo sonoro está medido (dB, LUFS, Hz); nadie ha valorado los 77 efectos del navegador, los instrumentos ni las mezclas | Lista de escucha por módulo firmada por ti, con arreglos | M (tu tiempo) |
 | 4 | **Prueba con hardware real** | **Herramienta hecha (ALFA-06)**: Audio › Medir latencia y Compensar; falta usarla con tu equipo | Grabar voz y teclado reales, latencia medida y compensada, sin cortes a 128–256 muestras | M (necesita tu equipo) |
 | 5 | **Windows limpio** | Instalado solo en tu PC | Instalar, abrir, producir, actualizar y desinstalar en una máquina virtual sin Python ni Visual Studio, conservando datos | M |
-| 6 | **Aguante** | **En curso (ALFA-06)**: medidor hecho; ensayo con 64 pistas sin cortes; falta la hora completa | 64 pistas con efectos durante 1 h sin cortes; abrir y guardar 50 veces sin crecer en memoria; medidor de CPU y cortes a la vista | M |
+| 6 | **Aguante** | **En curso (ALFA-06)**: 50 aperturas bien y una hora con 64 pistas, con 1 corte mientras corrían otras pruebas; falta repetirla sola | 64 pistas con efectos durante 1 h sin cortes; abrir y guardar 50 veces sin crecer en memoria; medidor de CPU y cortes a la vista | M |
 | 7 | **Proyecto que viaja** | **Hecho (ALFA-07)**: «Guardar copia con todo…» y búsqueda de lo que falta | «Guardar con todo»: copia medios al proyecto, abre en otro PC; buscar archivos perdidos | M |
 | 8 | **Publicación legal** | AGPLv3 exige el código de cada binario; hay pesos de separación con términos sin aclarar | Etiqueta en GitHub por versión, avisos dentro del instalador, revisión de modelos y samples | P |
 | 9 | **Repositorio unido** | Commits sin publicar aquí; en `E:\AFO` hay 77 archivos de Codex sin confirmar | Una sola rama `main` limpia con las dos líneas (XH1–XH7) y la suite en verde | M |
@@ -42,17 +42,17 @@ le borran todos los clips podría volver con el audio entero, porque al abrir so
 
 | # | Qué | Hoy |
 |---|---|---|
-| 10 | Exportar FLAC y MP3, 16/24/32 bits y elegir tramo | Solo WAV completo |
-| 11 | Compases distintos de 4/4 y cambios de tempo | Todo el programa supone 4/4 y un tempo |
-| 12 | Elegir salida por pista (auriculares, monitores B) | Salida estéreo única |
-| 13 | Aprender controles MIDI y atajos configurables | No hay |
-| 14 | Accesibilidad: lector de pantalla y foco con teclado | Ninguna etiqueta `Accessible` en la interfaz |
+| 10 | Exportar FLAC y MP3, 16/24/32 bits y elegir tramo | **Hecho (ALFA-10)** |
+| 11 | Compases distintos de 4/4 y cambios de tempo | **Hecho (ALFA-11)**: compases 2/4 a 7/4. Cambios de tempo: después del 1.0 |
+| 12 | Elegir salida por pista (auriculares, monitores B) | **Hecho (ALFA-12)**; sin oír: hace falta una interfaz con más de 2 salidas |
+| 13 | Aprender controles MIDI y atajos configurables | **Hecho (ALFA-13)** |
+| 14 | Accesibilidad: lector de pantalla y foco con teclado | **Hecho (ALFA-14)** |
 | 15 | Doble clic en un `.afo` abre el programa | **Hecho (ALFA-15)** |
-| 16 | Avisar de versiones nuevas y enviar un informe de fallo (solo si el usuario quiere) | No hay |
+| 16 | Avisar de versiones nuevas y enviar un informe de fallo (solo si el usuario quiere) | **Hecho (ALFA-16)** |
 | 17 | Firma digital del EXE y los instaladores | Sin firma: Windows avisa (SmartScreen). El certificado cuesta dinero |
-| 18 | Interfaz en inglés | Solo español |
-| 19 | Escalas 125 %, 150 % y 200 %, y dos monitores | Comprobado hasta 1920×1080 al 100 % |
-| 20 | Pruebas continuas en GitHub | No hay: se lanzan a mano |
+| 18 | Interfaz en inglés | Después del 1.0 |
+| 19 | Escalas 125 %, 150 % y 200 %, y dos monitores | **Hecho (ALFA-19)**: 100, 125, 150 y 200 % |
+| 20 | Pruebas continuas en GitHub | **Hecho (ALFA-20)**: corre al subir a GitHub |
 
 ## Puede esperar al 1.x
 

@@ -144,6 +144,7 @@ Column {
                                text: String(pad.index + 1); color: pad.lit ? Theme.inkOnColor : Theme.screenDim
                                font.family: Theme.font; font.pixelSize: 15; font.weight: 700 }
                     }
+                    Reach { name: "Pad " + pad.modelData; onAct: root.hit(pad.index) }
                     MouseArea { id: pm; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onPressed: root.hit(pad.index) }
                 }
             }
@@ -272,6 +273,7 @@ Column {
                                     anchors.fill: parent; anchors.margins: 4
                                     color: "transparent"; border.width: Theme.border; border.color: Theme.ink
                                 }
+                                Reach { name: "Paso " + (st.index + 1); role: Accessible.CheckBox; toggle: true; on: st.on; onAct: root.seq.toggleStep(lane.index, st.index) }
                                 MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                             onClicked: root.stepEdit === "on" ? root.seq.toggleStep(lane.index, st.index)
                                                                               : root.seq.cycleStep(lane.index, st.index, parseInt(root.stepEdit)) }

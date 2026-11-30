@@ -45,6 +45,18 @@ Item {
                         Text { id: sdb; anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter
                                text: sr.snd ? (sr.snd.db > 0.05 ? "+" : "") + sr.snd.db.toFixed(0) : "−∞"
                                color: Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 800 }
+                        Reach {
+                            readonly property real value: sr.pos
+                            readonly property real minimumValue: 0
+                            readonly property real maximumValue: 1
+                            readonly property real stepSize: 0.05
+                            name: "Envío de " + sd.name + " a " + sr.modelData.name + ", " + sdb.text + " dB"; role: Accessible.Slider
+                            function nudge(d) { sd.mix.setSend(sd.tid, sr.modelData.id, sd.mix.sendDb(Math.max(0, Math.min(1, sr.pos + d))), sr.pre) }
+                            Keys.onRightPressed: nudge(0.05)
+                            Keys.onLeftPressed: nudge(-0.05)
+                            Accessible.onIncreaseAction: nudge(0.05)
+                            Accessible.onDecreaseAction: nudge(-0.05)
+                        }
                         MouseArea {
                             id: sma
                             anchors.fill: parent; hoverEnabled: true; preventStealing: true
@@ -64,6 +76,8 @@ Item {
                         border.width: 1; border.color: Theme.line
                         Text { anchors.centerIn: parent; text: "PRE"; color: sr.pre ? Theme.pressedInk : Theme.ink
                                font.family: Theme.font; font.pixelSize: 10; font.weight: 800 }
+                        Reach { name: "Envío previo al fader hacia " + sr.modelData.name; role: Accessible.CheckBox; toggle: true; on: sr.pre
+                                onAct: sd.mix.setSend(sd.tid, sr.modelData.id, sr.snd ? sr.snd.db : -12, !sr.pre) }
                         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true
                                     onClicked: sd.mix.setSend(sd.tid, sr.modelData.id, sr.snd ? sr.snd.db : -12, !sr.pre) }
                         ToolTipLite { show: pma.containsMouse

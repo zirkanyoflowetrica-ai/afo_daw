@@ -12,6 +12,7 @@
 #include <functional>
 #include <string>
 #include <tuple>
+#include <mutex>
 #include <vector>
 
 #include "AfoSynth.h"
@@ -298,6 +299,18 @@ public:
     std::vector<std::string> midiInputs();
     std::string armMidi (int trackId);
     bool midiArmed() const;
+    // ALFA-13: controles MIDI (perillas, faders y pads) para «Aprender control MIDI». openMidiInputs escucha lo
+    // conectado; pollMidiCc saca lo movido desde la última vez (canal 1..16, control 0..127, valor).
+    // injectMidiCc entra por el mismo sitio que el controlador (pruebas).
+    int openMidiInputs();
+    std::vector<std::tuple<int, int, int>> pollMidiCc();
+    void injectMidiCc (int channel, int control, int value);
+    // ALFA-12: salida de una pista. "" = master. Otra salida del dispositivo no pasa por el master ni se exporta
+    // en la mezcla. Si la salida pedida no está, la pista suena por el master.
+    std::vector<std::string> waveOutputs();
+    bool setTrackOutput (int trackId, const std::string& output);
+    std::string trackOutput (int trackId);              // por dónde sale de verdad
+    std::vector<int> directOutTracks();                 // las que no van al master
 
     // G3: grabación multipista, punch y tomas. Todas las pistas armadas graban en la misma pasada;
     // con punch solo se graba dentro del tramo del bucle. Cada pasada es una toma entera de la pista
@@ -448,6 +461,8 @@ public:
     void setPositionSeconds (double s);
     double lengthSeconds() const;
     void setTempo (double bpm);
+    void setMeter (int beats);                // ALFA-11: negras por compás (2..7): el clic acentúa la primera
+    int meter() const;
     double tempo() const;
     // G1: metrónomo (el clic de Tracktion: suena por el dispositivo, no entra en las exportaciones)
     // y bucle del transporte entre dos tiempos en segundos.

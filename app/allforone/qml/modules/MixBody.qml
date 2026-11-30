@@ -108,7 +108,7 @@ Column {
                     Chip {
                         objectName: "mixAbBtn"
                         readonly property bool off: root.mixer.abState === "A"
-                        visible: root.mixer.runs > 0
+                        visible: root.mixer.hasMixAuto
                         text: "A/B"
                         fill: off ? Theme.pressedBg : Theme.pc.mezcla; ink: off ? Theme.pressedInk : Theme.inkOnColor
                         tip: (off ? "Suena sin mezcla automática. " : "Suena con mezcla automática. ") + "Escuchar con o sin los efectos de la mezcla automática (faders y paneo se quedan)"
@@ -180,17 +180,18 @@ Column {
                         Rectangle {
                             x: 2; y: 2; width: parent.width - 4; height: 30; color: Theme.pc.mezcla
                             Text { x: masterAbVis ? 6 : (parent.width - width) / 2; anchors.verticalCenter: parent.verticalCenter
-                                   readonly property bool masterAbVis: !!root.mixer.masterStats
+                                   readonly property bool masterAbVis: root.mixer.hasMasterAuto
                                    text: "MASTER"; color: Theme.inkOnColor
                                    font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
                             Rectangle { y: parent.height; width: parent.width; height: 2; color: Theme.line }
+                            Reach { name: "Master"; on: ms.racked; onAct: root.studio.rackTrack = 0 }
                             MouseArea { id: msMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                         onClicked: root.studio.rackTrack = 0 }
                             ToolTipLite { text: "Clic: ver el rack del master en Efectos"; show: msMouse.containsMouse }
                             Chip {                   // F6: A/B del Master automático en la tira MASTER
                                 objectName: "masterAbBtn"
                                 readonly property bool off: root.mixer.masterAb === "A"
-                                visible: !!root.mixer.masterStats
+                                visible: root.mixer.hasMasterAuto
                                 x: parent.width - width - 3; y: 3
                                 text: "A/B"; fill: off ? Theme.pressedBg : Theme.button; ink: off ? Theme.pressedInk : Theme.ink
                                 tip: off ? "Sonando sin Master automático (A). Clic: con Master automático (B)" : "Sonando con Master automático (B). Clic: sin Master automático (A)"
@@ -274,6 +275,7 @@ Column {
                        text: strip.track.name; color: Theme.inkOnColor
                        font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
                 Rectangle { y: parent.height; width: parent.width; height: 2; color: Theme.line }
+                Reach { name: "Pista " + strip.track.name; on: strip.racked; enabled: strip.tid > 0; onAct: root.studio.rackTrack = strip.tid }
                 MouseArea { id: rackMouse; anchors.fill: parent; hoverEnabled: true; enabled: strip.tid > 0; cursorShape: Qt.PointingHandCursor
                             onClicked: root.studio.rackTrack = strip.tid }
                 ToolTipLite { text: "Clic: ver el rack de " + strip.track.name + " en Efectos"; show: rackMouse.containsMouse }

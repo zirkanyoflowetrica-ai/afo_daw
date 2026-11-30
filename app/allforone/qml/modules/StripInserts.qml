@@ -47,6 +47,7 @@ Item {
                            font.pixelSize: 13; font.weight: 800 }
                     AiMark { id: aim; visible: !!modelData.auto; size: 10; tip: ""   // F6: lo puso la mezcla automática
                              anchors.right: aut.visible ? aut.left : parent.right; anchors.rightMargin: 3; anchors.verticalCenter: parent.verticalCenter }
+                    Reach { name: "Efecto " + modelData.label + (modelData.enabled ? "" : ", puenteado"); onAct: ins.mix.openInFx(ins.tid, false) }
                     MouseArea { id: ima; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onDoubleClicked: ins.mix.openInFx(ins.tid, false) }
                     ToolTipLite { show: ima.containsMouse

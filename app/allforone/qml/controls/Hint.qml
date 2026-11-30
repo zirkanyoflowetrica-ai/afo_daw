@@ -12,6 +12,9 @@ Item {
     property int fontSize: 12
     property bool bold: false
     readonly property alias hovered: hv.hovered
+    Accessible.role: Accessible.StaticText
+    Accessible.name: text
+    Accessible.description: more
     implicitWidth: ic.width + 6 + lb.implicitWidth
     implicitHeight: Math.max(24, lb.implicitHeight)
     height: visible ? implicitHeight : 0

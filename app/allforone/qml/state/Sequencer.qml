@@ -40,6 +40,7 @@ QtObject {
     property bool monitor: false
     property bool recording: false
     property string armedUid: ""
+    property string wantUid: ""                // la armada que espera a que el equipo tenga entradas
     // G3: más pistas de voz grabando en la misma pasada, punch con el tramo del bucle
     property var extraUids: []
     property bool punch: false
@@ -202,13 +203,15 @@ QtObject {
     // Arma la pista de voz activa en la entrada elegida; sin pista o con el módulo quitado, desarma
     function arm() {
         if (!studio.engineOk || recording || midiUid) return
+        if (!armedUid && wantUid) armedUid = wantUid      // se enchufó una entrada: la voz que esperaba
         var t = trackOf(armedUid)
-        if (!t || t.id < 0) {
+        if (!t || t.id < 0 || disconnected(t)) {          // con su módulo apagado, la pista no graba
             if (armedUid) studio.call("recArm", -1, "", false)
             armedUid = ""; return
         }
         refreshInputs()
-        if (!inputs.length) { armedUid = ""; return }
+        if (!inputs.length) { wantUid = armedUid; armedUid = ""; return }
+        wantUid = ""
         var r = studio.call("recArm", t.id, input, monitor)
         armedUid = r.ok ? t.uid : ""
         if (!r.ok) { studio.toast(r.error); return }
@@ -352,6 +355,7 @@ QtObject {
         if (recording) { studio.toast("Termina la toma de voz primero"); return false }
         var r = studio.call("midiArm", t.id)
         if (!r.ok) { studio.toast(r.error); midiUid = ""; return false }
+        if (armedUid) wantUid = armedUid
         armedUid = ""
         midiUid = t.uid; midiIns = r.inputs
         studio.toast(midiIns.length ? "«" + t.name + "» suena con " + midiIns.join(", ") + " y con el teclado de pantalla"
@@ -1204,8 +1208,8 @@ QtObject {
             var a = Math.floor(L.start * bps + 1e-6), b = Math.ceil(L.end * bps - 1e-6)
             if (b - a >= 1) return [a, b]
         }
-        var bar = Math.floor(studio.posSec * bps / 4 + 1e-6) * 4
-        return [bar, bar + 16]
+        var m = studio.meter, bar = Math.floor(studio.posSec * bps / m + 1e-6) * m
+        return [bar, bar + 4 * m]
     }
     function aiNotes(uid) {
         var t = trackOf(uid)

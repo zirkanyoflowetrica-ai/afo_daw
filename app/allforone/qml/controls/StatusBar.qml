@@ -28,6 +28,7 @@ Rectangle {
                             color: root.noAudio ? Theme.inkOnColor : !root.studio.engineOk ? Theme.inkDim : Theme.meterOk
                             border.width: 1; border.color: root.noAudio ? Theme.inkOnColor : Theme.line }
                 Text {
+                    id: devText
                     anchors.verticalCenter: parent.verticalCenter
                     text: !root.studio.engineOk ? "Motor de audio no disponible"
                           : root.noAudio ? "⚠ Sin salida de audio: clic para elegir un dispositivo"
@@ -39,6 +40,7 @@ Rectangle {
             }
             ToolTipLite { show: devMouse.containsMouse && root.studio.engineOk && !root.noAudio
                           text: show ? root.dev.type + " · " + (root.dev.sample_rate / 1000).toFixed(1) + " kHz · " + root.dev.buffer_size + " muestras. Clic: cambiar" : "" }
+            Reach { name: "Audio: " + devText.text; onAct: root.studio.openAudioSettings() }
             MouseArea { id: devMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: root.studio.openAudioSettings() }
         }
@@ -60,6 +62,7 @@ Rectangle {
             }
             ToolTipLite { show: perfMouse.containsMouse
                           text: "Tiempo que usa el motor de cada búfer. Si hay cortes: sube el búfer en Audio o congela pistas. Clic: poner los cortes a 0" }
+            Reach { name: perfText.text; role: Accessible.StaticText; onAct: root.studio.xrunsSeen = root.studio.xruns }
             MouseArea { id: perfMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: root.studio.xrunsSeen = root.studio.xruns }
         }

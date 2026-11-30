@@ -105,6 +105,8 @@ Column {
                                color: Theme.screenDim; font.family: Theme.font; font.pixelSize: 13; font.weight: 500 }
                     }
                 }
+                Reach { name: card.modelData[0]; hint: card.modelData[1]; on: card.on; role: Accessible.RadioButton
+                        onAct: { root.seq.setCfg("inst", "v", card.index); root.seq.previewMidi(root.t.cfg, 69) } }
                 MouseArea {
                     id: cm; anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                     onClicked: { root.seq.setCfg("inst", "v", card.index); root.seq.previewMidi(root.t.cfg, 69) }

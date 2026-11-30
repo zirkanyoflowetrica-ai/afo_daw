@@ -97,6 +97,8 @@ Rectangle {
                             width: 14; height: 14; radius: 7
                             color: card.modelData.enabled ? Theme.knobArc : Theme.knobTrack
                             border.width: 1; border.color: Theme.deviceBorder
+                            Reach { name: rk.nameOf(card.modelData) + " activo"; role: Accessible.CheckBox; toggle: true; on: card.modelData.enabled
+                                    onAct: rk.enable(card.modelData.id, !card.modelData.enabled) }
                             MouseArea { id: bypassMouse; hoverEnabled: true; anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor
                                         onClicked: rk.enable(card.modelData.id, !card.modelData.enabled) }
                             ToolTipLite { text: card.modelData.enabled ? "Activo: clic para puentear" : "Puenteado: clic para activar"; show: bypassMouse.containsMouse }
@@ -314,6 +316,7 @@ Rectangle {
                            text: rk.libOpen ? "Cerrar biblioteca" : (rk.chain.length ? "Agregar efecto" : "Sin efectos en " + rk.targetName + ". Agrega uno" + (rk.master ? " o pulsa MASTERIZAR abajo" : "") + ".")
                            color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 600 }
                 }
+                Reach { name: rk.libOpen ? "Cerrar biblioteca" : "Agregar efecto a " + rk.targetName; onAct: rk.libOpen = !rk.libOpen }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: rk.libOpen = !rk.libOpen }
             }
         }
@@ -343,6 +346,7 @@ Rectangle {
         color: dbm.containsMouse || on ? Theme.knobArc : "transparent"
         Text { anchors.centerIn: parent; text: db.glyph; color: dbm.containsMouse || db.on ? Theme.inkOnAccent : Theme.deviceInk
                font.family: db.glyph.length > 1 ? Theme.font : "Segoe UI Symbol"; font.pixelSize: db.glyph.length > 1 ? 10 : 12; font.weight: 700 }
+        Reach { name: db.tip || db.glyph; on: db.on; onAct: db.clicked() }
         MouseArea { id: dbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: db.clicked() }
         ToolTipLite { text: db.tip; show: dbm.containsMouse }
     }

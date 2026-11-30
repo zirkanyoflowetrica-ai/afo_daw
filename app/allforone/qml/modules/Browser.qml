@@ -180,11 +180,14 @@ Column {
         Text { anchors.right: parent.right; anchors.rightMargin: 8; width: parent.width * 0.38 - 8
                horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
                text: it.sub; color: it.on ? Theme.pressedInk : Theme.ink; opacity: 0.85; font.family: Theme.font; font.pixelSize: 11 }
+        function choose() { if (it.key.indexOf("afo:") === 0) root.selPath = it.key.slice(4); else root.selKey = it.key }
+        function use() { if (it.key.indexOf("afo:") === 0) root.openRecent(it.key.slice(4)); else root.add(it.key) }
+        Reach { name: it.title; hint: it.sub; on: it.on; role: Accessible.ListItem; onAct: it.on ? it.use() : it.choose() }
         ToolTipLite { text: it.key.indexOf("afo:") === 0 ? "Doble clic: abrir" : "Doble clic: añadir a " + root.targetName; show: ih.hovered }
         MouseArea {
             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-            onClicked: { if (it.key.indexOf("afo:") === 0) root.selPath = it.key.slice(4); else root.selKey = it.key }
-            onDoubleClicked: { if (it.key.indexOf("afo:") === 0) root.openRecent(it.key.slice(4)); else root.add(it.key) }
+            onClicked: it.choose()
+            onDoubleClicked: it.use()
         }
     }
 }

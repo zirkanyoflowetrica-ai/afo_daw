@@ -11,11 +11,16 @@ Rectangle {
     property int size: 24
     readonly property bool opened: pop.visible
     function show() { pop.open() }
+    activeFocusOnTab: true
+    Keys.onReturnPressed: pop.open()
+    Accessible.role: Accessible.Button
+    Accessible.name: "Ayuda" + (title ? " de " + title : "")
+    Accessible.onPressAction: pop.open()
     function hide() { pop.close() }
 
     width: size; height: size; radius: size / 2
     color: pop.visible || hh.hovered ? Theme.accent : Theme.chip
-    border.width: 1; border.color: Theme.line
+    border.width: 1; border.color: activeFocus ? Theme.focus : Theme.line
     Text {
         anchors.centerIn: parent; text: "?"
         color: pop.visible || hh.hovered ? Theme.inkOnAccent : Theme.chipInk

@@ -416,6 +416,7 @@ class EngineHost:
             "rec": self._rec_state(),
             "preview": self.engine.preview_playing(),
             "perf": self.performance(),
+            "cc": self.engine.poll_midi_cc() if hasattr(self.engine, "poll_midi_cc") else [],
         }
 
     def performance(self) -> list:

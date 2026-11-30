@@ -59,6 +59,7 @@ Column {
                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: tile.modelData[0].replace(" / teclados", ""); color: tile.on ? Theme.inkOnColor : Theme.ink
                            font.family: Theme.font; font.pixelSize: 12; font.weight: 600 }
                 }
+                Reach { name: tile.modelData[0]; on: tile.on; role: Accessible.RadioButton; onAct: root.seq.setLayer("part", tile.modelData[0]) }
                 MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.seq.setLayer("part", tile.modelData[0]) }
             }
         }

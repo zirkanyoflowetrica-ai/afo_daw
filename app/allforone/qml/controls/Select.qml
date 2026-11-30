@@ -24,12 +24,13 @@ B.ComboBox {
     currentIndex: Math.max(0, options.map(val).indexOf(current))
     onActivated: function (i) { picked(val(options[i])) }
 
+    Accessible.name: (tip ? tip + ": " : "") + displayText
     implicitHeight: fontSize * 1.25 + 2 * padY + 4
     font.family: Theme.font
     font.pixelSize: fontSize
     font.weight: fontWeight
 
-    background: Rectangle { color: root.fill; border.width: Theme.buttonBorder; border.color: Theme.line; radius: Theme.radius }
+    background: Rectangle { color: root.fill; border.width: Theme.buttonBorder; border.color: root.visualFocus ? Theme.focus : Theme.line; radius: Theme.radius }
     contentItem: Text {
         leftPadding: root.padX; rightPadding: root.indicator.width + 2
         text: root.displayText

@@ -25,6 +25,15 @@ Column {
         width: 46; height: 46
         anchors.horizontalCenter: parent.horizontalCenter
         activeFocusOnTab: true
+        property real value: root.value
+        readonly property real minimumValue: 0
+        readonly property real maximumValue: 100
+        readonly property real stepSize: 5
+        Accessible.role: Accessible.Dial
+        Accessible.name: root.label || root.tip
+        Accessible.description: root.label ? root.tip : ""
+        Accessible.onIncreaseAction: root.setValue(root.value + 5)
+        Accessible.onDecreaseAction: root.setValue(root.value - 5)
         Keys.onUpPressed: root.setValue(root.value + 5)
         Keys.onRightPressed: root.setValue(root.value + 5)
         Keys.onDownPressed: root.setValue(root.value - 5)

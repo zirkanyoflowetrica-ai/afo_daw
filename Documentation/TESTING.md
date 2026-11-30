@@ -134,3 +134,11 @@ originales movidos, búsqueda de lo que falta, latencia a la muestra sobre graba
 sin señal no inventa. Dos procesos reales: el segundo `.afo` llega a la ventana abierta y el segundo proceso termina.
 Autoprueba de la ventana aprobada. Ensayo de aguante: 64 pistas, 124 efectos, CPU media 7,2 % y máxima 7,9 %, 0 cortes a 480
 muestras, abrir 8,7–9,0 s, memoria estable en 2,4 GB. Falta: 1 h y 50 aperturas; latencia con hardware real; `.afo` desde el EXE.
+
+## 30-11-2026 · Alpha 1.0 completo
+**Aguante (ALFA-06):** 64 pistas, 124 efectos, 60 min sonando a 480 muestras: CPU media 7,3 %, máxima 17,5 %, memoria de 2007 a
+2058 MB. **1 corte** en el minuto 12, mientras corrían otras pruebas en el mismo equipo. Después, abrir y guardar 50 veces: 50 de
+50 bien, 8,8 a 10,3 s por apertura, memoria de 2413 a 2751 MB (crece al principio y se queda).
+**Autoprueba de la ventana:** 224 comprobaciones, ninguna falla. **Suite por partes**, 72 archivos, 538 aprobadas, 1 omitida, 0 fallos.
+**Sin comprobar aquí:** salida por pista sonando (solo hay 2 canales), perilla física (el camino del mensaje MIDI sí: se inyecta
+por el mismo sitio), latencia con UMC22, Windows limpio, escucha humana, pruebas en GitHub (corren al subir).

@@ -20,7 +20,8 @@ _A = [
     ("file.saveAs", "Guardar como…", "Archivo", 2, "Ctrl+Shift+S", "Guarda el proyecto con otro nombre"),
     ("file.pack", "Guardar copia con todo…", "Archivo", 2, "", "Copia el proyecto y cada audio que usa en una carpeta, para llevarlo a otro equipo"),
     ("file.import", "Importar audio…", "Archivo", 3, "", "Añade archivos de audio como pistas nuevas"),
-    ("file.export", "Exportar mezcla…", "Archivo", 3, "", "Escribe la mezcla con el master en un WAV"),
+    ("file.export", "Exportar mezcla…", "Archivo", 3, "", "Escribe la mezcla con el master: WAV, FLAC, MP3 u OGG"),
+    ("file.exportLoop", "Exportar el tramo del bucle…", "Archivo", 3, "", "Solo lo marcado en la regla, con el master"),
     ("file.audio", "Ajustes de audio…", "Archivo", 4, "Ctrl+,", "Tarjeta de sonido, frecuencia y búfer"),
     # Editar
     ("edit.undo", "Deshacer", "Editar", 1, "Ctrl+Z", "Deshace lo último, sea lo que sea: pistas, clips, notas, efectos, mezcla, tempo…"),
@@ -30,6 +31,8 @@ _A = [
     ("edit.duplicate", "Duplicar", "Editar", 2, "Ctrl+D", "Copia el clip detrás del último de su pista"),
     ("edit.delete", "Borrar", "Editar", 2, "Supr", "Quita el clip elegido"),
     ("edit.snap", "Ajustar a la rejilla", "Editar", 3, "", "Mover, recortar y cortar caen en los tiempos del compás"),
+    ("edit.midiMap", "Controles MIDI…", "Editar", 4, "", "Enseña a tu controlador qué perilla, fader o pad mueve cada control"),
+    ("edit.keys", "Atajos de teclado…", "Editar", 4, "", "Cambia las teclas de cualquier orden"),
     ("edit.toolMove", "Herramienta Mover", "Editar", 3, "", "Arrastra clips para moverlos y sus bordes para recortarlos"),
     ("edit.toolCut", "Herramienta Cortar", "Editar", 3, "", "Clic en un clip lo divide en ese punto"),
     # Transporte (G1)
@@ -107,10 +110,14 @@ _A = [
     ("view.themeOscuro", "Tema Oscuro", "Ver", 4, "", "Carbón cálido (de fábrica)"),
     ("view.themeGrafito", "Tema Grafito", "Ver", 4, "", "Gris medio, mismos colores"),
     ("view.themeClaro", "Tema Claro", "Ver", 4, "", "Fondo claro, mismos colores"),
+    ("view.tabFocus", "Moverse con Tab por los controles", "Ver", 5, "", "Tab pasa de un control a otro e Intro lo pulsa; apagado, Tab cambia de vista"),
     ("view.palette", "Buscar una orden…", "Ver", 5, "Ctrl+K", "Escribe lo que quieres hacer y pulsa Intro"),
     # Ayuda
     ("help.tutorial", "Tutorial: tu primera canción", "Ayuda", 1, "F1", "De cero a una canción con voz, mezclada y masterizada, paso a paso"),
     ("help.example", "Abrir la canción de ejemplo", "Ayuda", 1, "", "La canción del tutorial ya terminada, como copia"),
+    ("help.updates", "Buscar versión nueva", "Ayuda", 2, "", "Mira en GitHub si hay otra versión; solo ahora y sin enviar nada tuyo"),
+    ("help.report", "Guardar informe de fallo…", "Ayuda", 2, "", "Un ZIP con los registros, sin canciones ni nombres; lo envías tú si quieres"),
+    ("help.licenses", "Licencias y código fuente", "Ayuda", 2, "", "AllForOne es software libre (AGPLv3): licencias de lo que lleva y dónde está su código"),
     # Scripts (F8): encima salen los de la carpeta scripts/ (uno por archivo .py)
     ("script.folder", "Abrir la carpeta de scripts", "Scripts", 9, "", "Tus scripts .py con la API afo; los que dejes ahí salen en este menú y en Ctrl+K"),
     ("script.reload", "Volver a leer los scripts", "Scripts", 9, "", "Pone al día este menú con los archivos de la carpeta scripts"),

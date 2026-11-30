@@ -42,6 +42,14 @@ Item {
         onWheel: function (w) { root.setValue(root.value + (w.angleDelta.y > 0 ? 1 : -1)); w.accepted = true }
     }
     activeFocusOnTab: true
+    readonly property real minimumValue: 0     // los que lee el lector de pantalla
+    readonly property real maximumValue: 100
+    readonly property real stepSize: 1
+    Accessible.role: Accessible.Slider
+    Accessible.name: tip || "Volumen"
+    Accessible.onIncreaseAction: setValue(value + 1)
+    Accessible.onDecreaseAction: setValue(value - 1)
+    Rectangle { anchors.fill: parent; anchors.margins: -2; color: "transparent"; border.width: 1; border.color: Theme.focus; visible: root.activeFocus }
     Keys.onUpPressed: setValue(value + 1)
     Keys.onDownPressed: setValue(value - 1)
     ToolTipLite { text: root.tip; show: ma.containsMouse && !ma.pressed && root.tip.length > 0 }
