@@ -146,3 +146,9 @@ por el mismo sitio), latencia con UMC22, Windows limpio, escucha humana, pruebas
 ## 30-11-2026 · Pruebas de GitHub (ALFA-20), ensayadas aquí
 Copia limpia del repositorio sin motor, modelos ni dependencias de compilación: 207 aprobadas; lo que necesita el motor o las
 fuentes de JUCE se omite (342). En GitHub correrán por primera vez al subir.
+
+## 30-11-2026 · Paquete final e instalación
+EXE, ZIP (348 MB), instalador (241 MB) y Hub rehechos con todo lo anterior; carpeta `licencias` dentro (44). Prueba del Hub: instala,
+verifica, abre y desinstala las dos aplicaciones. Instalado en `E:\AFO`: 114 archivos de datos antes y después, modelos intactos,
+trabajo sin confirmar de `E:\AFO` intacto. El EXE instalado arranca y abre un `.afo` pasado por argumento (la ruta del doble clic).
+Para ello se abrió «Tu primera cancion» en la copia instalada: sale en Recientes. La segunda hora de aguante corre sola.
