@@ -81,7 +81,7 @@ no muestra (fase 3).
 ## Fase 2: cómo se hizo
 
 - `TuneBody.qml` (Afinador, rehecho el 23-11-2026 como plugin de afinación): maneja el efecto nativo
-  **AF-60 «tune»** de la pista elegida (lo inserta el primero de su cadena, lo puentea o lo quita con
+  **AF-63 «tune»** de la pista elegida (lo inserta el primero de su cadena, lo puentea o lo quita con
   confirmación en el sitio). Pantalla con la **nota que se canta**, aguja de **±50 cents** frente a la
   nota destino y barra de **corrección aplicada**; **gráfica de tono** de los últimos 8 s (blanco: lo
   que se canta; color: la nota de la escala, filas claras = notas de la escala); **teclado** de 12 notas
@@ -90,10 +90,10 @@ no muestra (fase 3).
   «Detectar tonalidad» analiza la música y «Usar …» lleva la tonalidad analizada al efecto (al
   insertarlo se aplica sola si ya estaba confirmada). Los medidores salen de `fxMeters` (~30 Hz solo
   mientras suena). Abajo queda la afinación de la mezcla automática (voces P / L / R / _B e intensidad) con
-  dos modos: **Efecto nativo (AF-60)**, por defecto desde noviembre de 2026 (lo pidió el usuario: el
+  dos modos: **Efecto nativo (AF-63)**, por defecto desde noviembre de 2026 (lo pidió el usuario: el
   afinador es un efecto más de la cadena), el mismo afinador en la cadena de la voz, velocidad según el tempo y rango según el
   tono medido de la voz. `tests/test_proyectos_completos.py` mide los dos en trap, balada, rock y
-  reguetón (sin afinar ≈ 30 cents; PSOLA 2,5–7,5; AF-60 7,5–12,5); **Copia precisa (PSOLA)** queda como opción porque afina algo más exacto, pero escribe una copia `_afinada`. Con intensidad > 0 % sale **un cable a la tira
+  reguetón (sin afinar ≈ 30 cents; PSOLA 2,5–7,5; AF-63 7,5–12,5); **Copia precisa (PSOLA)** queda como opción porque afina algo más exacto, pero escribe una copia `_afinada`. Con intensidad > 0 % sale **un cable a la tira
   exacta** de cada voz con ese rol.
 - `MasteringBody.qml` (Master automático) y `ReviewBody.qml` (Antes / Después) se rehicieron para la
   mezcla en vivo: ver «Mezcla y master en vivo» más abajo (ya no hay WAVs, ZIP ni escucha de archivos).
@@ -257,7 +257,7 @@ ventana. La autoprueba abre la ventana, la captura (`logs/selftest_doble_flujo.p
   bombo→bajo, enmascaramiento dinámico, balance por secciones, EQ dinámica de la voz, compresión
   paralela por bus) se informa en el estado, no se finge. Solo se escribe audio
   con la afinación «Precisa» (PSOLA): una copia afinada por voz elegida, que sustituye al audio de
-  su pista; «En vivo» pone el AF-60 el primero de su cadena y no escribe nada.
+  su pista; «En vivo» pone el AF-63 el primero de su cadena y no escribe nada.
 - **Automatizaciones de la mezcla** (`live_mix.automate`, tras decidir las cadenas): se analiza la voz
   principal (RMS de 400 ms cada 50 ms; canta lo que pasa del p95 − 22 dB; huecos < 0,25 s no cortan
   la frase) y se escriben curvas de Tracktion (`set_effect_automation`, desde el inicio de la pista)

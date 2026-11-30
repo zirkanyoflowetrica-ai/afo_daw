@@ -15,3 +15,6 @@ Resultado nuevo: autoprueba AFO ejecutada, código 1; fallo de distribución del
 
 ## 29-11-2026 · Claude · PRO-01 cerrado
 Siguiente: paquete nuevo (EXE y HubPackages son del 27-11), y en las instrumentales dar a «Platos» y «Otros» un tipo propio en la mezcla automática (hoy entran como Otro).
+
+## 29-11-2026 · Claude · FX-01 cerrado
+Siguiente: empaquetar 0.4.0 + Hub 0.5.0; luego los 13 módulos sin construir (docs/BIBLIOTECA_NATIVA.md) y unificar los dos lanzadores del Hub (ECO-02).

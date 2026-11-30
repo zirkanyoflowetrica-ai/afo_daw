@@ -99,7 +99,7 @@ RANGES = ["aguda", "media", "grave"]
 
 
 def voice_range(path: str) -> int:
-    """Rango del AF-60 (0 aguda, 1 media, 2 grave) según las notas graves y agudas de la voz (YIN, 20 s)."""
+    """Rango del AF-63 (0 aguda, 1 media, 2 grave) según las notas graves y agudas de la voz (YIN, 20 s)."""
     import numpy as np
     try:
         import librosa
@@ -113,12 +113,12 @@ def voice_range(path: str) -> int:
         lo, hi = (float(v) for v in np.percentile(f, [10, 90])) if len(f) > 20 else (110.0, 330.0)
     except Exception:
         return 1
-    # Rangos del AF-60: aguda 140–1100 Hz, media 85–700, grave 60–420. Si la voz pasa de ~C5 va en aguda; se elige el que cubre la voz con margen.
+    # Rangos del AF-63: aguda 140–1100 Hz, media 85–700, grave 60–420. Si la voz pasa de ~C5 va en aguda; se elige el que cubre la voz con margen.
     return 0 if hi > 500 else 2 if hi < 340 and lo < 120 else 1
 
 
 def tune_fx(t: dict, tuning: dict, bpm: float) -> dict:
-    """Efecto AF-60 para una voz: tonalidad confirmada, velocidad según tempo (balada natural, trap
+    """Efecto AF-63 para una voz: tonalidad confirmada, velocidad según tempo (balada natural, trap
     rápido), dobles y coros algo más suaves que la principal."""
     import numpy as np
     from . import live_mix
@@ -128,7 +128,7 @@ def tune_fx(t: dict, tuning: dict, bpm: float) -> dict:
     amount = float(tuning["strength"]) * (1.0 if lead else 0.85)
     values = {"key": NOTES.index(tuning["key"]), "scale": TUNE_SCALES.get(tuning["scale"], 0), "speed": speed,
               "humanize": 35.0 if bpm < 90 else 25.0, "amount": amount, "range": voice_range(t["path"]), "mix": 100.0}
-    return {"key": "tune", "label": f"Afinador AF-60 ({tuning['key']} {tuning['scale']})",
+    return {"key": "tune", "label": f"Afinador AF-63 ({tuning['key']} {tuning['scale']})",
             "values": {k: float(v) for k, v in values.items()}}
 
 
@@ -251,7 +251,7 @@ class MixerService:
         """Decide la mezcla en este hilo; el puente la aplica en el motor desde el hilo principal.
 
         No se renderiza nada: solo se escribe audio con la afinación precisa (PSOLA, una copia afinada
-        por voz elegida); la afinación en vivo es un efecto del motor (AF-60).
+        por voz elegida); la afinación en vivo es un efecto del motor (AF-63).
         """
         from . import live_mix
         m = load()
@@ -279,7 +279,7 @@ class MixerService:
             tuning = dict(key=self.approval["key"], scale=self.approval["scale"], strength=strength,
                           tune_lead=bool(voices.get("lead", True)), tune_left=bool(voices.get("l", False)),
                           tune_right=bool(voices.get("r", False)), tune_center_backings=bool(voices.get("b", False)))
-            # "live" (por defecto): el afinador nativo AF-60 del motor en la cadena (no escribe audio;
+            # "live" (por defecto): el afinador nativo AF-63 del motor en la cadena (no escribe audio;
             # al remezclar con 0 % desaparece), velocidad según el tempo y rango según la voz.
             # "psola": copia afinada sin conexión con el PSOLA de la mezcla automática (algo más exacta, escribe audio).
             live = tune.get("method", "live") != "psola"
@@ -299,7 +299,7 @@ class MixerService:
                 fx = tune_fx(t, tuning, bpm)
                 t["chain"].insert(0, fx)
                 t["tuned"] = True
-                t["notes"].append(f"afinador AF-60 en {tuning['key']} {tuning['scale']} al {strength:.0f} %, "
+                t["notes"].append(f"afinador AF-63 en {tuning['key']} {tuning['scale']} al {strength:.0f} %, "
                                   f"{fx['values']['speed']:.0f} ms, voz {RANGES[int(fx['values']['range'])]}")
         reference = (payload.get("reference") or {}).get("path")
         if reference:

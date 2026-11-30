@@ -2,7 +2,7 @@
 
 stems de una canción entera (batería, bajo, armonía, voz principal, dobles, laterales o coros) →
 análisis de tonalidad y tempo (Python / IA, solo con los instrumentos) → confirmación → Mezcla automática en
-vivo que afina en vivo con el AF-60 y la tonalidad analizada → master automático
+vivo que afina en vivo con el AF-63 y la tonalidad analizada → master automático
 → render → guardar y volver a abrir el proyecto. Cada paso se mide; nada se da por bueno sin medir.
 """
 import json
@@ -108,7 +108,7 @@ def test_proyecto_completo(genre, qapp, tmp_path, monkeypatch):
         assert "space" in chains[lead["name"]] and not [x for x in eng.sends(lead["trackId"]) if x["db"] > -99]
         print(genre, "buses:", sorted(aux), {s["name"]: [round(x["db"], 1) for x in eng.sends(s["trackId"]) if x["db"] > -99] for s in stems})
 
-        # 4. La mezcla automática afina EN VIVO: AF-60 el primero de la cadena de la voz, con la tonalidad
+        # 4. La mezcla automática afina EN VIVO: AF-63 el primero de la cadena de la voz, con la tonalidad
         #    confirmada y el rango medido de esa voz (grave / media / aguda), sin tocar el audio
         conf = c["confirmed"]
         assert h.tracks[lead["trackId"]]["source_path"] == lead["path"], "la afinación no sustituye el audio"
@@ -153,12 +153,12 @@ def test_proyecto_completo(genre, qapp, tmp_path, monkeypatch):
         assert offline_only > 20.0 and tuned < offline_only * (1.0 - 0.6 * STRENGTH[genre] / 100), (genre, tuned, offline_only)
         # Comparativa con la afinación PSOLA de la mezcla automática (la que se usaba antes, sin conexión): misma voz y
         # misma intensidad. Por eso «Precisa» (PSOLA) sigue siendo la opción por defecto de la mezcla automática
-        # y el AF-60 en vivo es la alternativa editable: las dos tienen que afinar de verdad.
+        # y el AF-63 en vivo es la alternativa editable: las dos tienen que afinar de verdad.
         m = mixer_service.load()
         raw = m.eng.load_stem(lead["path"])
         psola, _ = m.tuner.tune_to_scale(raw, m.eng.SR, conf["key"], conf["scale"], STRENGTH[genre])
         psola_err = F.pitch_error_cents(np.asarray(psola).T, g, m.eng.SR)    # mezcla automática: (canales, muestras)
-        print(f"{genre}: sin afinar {offline_only:.1f} c · PSOLA {psola_err:.1f} c · AF-60 {tuned:.1f} c")
+        print(f"{genre}: sin afinar {offline_only:.1f} c · PSOLA {psola_err:.1f} c · AF-63 {tuned:.1f} c")
         assert psola_err < offline_only * 0.5 and psola_err <= tuned + 1.0, (genre, tuned, psola_err)
 
         # 7. Guardar y reabrir el proyecto: el afinador y su tonalidad siguen en la voz

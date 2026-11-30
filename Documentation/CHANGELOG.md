@@ -9,3 +9,6 @@ Resultados: consultar TESTING.md para comandos y evidencia. No se modifica ni se
 ## PRO-01 · 29-11-2026 · Claude
 Objetivo: el generador trabaja como un productor de samples. Archivos en docs/TAREAS.md; funcionamiento en docs/IA_LOCAL.md.
 Decisiones: el tono pedido manda si encaja casi igual que el medido; las pistas separadas sin sonido no se quedan; los coros generados entran como apoyo, no como voz principal; la mezcla automática baja juntas las voces si pasan de +2 dB sobre la música (medido en un proyecto real de 5 voces: de 4,8 a 2,5 dB; en trap, balada, reguetón y rock de prueba no cambia nada).
+
+## FX-01 · 29-11-2026 · Claude
+46 efectos nativos nuevos (FxMore.h), pico real en el limitador y navegador en 11 grupos. Homologación de números: Tune AF-63, limitador AF-71 (AF-60 es Tape Stop). UI-01: interfaz redistribuida y paleta fría. No construidos: ver docs/BIBLIOTECA_NATIVA.md.

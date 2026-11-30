@@ -26,7 +26,7 @@ QtObject {
     property var live: ({})                     // por id de pista del motor: decisiones reales del mezclador
     property int workingTrack: -1
     // Afinación de la mezcla automática: tonalidad y BPM confirmados antes de afinar; method "live" (por defecto: el
-    // afinador nativo AF-60 en la cadena, editable) o "psola" (copia afinada sin conexión)
+    // afinador nativo AF-63 en la cadena, editable) o "psola" (copia afinada sin conexión)
     property var tune: ({ mode: "Automático", key: "F", scale: "Menor natural", bpm: 91, prefer: true, method: "live",
                           voices: { lead: true, l: false, r: false, b: false }, analysis: null, confirmed: null,
                           status: "Pendiente: analiza y confirma antes de afinar." })

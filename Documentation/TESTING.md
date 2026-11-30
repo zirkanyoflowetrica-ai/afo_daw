@@ -27,3 +27,6 @@ Repetición tras cambios de interfaz: 12 pruebas nuevas aprobadas en 2,32 s (pyt
 
 ## PRO-01 · 29-11-2026
 selftest 223/223; tests/test_productor.py, test_live_mix.py y test_live_automation.py: 28 aprobadas; test_ai_fit.py con el productor: 62. Producción real con IA en la ventana: 13/13, La menor, 86 BPM, −15,0 LUFS. Mezcla de 10 pistas reales: −14,7 LUFS, −2 dB. Nada se ha escuchado: son medidas.
+
+## FX-01 · 29-11-2026
+Primera pasada de tests/test_fx_nuevos.py: 29 aprobadas y 8 fallos (4 del motor: afinador, de-plosive, de-ess y signo del desplazador; 4 de las propias pruebas). Corregidos y repetidos: 9/9. Autoprueba: 222/222. Son medidas de señal, sin audición humana.

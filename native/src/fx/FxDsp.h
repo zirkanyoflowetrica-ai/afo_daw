@@ -176,6 +176,10 @@ struct Limiter
     float target = 1.0f, gain = 1.0f, attack = 0.0f, grDb = 0.0f;
     double sr = 48000;
     Coef rel;
+    // Pico real: interpolación ×4 (seno cardinal enventanado de 12 muestras) de lo último que entró
+    static constexpr int tpN = 12;
+    std::array<std::array<float, tpN>, 3> tpK {};
+    std::array<std::array<float, tpN>, 2> tpH {};
 
     void prepare (double sampleRate, float lookMs)
     {
@@ -183,18 +187,40 @@ struct Limiter
         la = std::clamp ((int) std::lround (lookMs * 0.001 * sr), 1, maxLook);
         attack = 1.0f - std::exp (-5.0f / (float) la);
         rel = {};
+        for (int q = 0; q < 3; ++q)
+        {
+            float sum = 0.0f;
+            for (int k = 0; k < tpN; ++k)
+            {
+                const double x = k - (tpN / 2 - 1) - 0.25 * (q + 1), w = std::cos (pi * x / tpN);
+                tpK[(size_t) q][(size_t) k] = (float) (std::sin (pi * x) / (pi * x) * w * w);
+                sum += tpK[(size_t) q][(size_t) k];
+            }
+            for (auto& v : tpK[(size_t) q]) v /= sum;
+        }
         reset();
     }
-    void reset() { for (auto& b : buf) b.fill (0.0f); pos = hold = 0; target = gain = 1.0f; grDb = 0.0f; }
-
-    void process (float* l, float* r, int n, float inGain, float ceiling, float releaseMs) noexcept
+    float interSample (float x, int ch) noexcept
     {
+        auto& h = tpH[(size_t) ch];
+        std::copy (h.begin() + 1, h.end(), h.begin());
+        h.back() = x;
+        float m = std::abs (h[tpN / 2 - 1]);
+        for (auto& k : tpK) { float y = 0.0f; for (size_t i = 0; i < tpN; ++i) y += k[i] * h[i]; m = std::max (m, std::abs (y)); }
+        return m;
+    }
+    void reset() { for (auto& b : tpH) b.fill (0.0f); for (auto& b : buf) b.fill (0.0f); pos = hold = 0; target = gain = 1.0f; grDb = 0.0f; }
+
+    void process (float* l, float* r, int n, float inGain, float ceiling, float releaseMs, bool truePeak = false) noexcept
+    {
+        if (truePeak) ceiling *= 0.985f;            // margen del interpolador
         const float rc = rel.get (releaseMs, sr);
         float lo = 1.0f;
         for (int i = 0; i < n; ++i)
         {
             const float inL = l[i] * inGain, inR = r[i] * inGain;
-            const float peak = std::max (std::abs (inL), std::abs (inR));
+            float peak = std::max (std::abs (inL), std::abs (inR));
+            if (truePeak) peak = std::max ({ peak, interSample (inL, 0), interSample (inR, 1) });
             if (peak > ceiling && ceiling / peak < target) { target = ceiling / peak; hold = la; }
             else if (hold > 0) --hold;
             else target += (1.0f - target) * rc;

@@ -247,6 +247,9 @@ Column {
     }
     function db(v) { return v <= -99 ? "−∞" : v.toFixed(1) }
 
+    // Los que se dibujan solo con sus valores (curvas): no hace falta leer el motor
+    readonly property var staticKeys: ["analyzer", "gain", "eq", "strip", "compressor", "gate", "saturator", "lineareq", "graphiceq", "tilteq", "space", "waveshaper", "tape", "bitcrusher", "fxlab", "fxlab_b", "fxlab_end"]
+
     Timer {                                     // medidores y automatización del rack (~12 por segundo)
         interval: 80; repeat: true
         running: root.shown && root.studio.engineOk && root.chain.length > 0
@@ -262,7 +265,7 @@ Column {
             for (var i = 0; i < root.chain.length; i++) {
                 var e = root.chain[i]
                 if (e.key === "analyzer" && root.studio.playing) { var sp = root.studio.call("fxSpectrum", e.id, 48); if (sp.ok) live[e.id] = sp.bands }
-                else if (e.key === "delay") live[e.id] = cur && e.id === cur.id ? root.meters : (root.studio.call("fxMeters", e.id).m || [])
+                else if (root.staticKeys.indexOf(e.key) < 0) live[e.id] = cur && e.id === cur.id ? root.meters : (root.studio.call("fxMeters", e.id).m || [])
                 // Las perillas de TODOS los efectos automatizados siguen su curva al reproducir
                 // (rides, lanzamientos, ducking y barridos de la mezcla automática se ven moverse)
                 if (root.studio.playing && (e.automated || []).length) {
@@ -295,7 +298,7 @@ Column {
     Item { width: 1; height: 8 }
 
     // ---------------- editor del efecto abierto ----------------
-    Loader {                                    // AF-60: su propio editor (el del Afinador) en vez del genérico
+    Loader {                                    // AF-63: su propio editor (el del Afinador) en vez del genérico
         id: tuneLoader
         width: root.width
         active: root.curKey === "tune" && !root.master

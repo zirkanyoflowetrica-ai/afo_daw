@@ -2,11 +2,11 @@ import QtQuick
 import "../theme"
 import "../controls"
 
-// Afinador Pitch AT-60: interfaz del efecto nativo «tune» (AF-60, afinación en tiempo real en el motor).
+// Afinador Pitch AT-60: interfaz del efecto nativo «tune» (AF-63, afinación en tiempo real en el motor).
 // Pantalla con la nota que se canta, la aguja de desafinación y la corrección aplicada; gráfica de tono
 // de los últimos segundos (detectado frente a destino); teclado con las notas de la escala.
 // El Editor de tono (AF-64) ya no está aquí: es el modo «Tono» del editor de abajo (PitchEditor, F3).
-// Abajo, cómo afina la mezcla automática al mezclar: Precisa (PSOLA, copia afinada) o En vivo (este AF-60).
+// Abajo, cómo afina la mezcla automática al mezclar: Precisa (PSOLA, copia afinada) o En vivo (este AF-63).
 Column {
     id: root
     property var mixer
@@ -365,7 +365,7 @@ Column {
                 width: parent.width; color: Theme.deviceInk; bold: true
                 icon: root.tn.method !== "psola" ? "tiempo" : "hecho"
                 text: root.tn.method !== "psola" ? "Mezcla automática: en vivo" : "Mezcla automática: precisa"
-                more: root.tn.method !== "psola" ? "Pone este afinador (AF-60) en las voces marcadas con la tonalidad confirmada, la intensidad elegida, velocidad según el tempo y rango según la voz. No toca el audio." : "Afina las voces marcadas sin conexión (PSOLA, la más exacta en las pruebas) y pone en su pista una copia _afinada; el original queda intacto."
+                more: root.tn.method !== "psola" ? "Pone este afinador (AF-63) en las voces marcadas con la tonalidad confirmada, la intensidad elegida, velocidad según el tempo y rango según la voz. No toca el audio." : "Afina las voces marcadas sin conexión (PSOLA, la más exacta en las pruebas) y pone en su pista una copia _afinada; el original queda intacto."
             }
             Row {                              // la mezcla automática solo afina con una tonalidad confirmada
                 spacing: 8
@@ -382,9 +382,9 @@ Column {
                 }
                 NeoButton {
                     readonly property bool on: root.tn.method !== "psola"
-                    text: "Efecto nativo (AF-60)"; fontSize: 12; padX: 8; padY: 3; pressedState: on
+                    text: "Efecto nativo (AF-63)"; fontSize: 12; padX: 8; padY: 3; pressedState: on
                     color: on ? Theme.pc.afina : Theme.button; textColor: on ? Theme.inkOnColor : Theme.ink
-                    tip: "Por defecto: pone el afinador AF-60 en la cadena de la voz; no escribe audio y se retoca aquí"
+                    tip: "Por defecto: pone el afinador AF-63 en la cadena de la voz; no escribe audio y se retoca aquí"
                     onClicked: root.mixer.setTune({ method: "live" })
                 }
                 NeoButton {

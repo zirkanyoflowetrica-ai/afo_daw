@@ -786,7 +786,7 @@ def _native_fx_checks(rep, app, host, window, bridge, track_id: int) -> None:
         return v.toVariant() if hasattr(v, "toVariant") else v
 
     st = fx("target", track_id)
-    rep.check("Efectos: catálogo del motor (26 módulos y las 2 piezas del FX Lab)", st and st["catalog"] == 28, st and st["catalog"])
+    rep.check("Efectos: catálogo del motor (72 módulos y las 2 piezas del FX Lab)", st and st["catalog"] == 74, st and st["catalog"])
     fx("add", "eq")
     st = fx("add", "analyzer")
     rep.check("Efectos: insertar EQ y Analizador en la pista", [e["key"] for e in st["chain"]] == ["eq", "analyzer"],
@@ -799,13 +799,13 @@ def _native_fx_checks(rep, app, host, window, bridge, track_id: int) -> None:
         return v.toVariant() if hasattr(v, "toVariant") else v
     br = lay("browser")
     secs = dict((s[0], s[1]) for s in br["sections"])
-    rep.check("Navegador: efectos del motor por categoría (Dinámica, EQ y filtro, Tono y voz, Espacio, Utilidad, Ritmo, Granular y espectral, Racks y cadenas)",
-              list(secs) == ["Dinámica", "EQ y filtro", "Tono y voz", "Espacio", "Utilidad", "Ritmo", "Granular y espectral", "Racks y cadenas"]
+    rep.check("Navegador: efectos del motor por categoría (once grupos, ninguno en «Otros»)",
+              list(secs) == ["Dinámica", "EQ y filtro", "Tono y voz", "Saturación y color", "Espacio", "Modulación", "Utilidad", "Ritmo", "Granular y espectral", "Mastering y análisis", "Racks y cadenas"]
               and secs["Racks y cadenas"] == ["fxlab"] and secs["Tono y voz"][:4] == ["tune", "harmonizer", "doubler", "denoise"] and "dyneq" in secs["EQ y filtro"]
               and "glue" in secs["Dinámica"] and "transient" in secs["Dinámica"] and "multitap" in secs["Espacio"]
               and {"shimmer", "textureverb", "infinity"} <= set(secs["Espacio"])
-              and secs["Ritmo"] == ["trancegate"] and secs["Granular y espectral"] == ["granular", "spectral"]
-              and sum(len(v) for v in secs.values()) == 26, secs)
+              and secs["Ritmo"] == ["trancegate", "glitch", "tapestop"] and secs["Granular y espectral"] == ["granular", "spectral"]
+              and sum(len(v) for v in secs.values()) == 72, secs)
     lay("browser", "compressor")
     keys = [e["key"] for e in host.engine.effects(track_id)]
     rep.check("Navegador: doble clic en Compresor lo añade a la pista elegida", keys == ["eq", "analyzer", "compressor"], keys)
@@ -1827,7 +1827,7 @@ def _native_mixer_checks(rep, app, host, window, bridge, prop) -> None:
     call("tuneCommand", "confirm", "")
     tune = snap()["tune"]
     rep.check("confirmar tonalidad y BPM (modo manual)", bool(tune.get("confirmed")), tune.get("status"))
-    # Afinador en tiempo real (efecto nativo AF-60): el módulo lo inserta en la voz, lleva la tonalidad
+    # Afinador en tiempo real (efecto nativo AF-63): el módulo lo inserta en la voz, lleva la tonalidad
     # analizada a sus parámetros y lo quita
     def _items(it):
         yield it
@@ -1879,7 +1879,7 @@ def _native_mixer_checks(rep, app, host, window, bridge, prop) -> None:
         pe_info = {"controles": [c is not None for c in ctrls], "notas": nn, "copia": edited and Path(edited).name,
                    "vuelve": back == src0}
     rep.check("Editor de tono: analiza la voz, aplica una nota subida como copia y vuelve a la toma", pe_ok, pe_info)
-    # Panel de detalle de efectos (X15): elegir la voz y en su cadena el AF-60 → sale el editor del Afinador
+    # Panel de detalle de efectos (X15): elegir la voz y en su cadena el AF-63 → sale el editor del Afinador
     def fxc(what, a=None, b=None):
         v = QMetaObject.invokeMethod(window, "fxCommand", Q_RETURN_ARG("QVariant"),
                                      Q_ARG("QVariant", what), Q_ARG("QVariant", a), Q_ARG("QVariant", b))
@@ -1890,7 +1890,7 @@ def _native_mixer_checks(rep, app, host, window, bridge, prop) -> None:
     _wait(app, lambda: False, 0.2, host)
     st = fxc("noop")
     ed = next((i for i in _items(window.contentItem()) if i.objectName() == "fxTune"), None)
-    rep.check("Efectos: elegir el AF-60 de la voz muestra el editor del Afinador",
+    rep.check("Efectos: elegir el AF-63 de la voz muestra el editor del Afinador",
               bool(st["tuneEditor"]) and ed is not None and ed.property("trackId") == voz and ed.isVisible(),
               {"editor": st["tuneEditor"], "pista": ed and ed.property("trackId"), "voz": voz})
     fxc("remove")
@@ -1898,7 +1898,7 @@ def _native_mixer_checks(rep, app, host, window, bridge, prop) -> None:
     done = _wait(app, lambda: (snap()["runs"] >= 2 and not snap()["mastering"]) or "Error" in snap()["status"], 240, host)
     st = snap()
     tchain = [e["key"] for e in json.loads(bridge.fxList(voz)).get("chain", [])]
-    rep.check("REMEZCLAR con afinación: el afinador nativo AF-60 queda el primero en la cadena de la voz",
+    rep.check("REMEZCLAR con afinación: el afinador nativo AF-63 queda el primero en la cadena de la voz",
               done and st["runs"] >= 2 and bool(st.get("lastTuned")) and tchain[:1] == ["tune"], [st["status"], tchain])
     call("setTuneStrength", 0)
     call("mixerCommand", "unmaster", None)

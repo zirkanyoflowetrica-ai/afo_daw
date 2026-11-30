@@ -389,11 +389,12 @@ inline const FxDesc& compDesc()
 
 inline const FxDesc& limiterDesc()
 {
-    static const FxDesc d { "limiter", "AF-14", "AFO Limiter", "Dinámica y transitorios",
+    static const FxDesc d { "limiter", "AF-71", "AFO Limiter", "Dinámica y transitorios",
         "Limitador de picos con anticipación de 1,5 ms: sube el nivel sin que nada pase del techo.",
         { { "input", "Entrada", 0, 24, 0, "dB", 6, nullptr, "Cuánto se empuja contra el techo (más volumen, más reducción)" },
           { "ceiling", "Techo", -6, 0, -1, "dBFS", 0, nullptr, "Nivel máximo de salida (−1 dBFS deja margen para MP3/AAC)" },
-          { "release", "Liberación", 10, 1000, 120, "ms", 100, nullptr, "Cuánto tarda en soltar (corto = más volumen, largo = más limpio)" } },
+          { "release", "Liberación", 10, 1000, 120, "ms", 100, nullptr, "Cuánto tarda en soltar (corto = más volumen, largo = más limpio)" },
+          { "peak", "Detección", 0, 1, 0, "", 0, "Normal|Pico real", "Pico real mide también entre muestras (dBTP): nada pasa del techo al convertir" } },
         "reducción dB" };
     return d;
 }
@@ -647,7 +648,7 @@ inline const FxDesc& deesserDesc()
 
 inline const FxDesc& tuneDesc()
 {
-    static const FxDesc d { "tune", "AF-60", "AFO Pitch Correct", "Voz profesional",
+    static const FxDesc d { "tune", "AF-63", "AFO Pitch Correct", "Voz profesional",
         "Afinación en tiempo real: detecta la nota que se canta (YIN) y la lleva a la escala elegida con la velocidad que marques.",
         { { "key", "Tónica", 0, 11, 0, "", 0, "Do|Do#|Re|Re#|Mi|Fa|Fa#|Sol|Sol#|La|La#|Si", "Nota base de la escala de la canción" },
           { "scale", "Escala", 0, 5, 1, "", 0, "Cromática|Mayor|Menor|Menor armónica|Pentatónica mayor|Pentatónica menor", "Notas permitidas (Cromática = las 12)" },
@@ -963,7 +964,7 @@ protected:
     void resetFx() override { lim.reset(); }
     void processFx (float* l, float* r, int n) override
     {
-        lim.process (l, r, n, dbToGain (p (0)), dbToGain (p (1)), p (2));
+        lim.process (l, r, n, dbToGain (p (0)), dbToGain (p (1)), p (2), choice (3) == 1);
         grMin.store (juce::jmin (grMin.load(), lim.grDb));
     }
 private:
@@ -2653,6 +2654,12 @@ protected:
     }
 };
 
+} // namespace afo::fx
+
+#include "FxMore.h"
+
+namespace afo::fx
+{
 //==============================================================================
 // Registro y creación por clave
 struct FxType { const FxDesc& (*desc)(); const char* xml; };
@@ -2668,7 +2675,11 @@ inline const std::vector<FxType>& fxTypes()
         { granularDesc, GranularFx::xmlTypeName }, { spectralDesc, SpectralFx::xmlTypeName },
         { harmonizerDesc, HarmonizerFx::xmlTypeName }, { doublerDesc, DoublerFx::xmlTypeName },
         { dynEqDesc, DynEqFx::xmlTypeName }, { denoiseDesc, DenoiseFx::xmlTypeName },
-        { fxLabDesc, FxLabFx::xmlTypeName }, { fxLabSplitDesc, FxLabSplitFx::xmlTypeName }, { fxLabEndDesc, FxLabEndFx::xmlTypeName } };
+        { fxLabDesc, FxLabFx::xmlTypeName }, { fxLabSplitDesc, FxLabSplitFx::xmlTypeName }, { fxLabEndDesc, FxLabEndFx::xmlTypeName },
+#define AFO_X(descFn, Class) { descFn, Class::xmlTypeName },
+        AFO_FX_MORE (AFO_X)
+#undef AFO_X
+    };
     return t;
 }
 
@@ -2685,6 +2696,9 @@ inline void registerFx (te::PluginManager& pm)
     pm.createBuiltInType<HarmonizerFx>(); pm.createBuiltInType<DoublerFx>();
     pm.createBuiltInType<DynEqFx>();    pm.createBuiltInType<DenoiseFx>();
     pm.createBuiltInType<FxLabFx>();    pm.createBuiltInType<FxLabSplitFx>(); pm.createBuiltInType<FxLabEndFx>();
+#define AFO_X(descFn, Class) pm.createBuiltInType<Class>();
+    AFO_FX_MORE (AFO_X)
+#undef AFO_X
 }
 
 inline const char* xmlTypeFor (const std::string& key)

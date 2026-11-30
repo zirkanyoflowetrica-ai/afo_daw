@@ -638,7 +638,7 @@ Window {
     }
     // F3 (FLUJO_PROFESIONAL §2): el editor de abajo no tiene pestañas fijas; muestra los modos de lo
     // elegido (la tira o pista de rackTrack): instrumento → notas, sonido y efectos; batería → patrón
-    // y efectos; audio y voz → efectos, tono (AF-64) y afinador (AF-60); master → efectos.
+    // y efectos; audio y voz → efectos, tono (AF-64) y afinador (AF-63); master → efectos.
     readonly property var detTrack: { for (var i = 0; i < tracks.length; i++) if (tracks[i].id === rackTrack) return tracks[i]; return null }
     property var selPicked: ({ id: -2, type: "" })
     // se calcula al momento: onRackTrackChanged llega antes de que se actualicen las propiedades enlazadas
@@ -654,7 +654,7 @@ Window {
                                      drums: ["Patrón", "Pads y patrón de 16 pasos de la batería"],
                                      fx: ["Efectos", "La cadena de efectos de lo elegido y el editor del efecto elegido"],
                                      tono: ["Tono", "Editor de tono (AF-64): las notas de la toma, una a una"],
-                                     afina: ["Afinador", "Afinador en tiempo real AF-60 de la pista"] })
+                                     afina: ["Afinador", "Afinador en tiempo real AF-63 de la pista"] })
     function detModesFor(kind) {
         return ({ inst: ["piano", "inst", "fx"], drum: ["drums", "fx"], audio: ["fx", "tono", "afina"],
                   voz: ["fx", "tono", "afina"], ia: ["fx", "tono", "afina"] })[kind] || ["fx"]
@@ -1801,7 +1801,7 @@ Window {
             drums: ["Batería", "Pads y patrón de 16 pasos de la pista de batería: cada paso encendido suena en ese tiempo del compás."],
             fx: ["Efectos", "La cadena de efectos de la pista elegida o del master, en el orden de la señal. Arrastra una tarjeta para cambiar el orden; A/B compara dos ajustes; el «?» de cada efecto explica qué hace. Los efectos se añaden desde Navegador › Efectos."],
             tono: ["Tono", "<b>Editor de tono (AF-64)</b>: las notas de la toma, una a una. Muévelas en semitonos o cents, enderézalas (quita vibrato y deriva) o llévalas a la escala; «Aplicar» escribe una copia que la pista usa con los mismos clips (Ctrl+Z vuelve). El tiempo no cambia. Clic derecho en un clip › Editar tono lo abre aquí."],
-            afina: ["Afinador", "Afinador AF-60: corrige la afinación de la voz mientras suena y al exportar. Es un efecto de la cadena (también se ajusta en Efectos). Debajo, cómo afina la mezcla automática."]
+            afina: ["Afinador", "Afinador AF-63: corrige la afinación de la voz mientras suena y al exportar. Es un efecto de la cadena (también se ajusta en Efectos). Debajo, cómo afina la mezcla automática."]
         })
         onFoldedChanged: if (!win.loading) win.saveLayout()
         onPicked: if (!win.loading) win.saveLayout()

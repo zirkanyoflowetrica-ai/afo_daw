@@ -81,10 +81,19 @@ def test_catalogo():
     keys = [c["key"] for c in cat]
     assert keys == ["gain", "strip", "eq", "compressor", "glue", "limiter", "gate", "deesser", "transient", "saturator", "delay",
                     "space", "analyzer", "tune", "multitap", "trancegate", "shimmer", "textureverb", "infinity", "granular", "spectral",
-                    "harmonizer", "doubler", "dyneq", "denoise", "fxlab", "fxlab_b", "fxlab_end"]
-    assert {c["af"] for c in cat} == {"AF-01", "AF-02", "AF-07", "AF-13", "AF-15", "AF-14", "AF-18", "AF-20", "AF-22", "AF-26",
-                                      "AF-41", "AF-35", "AF-76", "AF-60", "AF-43", "AF-55", "AF-37", "AF-38", "AF-40", "AF-57", "AF-58",
-                                      "AF-65", "AF-66", "AF-08", "AF-68", "AF-62"}
+                    "harmonizer", "doubler", "dyneq", "denoise", "fxlab", "fxlab_b", "fxlab_end",
+                    "phasealign", "stereotool", "tuner", "lineareq", "graphiceq", "tilteq", "resonance", "analogcomp", "multiband", "upward",
+                    "expander", "deplosive", "ducker", "rider", "envshaper", "tape", "clipper", "waveshaper", "bitcrusher", "exciter", "subgen",
+                    "amp", "lofi", "gatedverb", "tapeecho", "pitchdelay", "diffdelay", "revdelay", "chorus", "flanger", "phaser", "tremolo",
+                    "rotary", "freqshift", "vocoder", "resonator", "glitch", "filtermotion", "tapestop", "vocalrepair", "vocalstudio",
+                    "masterdyn", "imager", "oscilloscope", "phasemeter", "dither"]
+    assert {c["af"] for c in cat} == {"AF-01", "AF-02", "AF-07", "AF-13", "AF-15", "AF-71", "AF-18", "AF-20", "AF-22", "AF-26",
+                                      "AF-41", "AF-35", "AF-76", "AF-63", "AF-43", "AF-55", "AF-37", "AF-38", "AF-40", "AF-57", "AF-58",
+                                      "AF-65", "AF-66", "AF-08", "AF-68", "AF-62",
+                                      "AF-03", "AF-04", "AF-06", "AF-09", "AF-10", "AF-11", "AF-12", "AF-14", "AF-16", "AF-17", "AF-19", "AF-21", "AF-23", "AF-24",
+                                      "AF-25", "AF-27", "AF-28", "AF-29", "AF-30", "AF-31", "AF-32", "AF-33", "AF-34", "AF-39", "AF-42", "AF-44", "AF-45", "AF-46",
+                                      "AF-47", "AF-48", "AF-49", "AF-50", "AF-51", "AF-52", "AF-53", "AF-54", "AF-56", "AF-59", "AF-60", "AF-69", "AF-70", "AF-72",
+                                      "AF-74", "AF-77", "AF-78", "AF-80"}
     for c in cat:
         assert c["params"] or c["key"] in ("fxlab_b", "fxlab_end"), c["key"]
         for p in c["params"]:
@@ -452,7 +461,7 @@ def tune_on(eng, path, **params):
 
 
 def test_afinador_lleva_la_nota_a_la_escala(host, tmp_path):
-    """AF-60: un La desafinado +45 cents (451,6 Hz) sale en 440 Hz con velocidad 0; uno afinado no cambia."""
+    """AF-63: un La desafinado +45 cents (451,6 Hz) sale en 440 Hz con velocidad 0; uno afinado no cambia."""
     eng = host.engine
     tid, fx = tune_on(eng, tone(tmp_path, 440 * 2 ** (0.45 / 12), -12, 2.0, "sharp.wav"),
                       key=9, scale=0, speed=0, humanize=0, amount=100, mix=100)

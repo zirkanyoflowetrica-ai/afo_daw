@@ -138,7 +138,7 @@ controles que lo hecho a mano, y lleva solo una marca «IA».
   (Ctrl+Z) vuelve a la mezcla de antes.
 - A/B «con / sin mezcla automática» es un conmutador en la barra del Mezclador.
 - Lo mismo para el resto: el Master automático es un efecto con el mismo marco que los demás. Afinar con
-  IA pone el AF-60 en la cadena. Las tomas generadas son tomas normales. Los instrumentos del
+  IA pone el AF-63 en la cadena. Las tomas generadas son tomas normales. Los instrumentos del
   Intérprete IA son pistas de instrumento normales.
 - Fuera los estilos propios de módulo (LCD, botones gigantes, colores sueltos). Todo sale de
   `Theme.qml` y de los controles comunes de `controls/`.

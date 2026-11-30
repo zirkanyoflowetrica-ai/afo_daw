@@ -4,7 +4,7 @@ import "../controls"
 
 // Editor de tono (AF-64): modo «Tono» del editor de abajo (F3, docs/FLUJO_PROFESIONAL.md §2). Las notas
 // de la toma de la pista elegida, movidas una a una y aplicadas como copia que la pista usa con los
-// mismos clips. Antes vivía dentro del Afinador; si la pista tiene el AF-60, su escala manda.
+// mismos clips. Antes vivía dentro del Afinador; si la pista tiene el AF-63, su escala manda.
 Column {
     id: root
     objectName: "pitchEditor"
@@ -15,7 +15,7 @@ Column {
     spacing: 8
 
     property int trackId: -1                  // la pista elegida (la pone la selección)
-    property var fx: null                     // afinador AF-60 de la pista, si lo tiene
+    property var fx: null                     // afinador AF-63 de la pista, si lo tiene
     property var desc: null
     readonly property var noteNames: ["Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"]
     readonly property var masks: [0xFFF, 0xAB5, 0x5AD, 0x9AD, 0x295, 0x4A9]
