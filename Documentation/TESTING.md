@@ -160,3 +160,7 @@ PKG-03; lo que cambia después es solo la lista de fichas (interfaz), no el moto
 (2170-2182). Antes de corregir: 12,8-17,2 s y hasta 3607 MB.
 **Pruebas afectadas por partes:** 25 archivos, 137 aprobadas, 1 omitida, 0 fallos (incluye una nueva en `test_homologacion.py`);
 autoprueba de la ventana sin fallos.
+
+## 30-11-2026 · Paquete con ALFA-06 corregido
+Paquete y Hub verificados, instalado en `E:\AFO` (114 archivos de datos antes y después). El programa instalado abre «Tu primera
+cancion» y cierra con 0; el primer arranque tras instalar tardó 18 s. Instalador `880e8240f65476a3…`.
