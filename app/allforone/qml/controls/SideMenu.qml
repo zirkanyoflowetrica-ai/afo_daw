@@ -86,16 +86,6 @@ Rectangle {
                 }
             }
             PluginScan { visible: root.tab === 1 }
-            Section { visible: root.tab === 1; text: "SINTES AFO (POR CONSTRUIR)" }
-            Repeater {
-                model: root.tab === 1 ? FL.FAMILIES[0].folders : []
-                Text {
-                    required property var modelData
-                    width: content.width; wrapMode: Text.Wrap
-                    text: modelData.name + ": " + modelData.items.map(function (i) { return i[1] }).join(", ")
-                    color: Theme.ink; opacity: 0.55; font.family: Theme.font; font.pixelSize: 11; font.weight: 500
-                }
-            }
 
             // ---------------- efectos ----------------
             Rectangle {
@@ -147,7 +137,7 @@ Rectangle {
                                     compact: true
                                     title: modelData[1]; sub: modelData[0] + " · " + (fx.summary || "")
                                     color2: Theme.pc.fx
-                                    onClicked: root.studio.addEffect(fx.key)
+                                    onClicked: if (fx.key) root.studio.addEffect(fx.key); else root.studio.openModule(fx.place, fx.summary)
                                 }
                             }
                             Text {           // lo que aún no existe: una línea, sin botones

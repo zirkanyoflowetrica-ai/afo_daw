@@ -361,7 +361,7 @@ def _g7_checks(rep, window, host, lay) -> None:
     rejilla, y «Notas de antes» la deja como estaba. La composición con el modelo local y que las notas
     suenan en su sitio lo miden tests/test_midi_ia_rejilla.py; aquí llega su evento a la interfaz."""
     acts = lay("actions")
-    rep.check("G7: «Escribir notas con IA» y «Volver a las notas de antes de la IA» en el menú Clip, con su función",
+    rep.check("G7: «Escribir notas con IA» y «Volver a las notas de antes» en el menú Clip, con su función",
               all(i in acts["ids"] and i not in acts["missing"] and i in acts["clip"] for i in ("clip.aiNotes", "clip.aiNotesUndo")),
               {"faltan": acts["missing"]})
 
@@ -786,7 +786,7 @@ def _native_fx_checks(rep, app, host, window, bridge, track_id: int) -> None:
         return v.toVariant() if hasattr(v, "toVariant") else v
 
     st = fx("target", track_id)
-    rep.check("Efectos: catálogo del motor (72 módulos y las 2 piezas del FX Lab)", st and st["catalog"] == 74, st and st["catalog"])
+    rep.check("Efectos: catálogo del motor (77 módulos y las 2 piezas del FX Lab)", st and st["catalog"] == 79, st and st["catalog"])
     fx("add", "eq")
     st = fx("add", "analyzer")
     rep.check("Efectos: insertar EQ y Analizador en la pista", [e["key"] for e in st["chain"]] == ["eq", "analyzer"],
@@ -805,7 +805,7 @@ def _native_fx_checks(rep, app, host, window, bridge, track_id: int) -> None:
               and "glue" in secs["Dinámica"] and "transient" in secs["Dinámica"] and "multitap" in secs["Espacio"]
               and {"shimmer", "textureverb", "infinity"} <= set(secs["Espacio"])
               and secs["Ritmo"] == ["trancegate", "glitch", "tapestop"] and secs["Granular y espectral"] == ["granular", "spectral"]
-              and sum(len(v) for v in secs.values()) == 72, secs)
+              and sum(len(v) for v in secs.values()) == 77, secs)
     lay("browser", "compressor")
     keys = [e["key"] for e in host.engine.effects(track_id)]
     rep.check("Navegador: doble clic en Compresor lo añade a la pista elegida", keys == ["eq", "analyzer", "compressor"], keys)
@@ -2057,6 +2057,40 @@ def _native_sequencer_checks(rep, app, host, window, prop) -> None:
                       on and "Sin sonido" in empty_text and loaded_text == "nota.wav" and inst_id >= 0 and bool(heard)
                       and not bool(sm.property("visible")),
                       f"visible {on} · vacío «{empty_text[:30]}» · cargado «{loaded_text}» · pista {inst_id} · se escucha {heard}")
+
+        # FM, Granular, Teclas y Modelo físico: sus controles, y cada uno suena en el render de la canción
+        ex = window.findChild(QObject, "instExtra")
+        got = {}
+        def names_under(item):                      # los delegados de un Repeater solo cuelgan del árbol visual
+            return {item.objectName()}.union(*(names_under(c) for c in item.childItems()))
+        if ex is not None:
+            before = bool(ex.property("visible"))
+            for v, (sel, knob) in {12: ("instSel_fmAlg", "knobExtra_fmIndex"), 14: ("instSel_kyType", "knobExtra_kyTone"),
+                                   15: ("instSel_pmType", "knobExtra_pmDecay"), 13: ("instSel_grRoot", "knobExtra_grPos")}.items():
+                cmd("cfg", "v", v)
+                _wait(app, lambda: False, 0.1, host)
+                ui = bool(ex.property("visible")) and {sel, knob} <= names_under(ex)
+                got[v] = (ui, round(render_peak(), 1) if v != 13 else 0.0)
+            cmd("cfg", "v", 0)
+            _wait(app, lambda: False, 0.1, host)
+        rep.check("FM, Granular, Teclas y Modelo físico: controles en el Instrumento y suenan",
+                  ex is not None and not before and not bool(ex.property("visible")) and all(u and p > -30 for u, p in got.values()), got)
+
+        # Notas en tiempo real: escala, acorde con una tecla y humanizar llegan al motor
+        nt = [window.findChild(QObject, n) for n in ("instNotes", "nScale", "nChord", "nInv", "knobStrum", "knobHumTime", "knobHumVel")]
+        if None in nt:
+            rep.check("Notas: escala, acorde y humanizar en el Instrumento", False, "faltan controles")
+        else:
+            inv0 = bool(nt[3].property("enabled"))
+            for k, v in (("nScale", 2), ("nChord", 1), ("nTime", 30), ("nVel", 30)):
+                cmd("cfg", k, v)
+            _wait(app, lambda: False, 0.1, host)
+            inv1, peak_n = bool(nt[3].property("enabled")), render_peak()
+            for k in ("nScale", "nChord", "nTime", "nVel"):
+                cmd("cfg", k, 0)
+            _wait(app, lambda: False, 0.1, host)
+            rep.check("Notas: escala, acorde y humanizar en el Instrumento", not inv0 and inv1 and peak_n > -30,
+                      f"inversión {inv0}→{inv1} · render {peak_n:.1f} dBFS")
 
         # Step Sequencer: un clic en un paso con «probabilidad» lo pasa a 75 % y llega así al motor
         steps_ui = [window.findChild(QObject, n) for n in ("stepMode", "padLen")]

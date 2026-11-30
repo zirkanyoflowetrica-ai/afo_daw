@@ -81,6 +81,7 @@ py::dict toDict (const afo::EffectInfo& e)
     d["values"] = e.values; d["latency_seconds"] = e.latencySeconds; d["automated"] = e.automated;
     d["name"] = e.name; d["plugin_id"] = e.pluginId;
     d["can_sidechain"] = e.canSidechain; d["sidechain"] = e.sidechainTrack;
+    d["wants_file"] = e.wantsFile; d["file"] = e.file; d["learned"] = e.learned;
     return d;
 }
 
@@ -97,17 +98,21 @@ afo::synth::StepPattern stepPattern (const std::vector<StepTuple>& steps, const 
     return p;
 }
 
+// FM, Granular, Teclas, Modelo físico y notas en tiempo real, por nombre («fm», «granular», «keys», «physical», «midi»)
+using Extra = std::map<std::string, std::vector<float>>;
 afo::SynthSettings settings (int mode, int wave, float vel, float bri, bool sus, float vol, float tun, float rev,
                              float glide, float drive, float punch, int arp = 0, int arpRate = 2, int arpOct = 1,
                              float arpGate = 50.0f, const std::vector<std::vector<float>>& lanes = {},
                              const std::vector<float>& analog = {}, const std::vector<float>& wavetable = {},
-                             const std::vector<float>& sampler = {})
+                             const std::vector<float>& sampler = {}, const Extra& extra = {})
 {
     afo::SynthSettings s;
     s.mode = mode; s.wave = wave; s.vel = vel; s.bri = bri; s.sus = sus; s.vol = vol; s.tun = tun; s.rev = rev;
     s.glide = glide; s.drive = drive; s.punch = punch;
     s.arp = arp; s.arpRate = arpRate; s.arpOct = arpOct; s.arpGate = arpGate;
     s.lanes = lanes; s.analog = analog; s.wavetable = wavetable; s.sampler = sampler;
+    const auto get = [&extra] (const char* k) { const auto it = extra.find (k); return it == extra.end() ? std::vector<float> {} : it->second; };
+    s.fm = get ("fm"); s.granular = get ("granular"); s.keys = get ("keys"); s.physical = get ("physical"); s.midi = get ("midi");
     return s;
 }
 }
@@ -295,6 +300,9 @@ PYBIND11_MODULE (afo_audio, m)
         .def ("frozen_file", &afo::Engine::frozenFile, py::arg ("track_id"))
         .def ("export_frozen", &afo::Engine::exportFrozen, py::arg ("track_id"), py::arg ("path"))
         .def ("set_sidechain", &afo::Engine::setSidechain, py::arg ("effect_id"), py::arg ("source_track_id"))
+        .def ("set_effect_file", &afo::Engine::setEffectFile, py::arg ("effect_id"), py::arg ("path"),
+              "Archivo de audio de un efecto (respuesta al impulso, referencia); \"\" lo quita")
+        .def ("set_effect_learned", &afo::Engine::setEffectLearned, py::arg ("effect_id"), py::arg ("values"))
         .def ("sidechain_peak_db", &afo::Engine::sidechainPeakDb, py::arg ("effect_id"))
         .def ("effects", [] (const afo::Engine& e, int track)
               { py::list l; for (auto& f : e.effects (track)) l.append (toDict (f)); return l; }, py::arg ("track_id"))
@@ -345,14 +353,14 @@ PYBIND11_MODULE (afo_audio, m)
         .def ("set_synth_settings", [] (afo::Engine& e, int id, int mode, int wave, float vel, float bri, bool sus, float vol, float tun, float rev,
                                         float glide, float drive, float punch, int arp, int arpRate, int arpOct, float arpGate,
                                         const std::vector<std::vector<float>>& lanes, const std::vector<float>& analog,
-                                        const std::vector<float>& wavetable, const std::vector<float>& sampler)
-              { e.setSynthSettings (id, settings (mode, wave, vel, bri, sus, vol, tun, rev, glide, drive, punch, arp, arpRate, arpOct, arpGate, lanes, analog, wavetable, sampler)); },
+                                        const std::vector<float>& wavetable, const std::vector<float>& sampler, const Extra& extra)
+              { e.setSynthSettings (id, settings (mode, wave, vel, bri, sus, vol, tun, rev, glide, drive, punch, arp, arpRate, arpOct, arpGate, lanes, analog, wavetable, sampler, extra)); },
               py::arg ("track_id"), py::arg ("mode") = 0, py::arg ("wave") = 0, py::arg ("vel") = 70.0f, py::arg ("bri") = 50.0f,
               py::arg ("sus") = false, py::arg ("vol") = 80.0f, py::arg ("tun") = 50.0f, py::arg ("rev") = 0.0f,
               py::arg ("glide") = 30.0f, py::arg ("drive") = 30.0f, py::arg ("punch") = 50.0f,
               py::arg ("arp") = 0, py::arg ("arp_rate") = 2, py::arg ("arp_oct") = 1, py::arg ("arp_gate") = 50.0f,
               py::arg ("lanes") = std::vector<std::vector<float>> {}, py::arg ("analog") = std::vector<float> {},
-              py::arg ("wavetable") = std::vector<float> {}, py::arg ("sampler") = std::vector<float> {})
+              py::arg ("wavetable") = std::vector<float> {}, py::arg ("sampler") = std::vector<float> {}, py::arg ("extra") = Extra {})
         .def ("set_synth_notes", &afo::Engine::setSynthNotes, py::arg ("track_id"), py::arg ("notes"), py::arg ("length_beats") = 64.0)
         .def ("set_step_pattern", [] (afo::Engine& e, int id, const std::vector<StepTuple>& steps, const std::vector<int>& lengths,
                                       const std::vector<bool>& bars, double swing, uint32_t seed, int totalSteps)
@@ -365,14 +373,14 @@ PYBIND11_MODULE (afo_audio, m)
         .def ("audition_synth", [] (afo::Engine& e, int note, double seconds, int mode, int wave, float vel, float bri, bool sus, float vol, float tun, float rev,
                                     float glide, float drive, float punch, int /*arp*/, int /*arpRate*/, int /*arpOct*/,
                                     float /*arpGate*/, const std::vector<std::vector<float>>& lanes, const std::vector<float>& analog,
-                                    const std::vector<float>& wavetable, const std::vector<float>& sampler, int trackId)
-              { return e.auditionSynth (settings (mode, wave, vel, bri, sus, vol, tun, rev, glide, drive, punch, 0, 2, 1, 50.0f, lanes, analog, wavetable, sampler), note, seconds, trackId); },
+                                    const std::vector<float>& wavetable, const std::vector<float>& sampler, int trackId, const Extra& extra)
+              { return e.auditionSynth (settings (mode, wave, vel, bri, sus, vol, tun, rev, glide, drive, punch, 0, 2, 1, 50.0f, lanes, analog, wavetable, sampler, extra), note, seconds, trackId); },
               py::arg ("note"), py::arg ("seconds") = 0.4, py::arg ("mode") = 0, py::arg ("wave") = 0, py::arg ("vel") = 70.0f,
               py::arg ("bri") = 50.0f, py::arg ("sus") = false, py::arg ("vol") = 80.0f, py::arg ("tun") = 50.0f, py::arg ("rev") = 0.0f,
               py::arg ("glide") = 30.0f, py::arg ("drive") = 30.0f, py::arg ("punch") = 50.0f,
               py::arg ("arp") = 0, py::arg ("arp_rate") = 2, py::arg ("arp_oct") = 1, py::arg ("arp_gate") = 50.0f,
               py::arg ("lanes") = std::vector<std::vector<float>> {}, py::arg ("analog") = std::vector<float> {},
-              py::arg ("wavetable") = std::vector<float> {}, py::arg ("sampler") = std::vector<float> {}, py::arg ("track_id") = -1)
+              py::arg ("wavetable") = std::vector<float> {}, py::arg ("sampler") = std::vector<float> {}, py::arg ("track_id") = -1, py::arg ("extra") = Extra {})
         .def ("set_instrument_sample", &afo::Engine::setInstrumentSample, py::arg ("track_id"), py::arg ("path"),
               "Sampler del Instrumento: el sonido (WAV, AIFF, FLAC, OGG o MP3, hasta 30 s) que toca la pista; \"\" = ninguno")
         .def ("set_drum_samples", &afo::Engine::setDrumSamples, py::arg ("track_id"), py::arg ("paths"),

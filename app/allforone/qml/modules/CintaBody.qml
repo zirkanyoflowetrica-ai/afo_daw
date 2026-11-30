@@ -34,6 +34,28 @@ Column {
     }
     TrackTabs { seq: root.seq; type: "voz" }
 
+    Flow {                                      // .tbtn
+        width: root.width; spacing: 6; bottomPadding: 10
+        NeoButton {
+            text: "● Grabar"; fontSize: 13; padX: 10; padY: 4; color: Theme.rec; textColor: Theme.inkOnColor; hoverColor: Theme.rec
+            pressedState: root.seq.recording
+            tip: "Graba la entrada en las pistas armadas desde la posición del cursor"
+            onClicked: root.seq.startTake()
+        }
+        NeoButton { text: "■ Parar"; fontSize: 13; padX: 10; padY: 4; onClicked: root.seq.stopTake(false) }
+        NeoButton { text: "▶ Escuchar toma"; fontSize: 13; padX: 10; padY: 4; onClicked: root.seq.listenTake() }
+        NeoButton {
+            objectName: "punchBtn"
+            text: "Punch"; fontSize: 13; padX: 10; padY: 4
+            pressedState: root.seq.punch
+            color: root.seq.punch ? Theme.pressedBg : Theme.button; textColor: root.seq.punch ? Theme.pressedInk : Theme.ink
+            tip: root.studio.loopSet ? "Graba solo entre " + L.fmt(root.studio.loop.start) + " y " + L.fmt(root.studio.loop.end)
+                                       + " (el tramo del bucle, con el bucle apagado) y conserva lo de fuera. Con el bucle encendido (≥ 2 s) cada vuelta es una toma: se eligen en la cabecera de la pista"
+                                     : "Graba solo dentro del tramo del bucle: márcalo arrastrando en la regla del Arreglo"
+            onClicked: root.seq.setPunch(!root.seq.punch)
+        }
+    }
+
     Row {                                       // entrada del dispositivo, escucha y configuración de audio
         width: root.width; spacing: 6; bottomPadding: 4
         Select {
@@ -97,31 +119,6 @@ Column {
                 onClicked: root.seq.armExtra(modelData.uid, !on)
             }
         }
-    }
-    Flow {
-        width: root.width; spacing: 6; bottomPadding: 8
-        NeoButton {
-            objectName: "punchBtn"
-            text: "Punch"; fontSize: 12; padX: 8; padY: 4
-            pressedState: root.seq.punch
-            color: root.seq.punch ? Theme.pressedBg : Theme.button; textColor: root.seq.punch ? Theme.pressedInk : Theme.ink
-            tip: root.studio.loopSet ? "Graba solo entre " + L.fmt(root.studio.loop.start) + " y " + L.fmt(root.studio.loop.end)
-                                       + " (el tramo del bucle, con el bucle apagado) y conserva lo de fuera. Con el bucle encendido (≥ 2 s) cada vuelta es una toma: se eligen en la cabecera de la pista"
-                                     : "Graba solo dentro del tramo del bucle: márcalo arrastrando en la regla del Arreglo"
-            onClicked: root.seq.setPunch(!root.seq.punch)
-        }
-    }
-
-    Flow {                                      // .tbtn
-        width: root.width; spacing: 6; bottomPadding: 10
-        NeoButton {
-            text: "● Grabar"; color: Theme.rec; textColor: Theme.inkOnColor; hoverColor: Theme.rec
-            pressedState: root.seq.recording
-            tip: "Graba la entrada en las pistas armadas desde la posición del cursor"
-            onClicked: root.seq.startTake()
-        }
-        NeoButton { text: "■ Parar"; onClicked: root.seq.stopTake(false) }
-        NeoButton { text: "▶ Escuchar toma"; onClicked: root.seq.listenTake() }
     }
     Hint {
         width: root.width; color: Theme.ink

@@ -30,3 +30,6 @@ selftest 223/223; tests/test_productor.py, test_live_mix.py y test_live_automati
 
 ## FX-01 · 29-11-2026
 Primera pasada de tests/test_fx_nuevos.py: 29 aprobadas y 8 fallos (4 del motor: afinador, de-plosive, de-ess y signo del desplazador; 4 de las propias pruebas). Corregidos y repetidos: 9/9. Autoprueba: 222/222. Son medidas de señal, sin audición humana.
+
+## FX-02 · 29-11-2026
+Primera pasada de tests/test_modulos_finales.py: 25 aprobadas y 3 fallos (una llamada de la propia prueba, caída de la marimba y altura del granular, que se iba al múltiplo del ritmo de granos). Corregidos. autoprueba 224/224 y 82 pruebas (módulos, motor de efectos, proyecto, cadena lateral, diseño sonoro). Medidas de señal, sin audición humana.

@@ -11,6 +11,26 @@ Column {
     readonly property bool isAnalog: !!t && !t.cfg.plugin && t.cfg.v === 9     // preset «Sinte analógico»
     readonly property bool isWave: !!t && !t.cfg.plugin && t.cfg.v === 10      // preset «Sinte de tablas»
     readonly property bool isSampler: !!t && !t.cfg.plugin && t.cfg.v === 11   // preset «Sampler»
+    readonly property bool isGranular: !!t && !t.cfg.plugin && t.cfg.v === 13  // preset «Granular»
+    // FM, Granular, Teclas y Modelo físico: lista de opciones y perillas [clave, nombre, de fábrica, ayuda]
+    readonly property var extras: ({
+        12: { sel: [["fmAlg", "Algoritmo", 0, ["Pareja", "Cadena de tres", "Dos parejas", "Tres con un modulador"], "Cómo se modulan los cuatro osciladores"],
+                    ["fmRatio", "Proporción", 2, ["×0,5", "×1", "×1,41", "×2", "×3", "×3,5", "×4", "×5", "×6", "×7", "×9", "×11"], "Frecuencia del modulador: entera = armónico; con decimales = campana"]],
+              knobs: [["fmIndex", "Brillo", 40, "Cuánto modula: más = más armónicos"], ["fmFb", "Realimenta", 0, "El modulador se modula a sí mismo: de seno a sierra y ruido"],
+                      ["fmDec", "Cierre", 45, "Lo que tarda el brillo en cerrarse: de 30 ms a 6 s"], ["fmAtk", "Ataque", 2, "De 1 ms a 2 s"], ["fmRel", "Liberación", 30, "De 10 ms a 3 s"]] },
+        13: { sel: [["grRoot", "Raíz", 60, root.rootNames, "La nota en la que el sonido suena a su altura", 24]],
+              knobs: [["grPos", "Posición", 20, "El punto del sonido que se oye"], ["grSpray", "Dispersión", 10, "Los granos salen de alrededor de ese punto"],
+                      ["grSize", "Grano", 40, "Tamaño de cada grano: de 10 a 400 ms"], ["grDens", "Densidad", 50, "De 1 a 8 granos a la vez"],
+                      ["grMove", "Avance", 0, "Centro = congelado; derecha = avanza a velocidad normal; izquierda = hacia atrás", true],
+                      ["grAtk", "Ataque", 10, "De 1 ms a 2 s"], ["grRel", "Liberación", 35, "De 10 ms a 3 s"]] },
+        14: { sel: [["kyType", "Teclado", 0, ["Piano", "Piano eléctrico", "Órgano", "Clavinet"], "Qué teclado suena"]],
+              knobs: [["kyTone", "Tono", 50, "De oscuro a brillante"], ["kyHit", "Golpe", 50, "Macillo, púa o clic al atacar"],
+                      ["kyTrem", "Trémolo", 0, "Vaivén del volumen"], ["kyRel", "Liberación", 30, "De 10 ms a 3 s"]] },
+        15: { sel: [["pmType", "Modelo", 0, ["Cuerda pulsada", "Marimba", "Campana", "Tubo soplado"], "Qué objeto vibra"]],
+              knobs: [["pmDecay", "Caída", 60, "Lo que tarda en apagarse"], ["pmBright", "Brillo", 50, "Material blando o duro"],
+                      ["pmPos", "Punto", 25, "Dónde se golpea o se pulsa"], ["pmNoise", "Aire", 20, "Ruido del golpe, la púa o el soplo"], ["pmRel", "Liberación", 25, "De 10 ms a 3 s"]] } })
+    readonly property var extra: t && !t.cfg.plugin && extras[t.cfg.v] ? extras[t.cfg.v] : null
+    readonly property var rootNames: { var o = []; for (var n = 24; n <= 96; n++) o.push(noteNames[n % 12] + (Math.floor(n / 12) - 1)); return o }
     readonly property var noteNames: ["do", "do#", "re", "re#", "mi", "fa", "fa#", "sol", "sol#", "la", "la#", "si"]
     width: parent ? parent.width : 380
     spacing: 0
@@ -51,7 +71,7 @@ Column {
     Grid {                                      // .insts: repeat(auto-fill, minmax(120px, 1fr))
         id: grid
         visible: !!root.t && !root.t.cfg.plugin
-        columns: Math.max(1, Math.floor((two.cw + 8) / 128))
+        columns: Math.max(1, Math.floor((two.cw + 8) / 116))
         columnSpacing: 8; rowSpacing: 8
         topPadding: 10; bottomPadding: 10 + 3
         readonly property real cw: (two.cw - (columns - 1) * 8) / columns - 3
@@ -71,7 +91,7 @@ Column {
                     color: Theme.screenCard; border.width: Theme.buttonBorder; border.color: Theme.line
                     Column {
                         id: col
-                        x: 12; y: 7; width: parent.width - 24; spacing: 2
+                        x: 8; y: 7; width: parent.width - 16; spacing: 2
                         Item {
                             width: 11; height: 15
                             Rectangle { anchors.centerIn: parent; anchors.verticalCenterOffset: -2; width: 20; height: 20; radius: 10
@@ -80,7 +100,7 @@ Column {
                                         color: card.on ? Theme.rec : Theme.ledOff }
                         }
                         Text { width: parent.width; elide: Text.ElideRight; text: card.modelData[0]
-                               color: Theme.screenInk; font.family: Theme.font; font.pixelSize: 15; font.weight: 700 }
+                               color: Theme.screenInk; font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
                         Text { width: parent.width; elide: Text.ElideRight; text: card.modelData[1]
                                color: Theme.screenDim; font.family: Theme.font; font.pixelSize: 13; font.weight: 500 }
                     }
@@ -186,7 +206,7 @@ Column {
     // Sampler: el sonido de la pista, afinado nota a nota desde su nota raíz
     Column {
         objectName: "instSampler"
-        visible: root.isSampler
+        visible: root.isSampler || root.isGranular
         height: visible ? implicitHeight : 0
         width: two.cw; spacing: 6; topPadding: 8
         readonly property string file: root.t && root.t.cfg.smpFile ? root.t.cfg.smpFile : ""
@@ -198,7 +218,7 @@ Column {
                 tip: "WAV, AIFF, FLAC, OGG o MP3 (hasta 30 s): la pista lo toca en cada nota del piano roll"
                 onClicked: {
                     var r = root.seq.studio.call("pickSamplerFile")
-                    if (r.ok) { root.seq.setCfg("inst", "smpFile", r.path); root.seq.studio.toast("Sampler: " + r.name) }
+                    if (r.ok) { root.seq.setCfg("inst", "smpFile", r.path); root.seq.studio.toast(root.seq.insts[root.t.cfg.v][0] + ": " + r.name) }
                     else if (!r.cancelled && r.error) root.seq.studio.toast(r.error)
                 }
             }
@@ -209,6 +229,7 @@ Column {
             }
         }
         Row {
+            visible: root.isSampler
             anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
             Text { text: "Raíz"; anchors.verticalCenter: parent.verticalCenter; color: Theme.ink
                    font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
@@ -228,6 +249,7 @@ Column {
             }
         }
         Row {
+            visible: root.isSampler
             anchors.horizontalCenter: parent.horizontalCenter; spacing: 16
             Repeater {
                 model: [["smStart", "Inicio", 0, "Desde qué punto del sonido empieza cada nota (0 = el principio)"],
@@ -244,6 +266,98 @@ Column {
                 }
             }
         }
+    }
+    // FM, Granular, Teclas y Modelo físico
+    Column {
+        objectName: "instExtra"
+        visible: !!root.extra
+        height: visible ? implicitHeight : 0
+        anchors.horizontalCenter: parent.horizontalCenter; spacing: 6; topPadding: 8
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
+            Repeater {
+                model: root.extra ? root.extra.sel : []
+                Select {
+                    required property var modelData
+                    readonly property int base: modelData[5] || 0
+                    objectName: "instSel_" + modelData[0]; width: base ? 110 : 180
+                    options: modelData[3].map(function (n, i) { return [String(i + base), n] })
+                    current: String(root.t && root.t.cfg[modelData[0]] !== undefined ? root.t.cfg[modelData[0]] : modelData[2])
+                    tip: modelData[1] + ": " + modelData[4]
+                    onPicked: function (v) { root.seq.setCfg("inst", modelData[0], parseInt(v)) }
+                }
+            }
+        }
+        Grid {
+            columns: two.cw >= 560 ? 7 : 4; columnSpacing: 16; rowSpacing: 4
+            anchors.horizontalCenter: parent.horizontalCenter
+            Repeater {
+                model: root.extra ? root.extra.knobs : []
+                Knob {
+                    required property var modelData
+                    readonly property bool both: !!modelData[4]        // −100..100 con el centro en medio
+                    readonly property real val: root.t && root.t.cfg[modelData[0]] !== undefined ? root.t.cfg[modelData[0]] : modelData[2]
+                    objectName: "knobExtra_" + modelData[0]
+                    label: modelData[1]; tip: modelData[3]
+                    value: both ? 50 + val / 2 : val
+                    onMoved: function (v) { root.seq.setCfg("inst", modelData[0], both ? 2 * v - 100 : v) }
+                }
+            }
+        }
+    }
+    // Notas en tiempo real (AF-92, AF-93, AF-95): escala, acorde con una tecla y humanizar
+    Column {
+        id: noteBox
+        objectName: "instNotes"
+        function val(k, d) { return root.t && root.t.cfg[k] !== undefined ? root.t.cfg[k] : d }
+        visible: !!root.t && !root.t.cfg.plugin
+        height: visible ? implicitHeight : 0
+        anchors.horizontalCenter: parent.horizontalCenter; spacing: 6; topPadding: 10
+      Flow {
+        width: Math.min(two.cw, 470); spacing: 8
+        anchors.horizontalCenter: parent.horizontalCenter
+        Text { text: "Notas"; height: 30; verticalAlignment: Text.AlignVCenter; color: Theme.ink
+               font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
+        Select {
+            objectName: "nScale"; width: 160
+            options: [["0", "Sin escala"], ["1", "Mayor"], ["2", "Menor"], ["3", "Menor armónica"], ["4", "Dórica"], ["5", "Frigia"], ["6", "Lidia"],
+                      ["7", "Mixolidia"], ["8", "Pentatónica mayor"], ["9", "Pentatónica menor"], ["10", "Blues"]]
+            current: String(noteBox.val("nScale", 0))
+            tip: "Todo lo que toques o tenga la pista suena dentro de la escala (la nota más cercana)"
+            onPicked: function (v) { root.seq.setCfg("inst", "nScale", parseInt(v)) }
+        }
+        Select {
+            objectName: "nRoot"; width: 76; enabled: noteBox.val("nScale", 0) > 0 || noteBox.val("nChord", 0) === 1
+            options: root.noteNames.map(function (n, i) { return [String(i), n] })
+            current: String(noteBox.val("nRoot", 0)); tip: "Tónica de la escala"
+            onPicked: function (v) { root.seq.setCfg("inst", "nRoot", parseInt(v)) }
+        }
+        Select {
+            objectName: "nChord"; width: 130
+            options: [["0", "Sin acorde"], ["1", "En la escala"], ["2", "Mayor"], ["3", "Menor"], ["4", "sus2"], ["5", "sus4"], ["6", "Disminuido"], ["7", "Aumentado"],
+                      ["8", "7"], ["9", "maj7"], ["10", "m7"], ["11", "9"], ["12", "Quinta"], ["13", "Octava"]]
+            current: String(noteBox.val("nChord", 0)); tip: "Cada tecla toca este acorde"
+            onPicked: function (v) { root.seq.setCfg("inst", "nChord", parseInt(v)) }
+        }
+        Select {
+            objectName: "nInv"; width: 120; enabled: noteBox.val("nChord", 0) > 0
+            options: [["0", "Posición raíz"], ["1", "1.ª inversión"], ["2", "2.ª inversión"], ["3", "3.ª inversión"]]
+            current: String(noteBox.val("nInv", 0)); tip: "Sube una octava las notas graves del acorde"
+            onPicked: function (v) { root.seq.setCfg("inst", "nInv", parseInt(v)) }
+        }
+      }
+      Row {
+        anchors.horizontalCenter: parent.horizontalCenter; spacing: 16
+        Knob { objectName: "knobStrum"; label: "Rasgueo"; enabled: noteBox.val("nChord", 0) > 0; value: noteBox.val("nStrum", 0)
+               tip: "Las notas del acorde entran una tras otra (hasta 60 ms entre cada una)"
+               onMoved: function (v) { root.seq.setCfg("inst", "nStrum", v) } }
+        Knob { objectName: "knobHumTime"; label: "Soltura"; value: noteBox.val("nTime", 0)
+               tip: "Humanizar: cada nota llega un poco tarde (hasta 40 ms), siempre igual en cada reproducción"
+               onMoved: function (v) { root.seq.setCfg("inst", "nTime", v) } }
+        Knob { objectName: "knobHumVel"; label: "Fuerza viva"; value: noteBox.val("nVel", 0)
+               tip: "Humanizar: la fuerza cambia de una nota a otra (hasta ±40 %)"
+               onMoved: function (v) { root.seq.setCfg("inst", "nVel", v) } }
+      }
     }
     // Arpegiador del motor: las notas pulsadas suenan de una en una, al tempo de la sesión
     Column {

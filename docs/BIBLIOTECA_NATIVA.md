@@ -118,8 +118,9 @@ cada efecto. `--selftest` repite el ciclo desde la interfaz con todas las pistas
 | 2 · Instrumentales y MIDI | **Completo**: Transient Designer AF-22, Glue AF-15, 808 Lab, Drum Synth, Drum Rack, Step Sequencer, Analog Synth, Wavetable Synth, Sampler Pro y Arpegiador (Step Sequencer: el patrón de la Batería se convierte en el motor, `synth::expandSteps`, con fuerza (normal / fuerte / suave), probabilidad (100–25 %, decidida con una semilla: «Otra variación» cambia dónde suenan y la misma suena igual al exportar), repeticiones 1–4 dentro del paso y largo propio de cada pad, 1–16 pasos, para polimetrías; Drum Rack: cada pad de la Batería con su paneo, su grupo de corte (Corte A / B: el hi-hat cerrado corta al abierto con un fundido de 5 ms, a la muestra exacta) y su golpe grabado propio; Sampler Pro: preset «Sampler» del Instrumento que toca el sonido cargado en la pista (hasta 30 s), afinado desde su nota raíz, con inicio, bucle con fundido en la unión, ataque y liberación; Wavetable Synth: preset «Sinte de tablas» con cuatro tablas de 8 ondas (Básica, Vocal, Metálica, Digital), una versión por octava sin aliasing, posición, barrido, movimiento, ataque y liberación; Analog Synth: preset «Sinte analógico» con dos sierras PolyBLEP desafinadas y filtro TPT resonante con envolvente, ataque y liberación; Drum Synth: afinación, caída, tono y nivel propios de cada pad de la Batería, `Voice::startDrum`: el arpegiador va en el sintetizador del motor, `AfoPlugins.h`, con patrón arriba / abajo / arriba y abajo / al azar repetible, negras a fusas al tempo de la sesión, 1–4 octavas y duración de nota) |
 | 3 · Diseño sonoro | **Completo**: MultiTap (AF-43), Trance Gate (AF-55), Shimmer (AF-37), Texture Verb (AF-38), Infinity (AF-40), Granular FX (AF-57), Spectral FX (AF-58) y FX Lab (AF-62), ver abajo |
 | 4 · Voz profesional | **Completo**: Harmonizer (AF-65), Doubler (AF-66), Dynamic EQ (AF-08), Noise Reducer (AF-68), Vocal Align (AF-67) y Pitch Editor (AF-64), ver abajo (De-Esser AF-20 y Tune AF-63 ya estaban) |
-| 5 · Mastering | **Casi completo**: pico real, Master Dynamics, Linear EQ, Master Imager, Dither, Oscilloscope y Phase Meter (ver Hito 6); Loudness son los medidores del master. Falta Match EQ (AF-73) y Reference (AF-79) |
+| 5 · Mastering | **Completo**: pico real, Master Dynamics, Linear EQ, Master Imager, Dither, Oscilloscope y Phase Meter (ver Hito 6), Match EQ y Reference (ver Hito 7); Loudness son los medidores del master |
 | 6 · Resto de efectos | **Completo**: 46 módulos, ver abajo |
+| 7 · Los 13 últimos | **Completo**: 5 efectos, 4 instrumentos y 4 herramientas de notas, ver abajo |
 
 ## Hito 3 — diseño sonoro (completo)
 
@@ -202,9 +203,28 @@ acotados, una medida por módulo y una canción completa. Son mediciones: nadie 
 
 El limitador (AF-71) gana «Pico: Normal / Pico real» (picos entre muestras con sobremuestreo ×4).
 
-**Sin construir:** AF-05 Routing, AF-36 Convolution, AF-61 Creative Convolver, AF-73 Match EQ, AF-79 Reference,
-AF-83 FM, AF-84 Granular (instrumento), AF-89 Keys, AF-90 Physical Model, AF-92 Chord Tool, AF-93 Scale Lock,
-AF-95 Humanizer y AF-96 Pattern Generator (como módulos propios).
+## Hito 7 — los 13 últimos (completo)
+
+Motor en `native/src/fx/FxFiles.h` (efectos) y `AfoSynth` (instrumentos y notas). Pruebas: `tests/test_modulos_finales.py`.
+
+| AF | Módulo | Qué hace |
+|---|---|---|
+| AF-05 | Routing | Elige qué canal sale por cada lado (L, R, centro, lados, silencio), polaridad y nivel; puede sumar otra pista |
+| AF-36 | Convolution | Reverb por convolución: espacios de fábrica calculados o un audio tuyo. Predelay, caída, filtros, anchura, mezcla |
+| AF-61 | Creative Convolver | La señal con el timbre de otro sonido (de fábrica o tuyo), con modos de lectura y «Se aparta» |
+| AF-73 | Match EQ | Mide el espectro de la pista y lo acerca al de un audio o al de otra pista. Cantidad, suavidad, tope y rango |
+| AF-79 | Reference | Oye una canción de referencia a volumen igualado. Nunca sale en la exportación |
+| AF-83 | Sinte FM | Cuatro operadores en cuatro algoritmos |
+| AF-84 | Granular | Toca un sonido tuyo por granos: posición, dispersión, tamaño, densidad, avance |
+| AF-89 | Teclas | Piano, piano eléctrico, órgano y clavinet por síntesis |
+| AF-90 | Modelo físico | Cuerda pulsada, marimba, campana y tubo soplado |
+| AF-92 | Chord Tool | Un acorde por tecla (o la tríada de la escala), con inversión y rasgueo |
+| AF-93 | Scale Lock | Toda nota suena dentro de la escala |
+| AF-95 | Humanizer | Tiempo y fuerza varían de nota a nota, siempre igual en cada reproducción |
+| AF-96 | Pattern Generator | Bajo, arpegio, melodía, acordes o ritmo euclidiano por reglas, en el Piano roll |
+
+El audio de un efecto (`set_effect_file`) se guarda en el proyecto como ruta; si falta al abrir, se avisa. AF-92, 93 y 95
+van en el sintetizador del motor, antes del arpegiador: valen para notas del clip y del teclado, no para un VST3.
 
 ## Añadir un módulo
 

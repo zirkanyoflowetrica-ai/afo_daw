@@ -81,3 +81,6 @@ def test_se_aprovechan_los_modelos_del_daw_existente(tmp_path,monkeypatch):
     root=tmp_path/'root';(root/'EXE/modelos/acestep').mkdir(parents=True);(root/'EXE/AllForOne.exe').write_bytes(b'x')
     lib,calls=afo(root,tmp_path/'data',monkeypatch);lib.install('allforone');lib.launch('allforone')
     assert Path(calls[0]['AFO_ACESTEP_MODELS'])==root/'EXE/modelos/acestep' and lib.find('allforone')['managed']
+
+def test_sin_catalogo_la_biblioteca_abre_vacia(tmp_path):
+    root=tmp_path/"root";root.mkdir();assert Library(root,tmp_path/"data").products()==[]

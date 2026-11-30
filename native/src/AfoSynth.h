@@ -63,13 +63,57 @@ struct Params
     float smLoopAt = 50.0f; // 0..100 % → inicio del bucle (fundido de 10 ms en la unión)
     float smAtk = 2.0f;     // 0..100 → ataque de 1 ms a 2 s
     float smRel = 25.0f;    // 0..100 → liberación de 10 ms a 3 s
+    // FM (preset 12): algoritmo 0 pareja, 1 cadena de tres, 2 dos parejas, 3 tres portadoras con un modulador
+    int fmAlg = 0;
+    float fmRatio = 2.0f;   // 0..11 → proporción del modulador (fmRatios)
+    float fmIndex = 40.0f;  // 0..100 → índice de modulación (brillo)
+    float fmFb = 0.0f;      // 0..100 → realimentación del modulador
+    float fmDec = 45.0f;    // 0..100 → cuánto tarda en cerrarse el brillo (30 ms a 6 s)
+    float fmAtk = 2.0f, fmRel = 30.0f;
+    // Granular (preset 13): granos del sonido cargado en la pista
+    int grRoot = 60;
+    float grPos = 20.0f;    // 0..100 % → punto del sonido
+    float grSpray = 10.0f;  // 0..100 → dispersión alrededor de ese punto
+    float grSize = 40.0f;   // 0..100 → grano de 10 a 400 ms
+    float grDens = 50.0f;   // 0..100 → de 1 a 8 granos a la vez
+    float grMove = 0.0f;    // −100..100 → avance por el sonido (100 = velocidad normal, 0 = congelado)
+    float grAtk = 10.0f, grRel = 35.0f;
+    // Teclas (preset 14): 0 piano, 1 piano eléctrico, 2 órgano, 3 clavinet
+    int kyType = 0;
+    float kyTone = 50.0f, kyHit = 50.0f, kyTrem = 0.0f, kyRel = 30.0f;
+    // Modelo físico (preset 15): 0 cuerda pulsada, 1 marimba, 2 campana, 3 tubo soplado
+    int pmType = 0;
+    float pmDecay = 60.0f, pmBright = 50.0f, pmPos = 25.0f, pmNoise = 20.0f, pmRel = 25.0f;
+    // Notas en tiempo real (Instrumentos): escala, acorde con una tecla y humanizar
+    int scale = 0;          // 0 no; 1.. ver scales
+    int scaleRoot = 0;      // 0..11
+    int chord = 0;          // 0 no; 1.. ver chords (1 = tríada dentro de la escala)
+    int chordInv = 0;       // 0..3 inversión
+    float strum = 0.0f;     // 0..100 → hasta 60 ms entre una nota del acorde y la siguiente
+    float humTime = 0.0f;   // 0..100 → retraso al azar de hasta 40 ms
+    float humVel = 0.0f;    // 0..100 → la fuerza varía hasta ±40 %
+    int humSeed = 1;
 };
+
+// Escalas (máscara de los 12 semitonos desde la tónica) y acordes (intervalos); −1 acaba
+constexpr int numScales = 10;           // mayor, menor, menor armónica, dórica, frigia, lidia, mixolidia, pentatónica mayor, pentatónica menor, blues
+constexpr int numChords = 13;           // en la escala, mayor, menor, sus2, sus4, disminuido, aumentado, 7, maj7, m7, 9, quinta, octava
+// Nota más cercana dentro de la escala (empate: hacia abajo). scale 0 la deja igual
+int lockToScale (int note, int scale, int root) noexcept;
+// Notas del acorde de una tecla, ya dentro de la escala; devuelve cuántas (1 si no hay acorde)
+int buildChord (int note, const Params&, std::array<int, 6>& out) noexcept;
+// Humanizar: retraso en segundos y factor de fuerza de la nota número `count` (repetible con la semilla)
+void humanize (const Params&, int64_t count, int note, double& seconds, double& gain) noexcept;
 
 constexpr int bass808 = 8;              // índice del preset 808 en Instrumentos
 constexpr int analog = 9;               // «Sinte analógico»
 constexpr int wavetable = 10;           // «Sinte de tablas»
 constexpr int sampler = 11;             // «Sampler»: el sonido cargado en la pista
-constexpr int numPresets = 12;
+constexpr int fmSynth = 12;             // «FM»
+constexpr int granular = 13;            // «Granular»: usa el sonido cargado en la pista
+constexpr int keysSynth = 14;           // «Teclas»
+constexpr int physical = 15;            // «Modelo físico»
+constexpr int numPresets = 16;
 constexpr int wtTables = 4;
 
 // Construye las tablas de onda (unos 50 ms): se llama al crear el motor, no en el hilo de audio
@@ -90,6 +134,12 @@ struct AtomicParams
     std::atomic<int> smRoot { 60 };
     std::atomic<bool> smLoop { false };
     std::atomic<float> smStart { 0 }, smLoopAt { 50 }, smAtk { 2 }, smRel { 25 };
+    std::atomic<int> fmAlg { 0 }, grRoot { 60 }, kyType { 0 }, pmType { 0 }, scale { 0 }, scaleRoot { 0 }, chord { 0 }, chordInv { 0 }, humSeed { 1 };
+    std::atomic<float> fmRatio { 2 }, fmIndex { 40 }, fmFb { 0 }, fmDec { 45 }, fmAtk { 2 }, fmRel { 30 },
+                       grPos { 20 }, grSpray { 10 }, grSize { 40 }, grDens { 50 }, grMove { 0 }, grAtk { 10 }, grRel { 35 },
+                       kyTone { 50 }, kyHit { 50 }, kyTrem { 0 }, kyRel { 30 },
+                       pmDecay { 60 }, pmBright { 50 }, pmPos { 25 }, pmNoise { 20 }, pmRel { 25 },
+                       strum { 0 }, humTime { 0 }, humVel { 0 };
     AtomicParams()
     {
         for (size_t i = 0; i < 8; ++i) { dTun[i] = dDec[i] = dTone[i] = dLvl[i] = dPan[i] = 50.0f; dChoke[i] = 0.0f; }
@@ -158,6 +208,24 @@ struct Voice
     // Sampler: lectura afinada del sonido de la pista, con bucle opcional (fundido en la unión)
     bool isSampler = false, smLoop = false;
     double loopStart = 0, loopEnd = 0, xfade = 0;
+    // FM, Granular, Teclas y Modelo físico (presets 12..15)
+    int engine = 0;                         // 0 = los de arriba; si no, el preset
+    int kind = 0;                           // algoritmo o tipo
+    double ph[4] {}, inc[4] {}, idx = 0, idxDec = 1, fb = 0, fbLast = 0;
+    struct Grain { double pos = 0, step = 0; int t = 0, len = 0; };
+    std::array<Grain, 8> grains {};
+    double grPos = 0, grSpray = 0, grMove = 0, grWait = 0, grEvery = 1, grStep = 1, grGain = 1;
+    int grLen = 1;
+    struct Partial { double re = 0, im = 0, c = 1, s = 0, amp = 0, dec = 1; };
+    std::array<Partial, 14> parts {};
+    int numParts = 0;
+    double tremPh = 0, tremAmt = 0, click = 0, clickDec = 1, bright = 0, lpz = 0, lpa = 1;
+    static constexpr int lineSize = 4096;
+    std::array<float, (size_t) lineSize> line {};
+    int lineW = 0;
+    double lineLen = 100, loopGain = 1, apC = 0, apX = 0, apY = 0, dampZ = 0, damp = 0.5, breath = 0, dcX = 0, dcY = 0;
+    void setupExtra (const Params&, int midiNote, const Sample*);
+    float nextExtra() noexcept;
 
     void startNote (const Params&, int midiNote, double seconds, double sampleRate, int delaySamples,
                     const Sample* s = nullptr);

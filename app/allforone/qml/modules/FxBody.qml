@@ -42,6 +42,7 @@ Column {
     readonly property var built: {
         var m = {}
         for (var i = 0; i < catalog.length; i++) if (!isLabPart(catalog[i].key)) m[catalog[i].af] = catalog[i]
+        if (catalog.length) for (var k in FL.PLACES) m[k] = { key: "", place: FL.PLACES[k][0], summary: FL.PLACES[k][1] }
         return m
     }
     // la tira elegida en el Mezclador (0 = el master); sin ninguna, la primera pista
@@ -225,6 +226,14 @@ Column {
         m[e.id] = { side: s.side === "A" ? "B" : "A", other: now }; ab = m
         studio.dirty = true
         studio.toast("Escuchas " + m[e.id].side + " en «" + nameOf(e) + "»")
+    }
+    // Audio de un efecto (respuesta al impulso, sonido o canción de referencia)
+    function pickFile(id) { fileDone(studio.call("fxPickFile", id)) }
+    function setFile(id, path) { return fileDone(studio.call("fxSetFile", id, path)) }
+    function fileDone(r) {
+        if (r.ok) { chain = r.chain; studio.markDirty() }
+        else if (!r.cancelled && r.error) studio.toast(r.error)
+        return r.ok
     }
     function dropAt(id, x) { return chainView.dropAt(id, x) }
     function helpTexts() { return chainView.helpTexts() }
@@ -430,6 +439,23 @@ Column {
                     color: Theme.lcd; font.family: Theme.font; font.pixelSize: 12; font.weight: 700
                 }
             }
+            Flow {                              // efectos que usan un audio: respuesta al impulso, sonido o referencia
+                objectName: "fxFileRow"
+                visible: !!root.cur && !!root.cur.wants_file
+                width: ed.width; spacing: 8
+                NeoButton {
+                    objectName: "fxFileBtn"
+                    text: root.cur && root.cur.file ? "Cambiar audio…" : "Cargar audio…"; fontSize: 12; padX: 8; padY: 3; shadow: 2
+                    tip: "WAV, AIFF, FLAC, OGG o MP3. Se guarda su ruta con el proyecto"
+                    onClicked: root.pickFile(root.cur.id)
+                }
+                Text { height: 28; verticalAlignment: Text.AlignVCenter; elide: Text.ElideMiddle
+                       width: Math.min(implicitWidth, Math.max(120, ed.width - 260))
+                       text: root.cur && root.cur.file ? root.cur.file.split(/[\\/]/).pop() : "Sin audio"
+                       color: Theme.lcd; font.family: Theme.font; font.pixelSize: 12; font.weight: 700 }
+                NeoButton { visible: !!root.cur && !!root.cur.file; text: "Quitar"; fontSize: 12; padX: 8; padY: 3; shadow: 2
+                            tip: "Dejar el efecto sin audio"; onClicked: root.setFile(root.cur.id, "") }
+            }
             Row {                               // presets
                 visible: !!root.type && root.type.params.length > 0
                 width: ed.width; spacing: 8
@@ -609,7 +635,7 @@ Column {
                                 text: "+ " + it.modelData[0] + " " + it.modelData[1]; fontSize: 11; padX: 6; padY: 1; shadow: 2
                                 color: Theme.lcdSoft; textColor: Theme.inkOnColor
                                 tip: it.fx ? it.fx.summary : ""
-                                onClicked: root.add(it.fx.key)
+                                onClicked: if (it.fx.key) root.add(it.fx.key); else root.studio.openModule(it.fx.place, it.fx.summary)
                             }
                             Rectangle {
                                 visible: !it.fx
@@ -629,7 +655,7 @@ Column {
         visible: root.libOpen; width: root.width; color: Theme.ink
         icon: "info"
         text: Object.keys(root.built).length + " de 96 disponibles"
-        more: "Suenan en el motor C++, tienen presets y automatización, se guardan en el proyecto y su latencia se compensa. Los marcados «por construir» aún no existen."
+        more: "Suenan en el motor C++, tienen presets y automatización, se guardan en el proyecto y su latencia se compensa."
     }
 
     Component.onCompleted: {

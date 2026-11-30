@@ -58,7 +58,8 @@ QtObject {
     readonly property var insts: [["Piano de cola", "Teclas"], ["Bajo sintético", "Graves"], ["Batería acústica", "Percusión"],
         ["Guitarra eléctrica", "Cuerdas"], ["Pad ambiental", "Sintetizador"], ["Cuerdas de orquesta", "Cuerdas"],
         ["Voz coral", "Voces"], ["Campanas", "Percusión"], ["Bajo 808", "Graves"], ["Sinte analógico", "Sintetizador"],
-        ["Sinte de tablas", "Sintetizador"], ["Sampler", "Tu sonido"]]
+        ["Sinte de tablas", "Sintetizador"], ["Sampler", "Tu sonido"],
+        ["Sinte FM", "Sintetizador"], ["Granular", "Tu sonido"], ["Teclas", "Teclas"], ["Modelo físico", "Cuerdas"]]
     // Filas del Piano roll: C5..C4 en la octava 4; «Octava» las transpone (y lo que suena, X2)
     readonly property var notes: ["C5", "B4", "A#4", "A4", "G#4", "G4", "F#4", "F4", "E4", "D#4", "D4", "C#4", "C4"]
         .map(function (n) { return n.slice(0, -1) + (Number(n.slice(-1)) + oct - 4) })
@@ -1143,7 +1144,8 @@ QtObject {
     property var aiFillRange: null                        // [inicio, fin] en negras del proyecto
     // sonido del sintetizador (índice de insts) → familia que se le pide al modelo
     readonly property var voiceFamily: ["Piano / teclados", "Bajo", "Batería", "Guitarra", "Sintetizador", "Cuerdas",
-        "Cuerdas", "Piano / teclados", "Bajo", "Sintetizador", "Sintetizador", "Piano / teclados"]
+        "Cuerdas", "Piano / teclados", "Bajo", "Sintetizador", "Sintetizador", "Piano / teclados",
+        "Sintetizador", "Sintetizador", "Piano / teclados", "Guitarra"]
     function aiFillSpan() {
         var bps = studio.bpm / 60, L = studio.loop
         if (L.on && studio.loopSet) {
@@ -1184,14 +1186,39 @@ QtObject {
         if (!r.ok) { studio.toast(r.error); return }
         replace(uid, { midi: r.midi, midiSrc: "IA", aiPrev: { midi: t.midi || null, midiSrc: t.midiSrc || "" } }); update(uid)
         studio.markDirty()
-        studio.toast(r.added + " notas de la IA en «" + t.name + "» (rejilla " + qGrid + "), editables en el Piano roll · «Volver a las notas de antes» las quita")
+        studio.toast(r.added + " notas de la IA en «" + t.name + "» (rejilla " + qGrid + "), editables en el Piano roll · «Notas de antes» las quita")
     }
     function aiNotesUndo(uid) {
         var t = trackOf(uid)
         if (!t || !t.aiPrev) return false
         replace(uid, { midi: t.aiPrev.midi, midiSrc: t.aiPrev.midiSrc, aiPrev: null }); update(uid)
         studio.markDirty()
-        studio.toast("«" + t.name + "» vuelve a sus notas de antes de la IA")
+        studio.toast("«" + t.name + "» vuelve a sus notas de antes")
+        return true
+    }
+    // AF-96: patrón por reglas en la escala de la pista (o la del proyecto); cada vez, otra semilla
+    property string patKind: "bass"
+    property int patDensity: 50
+    property int patSeed: 0
+    readonly property var patKinds: [["bass", "Bajo"], ["arp", "Arpegio"], ["melody", "Melodía"], ["chords", "Acordes"], ["euclid", "Euclidiano"]]
+    function patScale(t) {
+        var c = t.cfg || {}, k = studio.songKey
+        if (c.nScale > 0) return [c.nScale, c.nRoot || 0]
+        if (k.key) return [String(k.scale).indexOf("Menor") === 0 ? 2 : 1, Math.max(0, studio.keyCodes.indexOf(k.key))]
+        return [2, 0]
+    }
+    function makePattern(uid, seed) {
+        var t = trackOf(uid)
+        if (!t || t.type !== "inst") { studio.toast("Elige una pista de instrumento"); return false }
+        if (t.frozen) { studio.toast("La pista está congelada: descongélala para escribir notas"); return false }
+        var span = aiFillSpan(), sc = patScale(t)
+        patSeed = seed !== undefined ? seed : patSeed + 1
+        var r = studio.call("midiPattern", JSON.stringify({ type: t.type, cfg: t.cfg, clips: t.clips, roll: t.roll, midi: t.midi || null }),
+                            JSON.stringify({ kind: patKind, scale: sc[0], root: sc[1], density: patDensity, seed: patSeed }), span[0], span[1], "1/16")
+        if (!r.ok) { studio.toast(r.error); return false }
+        replace(uid, { midi: r.midi, midiSrc: "Patrón", aiPrev: t.midiSrc === "Patrón" && t.aiPrev ? t.aiPrev : { midi: t.midi || null, midiSrc: t.midiSrc || "" } })
+        update(uid); studio.markDirty()
+        studio.toast(r.added + " notas en «" + t.name + "», compases " + (span[0] / 4 + 1) + "–" + (span[1] / 4))
         return true
     }
     function openMidi(path, title) {

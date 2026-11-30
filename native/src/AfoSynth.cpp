@@ -10,7 +10,7 @@ namespace
 {
     constexpr double pi = 3.14159265358979323846;
     enum Wave { sine, triangle, sawtooth, square };
-    constexpr int presetWave[numPresets] = { triangle, sawtooth, square, sawtooth, sine, sawtooth, sine, triangle, sine, sawtooth, sine, sine };
+    constexpr int presetWave[numPresets] = { triangle, sawtooth, square, sawtooth, sine, sawtooth, sine, triangle, sine, sawtooth, sine, sine, sine, sine, sine, sine };
 
     // Diente de sierra con PolyBLEP (sin el aliasing de la sierra ingenua en las notas agudas)
     double blepSaw (double phase, double dt) noexcept
@@ -151,6 +151,13 @@ void AtomicParams::store (const Params& p)
     anDet = p.anDet; anCut = p.anCut; anRes = p.anRes; anEnv = p.anEnv; anAtk = p.anAtk; anRel = p.anRel;
     wtTab = p.wtTab; wtPos = p.wtPos; wtEnv = p.wtEnv; wtLfo = p.wtLfo; wtAtk = p.wtAtk; wtRel = p.wtRel;
     smRoot = p.smRoot; smStart = p.smStart; smLoop = p.smLoop; smLoopAt = p.smLoopAt; smAtk = p.smAtk; smRel = p.smRel;
+    fmRatio = p.fmRatio; fmIndex = p.fmIndex; fmFb = p.fmFb; fmDec = p.fmDec; fmAtk = p.fmAtk;
+    fmRel = p.fmRel; grPos = p.grPos; grSpray = p.grSpray; grSize = p.grSize; grDens = p.grDens;
+    grMove = p.grMove; grAtk = p.grAtk; grRel = p.grRel; kyTone = p.kyTone; kyHit = p.kyHit;
+    kyTrem = p.kyTrem; kyRel = p.kyRel; pmDecay = p.pmDecay; pmBright = p.pmBright; pmPos = p.pmPos;
+    pmNoise = p.pmNoise; pmRel = p.pmRel; strum = p.strum; humTime = p.humTime; humVel = p.humVel;
+    chord = p.chord; chordInv = p.chordInv; humSeed = p.humSeed; fmAlg = p.fmAlg; grRoot = p.grRoot;
+    kyType = p.kyType; pmType = p.pmType; scale = p.scale; scaleRoot = p.scaleRoot;
 }
 
 Params AtomicParams::load() const
@@ -164,6 +171,13 @@ Params AtomicParams::load() const
     p.anDet = anDet; p.anCut = anCut; p.anRes = anRes; p.anEnv = anEnv; p.anAtk = anAtk; p.anRel = anRel;
     p.wtTab = wtTab; p.wtPos = wtPos; p.wtEnv = wtEnv; p.wtLfo = wtLfo; p.wtAtk = wtAtk; p.wtRel = wtRel;
     p.smRoot = smRoot; p.smStart = smStart; p.smLoop = smLoop; p.smLoopAt = smLoopAt; p.smAtk = smAtk; p.smRel = smRel;
+    p.fmRatio = fmRatio; p.fmIndex = fmIndex; p.fmFb = fmFb; p.fmDec = fmDec; p.fmAtk = fmAtk;
+    p.fmRel = fmRel; p.grPos = grPos; p.grSpray = grSpray; p.grSize = grSize; p.grDens = grDens;
+    p.grMove = grMove; p.grAtk = grAtk; p.grRel = grRel; p.kyTone = kyTone; p.kyHit = kyHit;
+    p.kyTrem = kyTrem; p.kyRel = kyRel; p.pmDecay = pmDecay; p.pmBright = pmBright; p.pmPos = pmPos;
+    p.pmNoise = pmNoise; p.pmRel = pmRel; p.strum = strum; p.humTime = humTime; p.humVel = humVel;
+    p.chord = chord; p.chordInv = chordInv; p.humSeed = humSeed; p.fmAlg = fmAlg; p.grRoot = grRoot;
+    p.kyType = kyType; p.pmType = pmType; p.scale = scale; p.scaleRoot = scaleRoot;
     return p;
 }
 
@@ -188,6 +202,326 @@ float Biquad::process (float x) noexcept
     z1 = b1 * x - a1 * y + z2;
     z2 = b2 * x - a2 * y;
     return (float) y;
+}
+
+// ---- FM, Granular, Teclas y Modelo físico ---------------------------------------------------------
+namespace
+{
+    constexpr double fmRatios[12] = { 0.5, 1.0, 1.41, 2.0, 3.0, 3.5, 4.0, 5.0, 6.0, 7.0, 9.0, 11.0 };
+    double pct (float v) { return std::clamp ((double) v, 0.0, 100.0) / 100.0; }
+    double t60 (double seconds, double sr) { return std::pow (0.001, 1.0 / (std::max (0.005, seconds) * sr)); }
+    double rnd (uint32_t& s) noexcept { s = s * 1664525u + 1013904223u; return (s >> 8) * (2.0 / 16777216.0) - 1.0; }
+
+    // Suma un parcial (oscilador por rotación) si cabe bajo Nyquist
+    void addPartial (Voice& v, double f, double amp, double seconds)
+    {
+        if (v.numParts >= (int) v.parts.size() || f > 0.45 * v.sr || amp == 0.0) return;
+        auto& q = v.parts[(size_t) v.numParts++];
+        const double w = 2 * pi * f / v.sr;
+        q.re = 0.0; q.im = amp; q.c = std::cos (w); q.s = std::sin (w); q.dec = seconds > 0 ? t60 (seconds, v.sr) : 1.0;
+    }
+    double sumPartials (Voice& v) noexcept
+    {
+        double x = 0;
+        for (int i = 0; i < v.numParts; ++i)
+        {
+            auto& q = v.parts[(size_t) i];
+            x += q.re;
+            const double re = (q.re * q.c + q.im * q.s) * q.dec;
+            q.im = (q.im * q.c - q.re * q.s) * q.dec;
+            q.re = re;
+        }
+        return x;
+    }
+}
+
+void Voice::setupExtra (const Params& p, int midiNote, const Sample* s)
+{
+    engine = p.wave; useFilter = false; sustain = 1.0;
+    noise = 0x9E3779B9u ^ ((uint32_t) midiNote * 2654435761u);
+    float atk = 0, rel = 25;
+    if (engine == fmSynth)
+    {
+        kind = std::clamp (p.fmAlg, 0, 3);
+        const double r = fmRatios[std::clamp ((int) std::lround (p.fmRatio), 0, 11)], x = pct (p.fmIndex);
+        inc[0] = freq / sr; inc[1] = inc[0] * r; inc[2] = inc[0] * (kind == 2 ? 1.003 : 1.0); inc[3] = inc[0];
+        // Regla de Carson: con (índice + 1)·modulador por encima de Nyquist habría aliasing audible
+        idx = std::min (9.0 * x * x, std::max (0.0, (0.45 * sr / freq - 1.0) / r - 1.0));
+        bright = 0.25 * idx;                            // el brillo cae hasta una cuarta parte, no a cero
+        idxDec = std::exp (-1.0 / (0.03 * std::pow (2.0, pct (p.fmDec) * 7.6) * sr));
+        fb = pct (p.fmFb) * 0.18;
+        sustain = 0.6; atk = p.fmAtk; rel = p.fmRel;
+    }
+    else if (engine == granular)
+    {
+        if (s == nullptr || s->data.size() < 64 || s->sampleRate <= 0) { active = false; length = 0; return; }
+        sample = s;
+        const double n = (double) s->data.size() - 2, rate = s->sampleRate / sr;
+        grStep = rate * std::pow (2.0, (midiNote - std::clamp (p.grRoot, 0, 127)) / 12.0);
+        grPos = pct (p.grPos) * n * 0.999; grSpray = pct (p.grSpray) * 0.5 * n;
+        grMove = std::clamp ((double) p.grMove, -100.0, 100.0) / 100.0 * rate;
+        grLen = std::max (16, (int) ((0.01 + 0.39 * pct (p.grSize) * pct (p.grSize)) * sr));
+        const double overlap = 1.0 + 6.5 * pct (p.grDens);
+        grEvery = grLen / overlap; grWait = 0;
+        grGain = 1.4 / std::sqrt (std::max (1.0, overlap * 0.375));
+        g0 = std::max (0.05, p.vel / 100.0) * 0.5;
+        atk = p.grAtk; rel = p.grRel;
+    }
+    else if (engine == keysSynth)
+    {
+        kind = std::clamp (p.kyType, 0, 3);
+        const double tone = pct (p.kyTone), hit = pct (p.kyHit);
+        rel = p.kyRel; tremAmt = pct (p.kyTrem) * 0.6;
+        if (kind == 0)                                  // piano: parciales con la rigidez de la cuerda
+        {
+            const double base = 7.0 * std::pow (261.63 / freq, 0.65);
+            for (int k = 1; k <= 13; ++k)
+                addPartial (*this, k * freq * std::sqrt (1.0 + 0.00035 * k * k), 0.75 * std::pow (k, -(2.1 - 1.3 * tone)) * (k == 7 ? 0.3 : 1.0),
+                            base / (1.0 + 0.38 * (k - 1)));
+            click = 0.25 * hit; clickDec = t60 (0.03, sr);
+        }
+        else if (kind == 1)                             // piano eléctrico: láminas FM
+        {
+            inc[0] = freq / sr; inc[1] = inc[0] * (14.0 * freq < 0.45 * sr ? 14.0 : std::max (1.0, std::floor (0.4 * sr / freq)));
+            fb = 0.3 + 1.2 * tone; idx = 0.9 * hit; idxDec = t60 (0.35, sr);
+            click = 1.0; clickDec = t60 (6.0 * std::pow (261.63 / freq, 0.4), sr);   // caída general
+        }
+        else if (kind == 2)                             // órgano: nueve tiradores
+        {
+            static constexpr double ratio[9] = { 0.5, 1.5, 1, 2, 3, 4, 5, 6, 8 }, low[9] = { 1, 0.8, 1, 0.25, 0, 0, 0, 0, 0 },
+                                    high[9] = { 0.8, 0.5, 1, 0.8, 0.6, 0.6, 0.4, 0.4, 0.6 };
+            for (int k = 0; k < 9; ++k) addPartial (*this, freq * ratio[k], 0.3 * (low[k] + (high[k] - low[k]) * tone), 0.0);
+            addPartial (*this, freq * 3, 0.5 * hit, 0.35);               // percusión
+        }
+        else                                            // clavinet: pulso con filtro que se cierra
+        {
+            inc[0] = freq / sr; ph[1] = 0.3;
+            bright = 900.0 + 5000.0 * tone; idx = 1.0 + 3.0 * hit; idxDec = t60 (0.25, sr);
+            click = 1.0; clickDec = t60 (2.6 * std::pow (261.63 / freq, 0.4), sr);
+        }
+    }
+    else
+    {
+        kind = std::clamp (p.pmType, 0, 3);
+        const double b = pct (p.pmBright), d = pct (p.pmDecay), at = 0.03 + 0.47 * pct (p.pmPos), nz = pct (p.pmNoise);
+        rel = p.pmRel;
+        if (kind == 0)                                  // cuerda pulsada (Karplus-Strong afinada)
+        {
+            damp = 0.5 * (1.0 - 0.97 * b);
+            const double w = 2 * pi * freq / sr, period = std::min (sr / freq, lineSize - 4.0);
+            const double fd = std::atan2 (damp * std::sin (w), 1.0 - damp + damp * std::cos (w)) / w;
+            const double n = std::max (2.0, std::floor (period - fd - 0.3));
+            const double frac = std::max (0.05, period - fd - n);
+            lineLen = n; apC = (1.0 - frac) / (1.0 + frac);
+            loopGain = std::pow (10.0, -3.0 * (period / sr) / (0.3 * std::pow (2.0, d * 5.5)));
+            const int len = (int) n;
+            double z = 0, mean = 0;
+            for (int i = 0; i < len; ++i)
+            {
+                z += (0.12 + 0.88 * b) * (rnd (noise) - z);                    // púa: ruido filtrado…
+                const double u = (double) i / len, tri = u < at ? u / at : (1.0 - u) / (1.0 - at);   // …o la cuerda desplazada
+                line[(size_t) i] = (float) (z * (0.25 + 0.75 * nz) + (1.0 - nz) * (tri - 0.5) * 1.2);
+                mean += line[(size_t) i];
+            }
+            const int comb = std::max (1, (int) (at * len));                    // punto de pulsación: peine
+            const auto tmp = line;
+            double pk = 1e-6;
+            for (int i = 0; i < len; ++i)
+            {
+                line[(size_t) i] = (float) (tmp[(size_t) i] - 0.6 * tmp[(size_t) ((i - comb + len) % len)] - 0.4 * mean / len);
+                pk = std::max (pk, (double) std::abs (line[(size_t) i]));
+            }
+            for (int i = 0; i < len; ++i) line[(size_t) i] = (float) (line[(size_t) i] / pk);
+            lineW = len;
+        }
+        else if (kind < 3)                              // marimba y campana: modos
+        {
+            static constexpr double bar[6] = { 1, 3.93, 9.6, 17.0, 26.0, 36.0 },
+                                    bell[10] = { 0.5, 1, 1.19, 1.56, 2, 2.66, 3.01, 4.1, 5.4, 6.8 };
+            const int n = kind == 1 ? 6 : 10;
+            const double base = (kind == 1 ? 0.25 : 0.6) * std::pow (2.0, d * 4.5) * std::sqrt (261.63 / freq);
+            for (int k = 0; k < n; ++k)
+            {
+                const double r = kind == 1 ? bar[k] : bell[k];
+                const double where = k == (kind == 1 ? 0 : 1) ? 1.0 : 0.35 + 0.65 * std::abs (std::sin (pi * (k + 1) * at));
+                addPartial (*this, freq * r, 0.7 * where * std::pow (std::max (1.0, r), -(2.0 - 1.7 * b)), base / (1.0 + 0.8 * std::max (0.0, r - 1.0)));
+            }
+            click = 0.5 * nz; clickDec = t60 (0.02, sr);
+        }
+        else                                            // tubo soplado: guía de onda con caña
+        {
+            lineLen = std::clamp (0.5 * sr / freq - 0.5, 2.0, lineSize - 4.0);
+            damp = -0.2 - 0.25 * b;                                            // pendiente de la caña
+            breath = 0.6 + 0.3 * d; fb = 0.35 * nz;
+        }
+    }
+    attack = engine == keysSynth ? 0.0015
+           : engine == physical  ? (kind == 3 ? 0.03 : 0.0015)
+                                 : 0.001 * std::pow (2.0, pct (atk) * 11.0);
+    releaseSec = 0.01 * std::pow (2.0, pct (rel) * 8.2);
+    gated = true;
+    length = offAt + (int64_t) ((releaseSec + 0.05) * sr);
+}
+
+float Voice::nextExtra() noexcept
+{
+    const auto sn = [] (double cycles) noexcept { return std::sin (2 * pi * cycles); };
+    double x = 0;
+    if (engine == fmSynth)
+    {
+        const double i = idx / (2 * pi);                // el índice va en radianes; la fase, en ciclos
+        double m = ph[1] + fb * fbLast;
+        if (kind == 1) m += 0.5 * i * sn (ph[2]);       // cadena: otro modulador delante
+        m = fbLast = sn (m);
+        x = kind == 2 ? 0.6 * sn (ph[0] + i * m) + 0.6 * sn (ph[2] + 0.5 * i * sn (ph[3]))
+          : kind == 3 ? 0.6 * sn (ph[0] + i * m) + 0.3 * sn (2 * ph[0] + 0.7 * i * m) + 0.2 * sn (3 * ph[0] + 0.5 * i * m)
+                      : sn (ph[0] + i * m);
+        idx = bright + (idx - bright) * idxDec;
+        for (int j = 0; j < 4; ++j) { ph[j] += inc[j]; ph[j] -= std::floor (ph[j]); }
+        return (float) x;
+    }
+    if (engine == granular)
+    {
+        const auto& d = sample->data;
+        const double n = (double) d.size() - 2;
+        if ((grWait -= 1.0) <= 0.0)
+        {
+            grWait += grEvery * (1.0 + 0.5 * rnd (noise));      // a reloj fijo, la altura se iría al múltiplo del ritmo de granos
+            for (auto& g : grains)
+                if (g.t >= g.len)
+                {
+                    g.pos = grPos + rnd (noise) * grSpray;
+                    g.pos -= std::floor (g.pos / n) * n;
+                    g.step = grStep; g.t = 0; g.len = grLen;
+                    break;
+                }
+        }
+        for (auto& g : grains)
+            if (g.t < g.len)
+            {
+                const auto i = (size_t) g.pos;
+                const double fr = g.pos - (double) i, w = 0.5 - 0.5 * std::cos (2 * pi * g.t / g.len);
+                x += w * (d[i] + (d[i + 1] - d[i]) * fr);
+                g.pos += g.step;
+                if (g.pos >= n) g.pos -= std::floor (g.pos / n) * n;
+                ++g.t;
+            }
+        grPos += grMove;
+        if (grPos >= n || grPos < 0) grPos -= std::floor (grPos / n) * n;
+        return (float) (x * grGain);
+    }
+    if (engine == keysSynth)
+    {
+        if (kind == 0)      { x = sumPartials (*this) + click * rnd (noise); click *= clickDec; }
+        else if (kind == 1)
+        {
+            x = click * (0.75 * sn (ph[0] + fb * click * sn (ph[0]) / (2 * pi)) + 0.35 * idx * sn (ph[0] + 0.1 * sn (ph[1])) + 0.12 * idx * sn (ph[1]));
+            ph[0] += inc[0]; ph[1] += inc[1];
+            idx *= idxDec; click *= clickDec;
+        }
+        else if (kind == 2) x = sumPartials (*this);
+        else
+        {
+            const double y = 0.5 * (blepSaw (ph[0], inc[0]) - blepSaw (ph[0] + ph[1], inc[0]));
+            if (filtWait-- <= 0) { filtWait = 15; lpa = 1.0 - std::exp (-2 * pi * std::min (0.4 * sr, bright * (1.0 + idx)) / sr); }
+            lpz += lpa * (y - lpz);
+            x = 1.3 * click * lpz;
+            ph[0] += inc[0]; idx *= idxDec; click *= clickDec;
+        }
+        if (tremAmt > 0)
+        {
+            x *= 1.0 - tremAmt * (0.5 - 0.5 * std::cos (2 * pi * tremPh));
+            tremPh += 5.6 / sr;
+        }
+        return (float) x;
+    }
+    if (kind == 0)
+    {
+        int rd = lineW - (int) lineLen; if (rd < 0) rd += lineSize;
+        const double o = line[(size_t) rd];
+        const double f = (1.0 - damp) * o + damp * dampZ; dampZ = o;           // pierde agudos en cada vuelta
+        const double a = apC * f + apX - apC * apY; apX = f; apY = a;          // parte fraccionaria (paso todo)
+        line[(size_t) lineW] = (float) (a * loopGain);
+        if (++lineW >= lineSize) lineW = 0;
+        return (float) o;
+    }
+    if (kind < 3)
+    {
+        x = sumPartials (*this) + click * rnd (noise);
+        click *= clickDec;
+        return (float) x;
+    }
+    double at = lineW - lineLen; if (at < 0) at += lineSize;
+    const auto i = (size_t) at;
+    const double fr = at - (double) i, o = line[i] + (line[(i + 1) % (size_t) lineSize] - line[i]) * fr;
+    const double air = breath * std::min (1.0, (double) t / (0.02 * sr)) * (1.0 + fb * 0.35 * rnd (noise));
+    const double pd = -0.95 * 0.5 * (o + dampZ) - air; dampZ = o;
+    const double y = air + pd * std::clamp (0.7 + damp * pd, -1.0, 1.0);
+    line[(size_t) lineW] = (float) y;
+    if (++lineW >= lineSize) lineW = 0;
+    dcY = y - dcX + 0.995 * dcY; dcX = y;
+    return (float) (0.7 * dcY);
+}
+
+// ---- Notas en tiempo real ----------------------------------------------------------------------
+namespace
+{
+    constexpr int scaleNotes[numScales][8] = {
+        { 0, 2, 4, 5, 7, 9, 11, -1 }, { 0, 2, 3, 5, 7, 8, 10, -1 }, { 0, 2, 3, 5, 7, 8, 11, -1 }, { 0, 2, 3, 5, 7, 9, 10, -1 },
+        { 0, 1, 3, 5, 7, 8, 10, -1 }, { 0, 2, 4, 6, 7, 9, 11, -1 }, { 0, 2, 4, 5, 7, 9, 10, -1 }, { 0, 2, 4, 7, 9, -1 },
+        { 0, 3, 5, 7, 10, -1 }, { 0, 3, 5, 6, 7, 10, -1 } };
+    constexpr int chordNotes[numChords][5] = {
+        { 0, -1 }, { 0, 4, 7, -1 }, { 0, 3, 7, -1 }, { 0, 2, 7, -1 }, { 0, 5, 7, -1 }, { 0, 3, 6, -1 }, { 0, 4, 8, -1 },
+        { 0, 4, 7, 10, -1 }, { 0, 4, 7, 11, -1 }, { 0, 3, 7, 10, -1 }, { 0, 4, 7, 10, 14 }, { 0, 7, -1 }, { 0, 12, -1 } };
+    bool inScale (int note, int scale, int root) noexcept
+    {
+        const int k = ((note - root) % 12 + 12) % 12;
+        for (int i = 0; i < 8 && scaleNotes[scale - 1][i] >= 0; ++i) if (scaleNotes[scale - 1][i] == k) return true;
+        return false;
+    }
+}
+
+int lockToScale (int note, int scale, int root) noexcept
+{
+    if (scale < 1 || scale > numScales) return note;
+    for (int d = 0; d < 12; ++d)
+    {
+        if (note - d >= 0 && inScale (note - d, scale, root)) return note - d;
+        if (note + d <= 127 && inScale (note + d, scale, root)) return note + d;
+    }
+    return note;
+}
+
+int buildChord (int note, const Params& p, std::array<int, 6>& out) noexcept
+{
+    const int root = lockToScale (note, p.scale, p.scaleRoot);
+    int n = 0;
+    if (p.chord < 1 || p.chord > numChords) { out[0] = root; return 1; }
+    if (p.chord == 1)                               // tríada de la escala: una nota sí y una no (sin escala, mayor)
+    {
+        const int sc = p.scale >= 1 && p.scale <= numScales ? p.scale : 1;
+        int q = lockToScale (note, sc, p.scaleRoot);
+        out[(size_t) n++] = q;
+        for (int step = 1; step <= 4 && q < 127; )
+            if (inScale (++q, sc, p.scaleRoot)) { if (step == 2 || step == 4) out[(size_t) n++] = q; ++step; }
+    }
+    else
+        for (int k = 0; k < 5 && chordNotes[p.chord - 1][k] >= 0; ++k)
+            out[(size_t) n++] = lockToScale (root + chordNotes[p.chord - 1][k], p.scale, p.scaleRoot);
+    for (int k = 0; k < std::clamp (p.chordInv, 0, 3) && k < n - 1; ++k) out[(size_t) k] += 12;
+    std::sort (out.begin(), out.begin() + n);
+    n = (int) (std::unique (out.begin(), out.begin() + n) - out.begin());
+    while (n > 0 && out[(size_t) (n - 1)] > 127) --n;
+    if (n == 0) { out[0] = root; n = 1; }
+    return n;
+}
+
+void humanize (const Params& p, int64_t when, int note, double& seconds, double& gain) noexcept
+{
+    auto h = (uint64_t) (when + 1) * 0x9E3779B97F4A7C15ull ^ (uint64_t) (note + 1) * 0xC2B2AE3D27D4EB4Full ^ (uint64_t) (p.humSeed + 1) * 0x165667B19E3779F9ull;
+    h ^= h >> 31; h *= 0xBF58476D1CE4E5B9ull; h ^= h >> 29; h *= 0x94D049BB133111EBull; h ^= h >> 32;
+    seconds = pct (p.humTime) * 0.04 * (double) (h & 0xffff) / 65535.0;
+    gain = 1.0 + pct (p.humVel) * 0.4 * (2.0 * (double) ((h >> 16) & 0xffff) / 65535.0 - 1.0);
 }
 
 double noteSeconds (const Params& p) { return p.sus ? 1.4 : 0.3; }
@@ -262,6 +596,11 @@ void Voice::startNote (const Params& p, int midiNote, double seconds, double sam
         offAt = std::max ((int64_t) 1, (int64_t) (seconds * sr));
         length = offAt + (int64_t) ((releaseSec + 0.05) * sr);
     }
+    if (p.wave >= fmSynth)
+    {
+        offAt = std::max ((int64_t) 1, (int64_t) (seconds * sr));
+        setupExtra (p, midiNote, s);
+    }
 }
 
 void Voice::startHeldNote (const Params& p, int midiNote, float velocity, double sampleRate, int delaySamples, const Sample* s)
@@ -269,12 +608,12 @@ void Voice::startHeldNote (const Params& p, int midiNote, float velocity, double
     startNote (p, midiNote, 60.0, sampleRate, delaySamples, s);
     if (! active) return;       // tope de seguridad: un minuto
     // Sostén y release por preset: piano, bajo, batería (no se usa), guitarra, pad, cuerdas, coro, campanas, 808
-    static constexpr double sus[numPresets] = { 0.25, 0.6, 0.3, 0.35, 0.9, 0.85, 0.9, 0.08, 0.55, 0.7, 0.7, 1.0 };
-    static constexpr double rel[numPresets] = { 0.15, 0.08, 0.1, 0.12, 0.45, 0.35, 0.4, 0.6, 0.09, 0.3, 0.3, 0.3 };
-    static constexpr double att[numPresets] = { 0.004, 0.004, 0.004, 0.004, 0.06, 0.04, 0.05, 0.002, 0.002, 0.005, 0.005, 0.002 };
+    static constexpr double sus[numPresets] = { 0.25, 0.6, 0.3, 0.35, 0.9, 0.85, 0.9, 0.08, 0.55, 0.7, 0.7, 1.0, 0.6, 1.0, 1.0, 1.0 };
+    static constexpr double rel[numPresets] = { 0.15, 0.08, 0.1, 0.12, 0.45, 0.35, 0.4, 0.6, 0.09, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3 };
+    static constexpr double att[numPresets] = { 0.004, 0.004, 0.004, 0.004, 0.06, 0.04, 0.05, 0.002, 0.002, 0.005, 0.005, 0.002, 0.002, 0.002, 0.002, 0.002 };
     const int k = std::clamp (p.wave, 0, numPresets - 1);
     gated = true; note = midiNote;
-    if (isAnalog || isWave || isSampler) offAt = -1;                           // ataque y liberación ya vienen de sus perillas
+    if (isAnalog || isWave || isSampler || engine > 0) offAt = -1;                           // ataque y liberación ya vienen de sus perillas
     else { sustain = sus[k]; releaseSec = p.sus ? rel[k] * 3 : rel[k]; attack = att[k]; }
     g0 *= std::clamp (velocity / 100.0, 0.05, 1.27);
 }
@@ -365,7 +704,7 @@ float Voice::next() noexcept
     if (delay > 0) { --delay; return 0.0f; }
     if (chokeWait >= 0 && chokeWait-- == 0) choke();
     if (t >= length) { active = false; return 0.0f; }
-    if (sample != nullptr && ! isSampler)
+    if (sample != nullptr && ! isSampler && engine == 0)
     {
         const auto i = (size_t) spos;
         const float fr = (float) (spos - (double) i), a = sample->data[i], b = sample->data[i + 1];
@@ -382,7 +721,9 @@ float Voice::next() noexcept
     }
     const double sec = (double) t / sr;
     float x;
-    if (mode == 0 && is808)
+    if (mode == 0 && engine > 0)
+        x = nextExtra();
+    else if (mode == 0 && is808)
     {
         if (pendingNote >= 0 && pendingWait-- <= 0)
         {

@@ -39,6 +39,21 @@ Rectangle {
         clip: true; boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.HorizontalFlick
         interactive: contentWidth > width
+        // El dispositivo elegido (o el recién añadido) siempre entero a la vista
+        function showPicked() {
+            for (var i = 0; i < cardRep.count; i++) {
+                var c = cardRep.itemAt(i)
+                if (!c || !c.picked) continue
+                if (c.x + c.width > contentX + width) contentX = Math.min(c.x, c.x + c.width - width)
+                else if (c.x < contentX) contentX = c.x
+                return
+            }
+        }
+        Connections {
+            target: chainBox.rk
+            function onSelChanged() { showSoon.restart() }
+        }
+        Timer { id: showSoon; interval: 80; onTriggered: chainFlick.showPicked() }   // con las tarjetas ya colocadas
         Rectangle {                              // dónde caerá al soltar
             visible: chainBox.dragId >= 0 && chainBox.dropX >= 0; z: 3
             x: chainBox.dropX - 2; width: 4; height: devRow.height; radius: 2; color: Theme.accent
@@ -239,6 +254,19 @@ Rectangle {
                                         tip: pcol.modelData.help
                                         onPicked: function (val) { rk.setParamOf(card.modelData, pcol.pi, Number(val)) }
                                     }
+                                }
+                            }
+                            Column {                  // audio del efecto (respuesta, objetivo o referencia)
+                                visible: !!card.modelData.wants_file
+                                spacing: 1
+                                Text { text: "Audio"; color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 11; font.weight: 600 }
+                                NeoButton {
+                                    objectName: "devFileBtn"
+                                    width: 74; fontSize: 10; padY: 3; padX: 4
+                                    readonly property string name: (card.modelData.file || "").split(/[\/]/).pop()
+                                    text: !name ? "Cargar…" : name.length > 11 ? name.slice(0, 10) + "…" : name
+                                    tip: (card.modelData.file ? card.modelData.file + " · " : "") + "Clic: elegir WAV, AIFF, FLAC, OGG o MP3"
+                                    onClicked: rk.pickFile(card.modelData.id)
                                 }
                             }
                         }

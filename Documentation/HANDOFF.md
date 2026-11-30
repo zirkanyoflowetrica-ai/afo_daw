@@ -18,3 +18,6 @@ Siguiente: paquete nuevo (EXE y HubPackages son del 27-11), y en las instrumenta
 
 ## 29-11-2026 · Claude · FX-01 cerrado
 Siguiente: empaquetar 0.4.0 + Hub 0.5.0; luego los 13 módulos sin construir (docs/BIBLIOTECA_NATIVA.md) y unificar los dos lanzadores del Hub (ECO-02).
+
+## 29-11-2026 · Claude · FX-02 cerrado
+Biblioteca 96 de 96. Siguiente: instalar el paquete y lo que pide Documentation/ALFA_1_0.md.

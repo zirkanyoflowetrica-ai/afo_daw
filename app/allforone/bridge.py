@@ -536,6 +536,16 @@ class Bridge(QObject):
 
     @Slot(str, str, float, float, str, result=str)
     @_safe
+    def midiPattern(self, payload: str, spec_json: str, start: float, end: float, grid: str) -> str:
+        """AF-96: patrón por reglas ({kind, scale, root, density, seed}) en el tramo [start, end) de la pista."""
+        spec = json.loads(spec_json or "{}")
+        notes = midi_edit.make_pattern(str(spec.get("kind", "bass")), int(spec.get("root", 0)), int(spec.get("scale", 1)),
+                                       float(end) - float(start), float(spec.get("density", 50)), int(spec.get("seed", 1)))
+        out, added = midi_edit.ai_fill(json.loads(payload), notes, start, end, grid)
+        return _ok(midi=out, added=added) if added else _err("El patrón salió sin notas: sube la densidad")
+
+    @Slot(str, str, float, float, str, result=str)
+    @_safe
     def midiAiFill(self, payload: str, notes_json: str, start: float, end: float, grid: str) -> str:
         """G7: las notas de la IA (negras desde 0) a la rejilla, en el tramo [start, end) de la pista."""
         out, added = midi_edit.ai_fill(json.loads(payload), json.loads(notes_json or "[]"), start, end, grid)
@@ -864,6 +874,33 @@ class Bridge(QObject):
             return _err(err)
         tid = int(eng.effect_info(int(effect_id))["track_id"])
         return _ok(chain=self._chain(tid))
+
+    @Slot(int, result=str)
+    @_safe
+    def fxPickFile(self, effect_id: int) -> str:
+        """Elegir el audio que usa un efecto (respuesta al impulso, sonido o canción de referencia)."""
+        if (g := self._guard()):
+            return g
+        f, _ = QFileDialog.getOpenFileName(self.parent_widget, "Audio para el efecto", str(Path.home()), AUDIO_FILTER)
+        return self.fxSetFile(effect_id, f) if f else json.dumps({"ok": False, "cancelled": True})
+
+    @Slot(int, str, result=str)
+    @_safe
+    def fxSetFile(self, effect_id: int, path: str) -> str:
+        """Pone (o quita, con "") el archivo de un efecto. Lo que el motor no lee se convierte antes."""
+        if (g := self._guard()):
+            return g
+        eng = self.host.engine
+        try:
+            try:
+                eng.set_effect_file(int(effect_id), path)
+            except RuntimeError:
+                if not path:
+                    raise
+                eng.set_effect_file(int(effect_id), str(audio_import.to_engine_wav(path)[0]))
+        except Exception as exc:
+            return _err(f"No se pudo leer «{Path(path).name}»: {exc}")
+        return _ok(chain=self._chain(int(eng.effect_info(int(effect_id))["track_id"])))
 
     @Slot(int, int, int, result=str)
     @_safe

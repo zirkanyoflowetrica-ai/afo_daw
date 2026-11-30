@@ -116,21 +116,17 @@ Column {
         Column {
             id: peCol
             x: 10; y: 8; width: parent.width - 20; spacing: 6
-            Row {
-                spacing: 8
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "Editor de tono (AF-64)" + (root.trackId >= 0 ? " · " + root.trackName() : "")
+            Flow {
+                id: peTop
+                width: parent.width; spacing: 6
+                Text { height: 28; verticalAlignment: Text.AlignVCenter; text: "Editor de tono (AF-64)" + (root.trackId >= 0 ? " · " + root.trackName() : "")
                        color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
                 HelpButton {
-                    anchors.verticalCenter: parent.verticalCenter
                     title: "Editor de tono (AF-64)"
                     text: "Las notas de la toma, una a una. Muévelas en semitonos o cents, enderézalas (quita vibrato y deriva) o llévalas a la escala; «Aplicar» escribe una copia que la pista usa con los mismos clips (Ctrl+Z vuelve). El tiempo no cambia.<br><br>Clic: elegir nota · Mayús+clic: varias · arrastrar arriba/abajo: semitonos · ↑/↓: ±1 st · Mayús+↑/↓: ±10 cents · ←/→: nota anterior/siguiente · Ctrl+A: todas · Esc: ninguna · rueda: avanzar · Ctrl+rueda: zoom"
                 }
-            }
-            Row {
-                id: peTop
-                spacing: 6
                 NeoButton {
-                    objectName: "pitchAnalyze"
+                    objectName: "pitchAnalyze"; fontSize: 13; padX: 8; padY: 4
                     text: root.seq && root.seq.pitchBusy === "analyze" ? "Analizando…" : root.peHere ? "Volver a analizar" : "Analizar notas"
                     color: root.peHere ? Theme.button : Theme.accent; textColor: root.peHere ? Theme.ink : Theme.inkOnAccent
                     enabled: root.trackId >= 0 && !!root.seq && !root.seq.pitchBusy
@@ -139,13 +135,41 @@ Column {
                     onClicked: { root.sel = []; root.viewStart = 0; root.seq.pitchAnalyze(root.trackId) }
                 }
                 NeoButton {
-                    objectName: "pitchApply"
+                    objectName: "pitchApply"; fontSize: 13; padX: 8; padY: 4
                     text: root.seq && root.seq.pitchBusy === "apply" ? "Aplicando…" : "Aplicar a la pista"
                     enabled: root.peHere && !root.seq.pitchBusy
                     color: root.peEdited ? Theme.pc.afina : Theme.button; textColor: root.peEdited ? Theme.inkOnColor : Theme.ink
                     tip: root.peEdited ? "Escribe la toma con " + root.peEdited + (root.peEdited === 1 ? " nota cambiada" : " notas cambiadas") + " y la pone en la pista (Ctrl+Z vuelve)"
                                        : "Sin cambios: la pista vuelve a la toma analizada"
                     onClicked: root.seq.pitchApply()
+                }
+                Row {
+                    spacing: 4
+                    enabled: root.peHere && !!root.seq && !root.seq.pitchBusy; opacity: enabled ? 1 : 0.55
+                    NeoButton { text: "−1 st"; fontSize: 13; padX: 8; padY: 4; tip: "Baja un semitono las notas elegidas (↓)"; onClicked: root.peNudge(-1) }
+                    NeoButton { text: "+1 st"; fontSize: 13; padX: 8; padY: 4; tip: "Sube un semitono las notas elegidas (↑)"; onClicked: root.peNudge(1) }
+                    NeoButton { text: "−10 c"; fontSize: 13; padX: 8; padY: 4; tip: "Baja 10 cents las notas elegidas (Mayús+↓)"; onClicked: root.peNudge(-0.1) }
+                    NeoButton { text: "+10 c"; fontSize: 13; padX: 8; padY: 4; tip: "Sube 10 cents las notas elegidas (Mayús+↑)"; onClicked: root.peNudge(0.1) }
+                    NeoButton {
+                        objectName: "pitchFlatten"
+                        readonly property bool on: root.peHere && root.sel.length > 0 && root.sel.every(function (i) { return !!root.pe.notes[i] && root.pe.notes[i].flatten > 0 })
+                        text: "Enderezar"; fontSize: 13; padX: 8; padY: 4; pressedState: on
+                        color: on ? Theme.pc.afina : Theme.button; textColor: on ? Theme.inkOnColor : Theme.ink
+                        tip: on ? "Clic: devolver el vibrato y la deriva a las notas elegidas" : "Lleva cada instante de las notas elegidas a su centro: quita vibrato y deriva"
+                        onClicked: root.peFlat()
+                    }
+                    NeoButton {
+                        objectName: "pitchToScale"
+                        text: "A la escala"; fontSize: 13; padX: 8; padY: 4
+                        tip: "Pone el centro de las notas elegidas (o de todas, si no hay ninguna elegida) en la nota más cercana de " + root.peScaleName()
+                        onClicked: root.peToScale()
+                    }
+                    NeoButton {
+                        text: arming ? "¿Quitar?" : "Quitar cambios"; confirm: "¿Quitar?"; fontSize: 13; padX: 8; padY: 4
+                        tip: root.sel.length ? "Deja las notas elegidas como en la toma (segundo clic para confirmar)"
+                                             : "Deja todas las notas como en la toma (segundo clic para confirmar)"
+                        onClicked: root.peReset()
+                    }
                 }
             }
             Text { width: parent.width; elide: Text.ElideRight
@@ -156,7 +180,7 @@ Column {
             // --- rollo de notas ---
             Rectangle {
                 id: peBox
-                width: parent.width; height: 210
+                width: parent.width; height: 250
                 color: Theme.screen; border.width: Theme.border; border.color: peFocusItem.activeFocus ? Theme.focus : Theme.screenLine; radius: Theme.radius
                 Canvas {
                     id: peCanvas
@@ -321,34 +345,6 @@ Column {
                                              root.viewStart = Math.max(0, Math.min(parent.total - root.viewLen, t)) }
                             onPressed: function (m) { at(m.x) }
                             onPositionChanged: function (m) { if (pressed) at(m.x) } }
-            }
-            Flow {
-                width: parent.width; spacing: 6
-                enabled: root.peHere && !!root.seq && !root.seq.pitchBusy; opacity: enabled ? 1 : 0.55
-                NeoButton { text: "−1 st"; fontSize: 13; padX: 8; padY: 4; tip: "Baja un semitono las notas elegidas (↓)"; onClicked: root.peNudge(-1) }
-                NeoButton { text: "+1 st"; fontSize: 13; padX: 8; padY: 4; tip: "Sube un semitono las notas elegidas (↑)"; onClicked: root.peNudge(1) }
-                NeoButton { text: "−10 c"; fontSize: 13; padX: 8; padY: 4; tip: "Baja 10 cents las notas elegidas (Mayús+↓)"; onClicked: root.peNudge(-0.1) }
-                NeoButton { text: "+10 c"; fontSize: 13; padX: 8; padY: 4; tip: "Sube 10 cents las notas elegidas (Mayús+↑)"; onClicked: root.peNudge(0.1) }
-                NeoButton {
-                    objectName: "pitchFlatten"
-                    readonly property bool on: root.peHere && root.sel.length > 0 && root.sel.every(function (i) { return !!root.pe.notes[i] && root.pe.notes[i].flatten > 0 })
-                    text: "Enderezar"; fontSize: 13; padX: 8; padY: 4; pressedState: on
-                    color: on ? Theme.pc.afina : Theme.button; textColor: on ? Theme.inkOnColor : Theme.ink
-                    tip: on ? "Clic: devolver el vibrato y la deriva a las notas elegidas" : "Lleva cada instante de las notas elegidas a su centro: quita vibrato y deriva"
-                    onClicked: root.peFlat()
-                }
-                NeoButton {
-                    objectName: "pitchToScale"
-                    text: "A la escala"; fontSize: 13; padX: 8; padY: 4
-                    tip: "Pone el centro de las notas elegidas (o de todas, si no hay ninguna elegida) en la nota más cercana de " + root.peScaleName()
-                    onClicked: root.peToScale()
-                }
-                NeoButton {
-                    text: arming ? "¿Quitar?" : "Quitar cambios"; confirm: "¿Quitar?"; fontSize: 13; padX: 8; padY: 4
-                    tip: root.sel.length ? "Deja las notas elegidas como en la toma (segundo clic para confirmar)"
-                                         : "Deja todas las notas como en la toma (segundo clic para confirmar)"
-                    onClicked: root.peReset()
-                }
             }
         }
     }

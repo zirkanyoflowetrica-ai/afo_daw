@@ -44,6 +44,10 @@ def chain_of(engine, catalog: list[dict], track_id: int, labels: dict | None = N
         auto_pts = {pid: [[round(t, 6), v] for t, v in engine.effect_automation(e["id"], pid)] for pid in e.get("automated", [])}
         item = {"key": e["key"], "enabled": bool(e["enabled"]), "values": dict(zip(ids, e["values"])),
                 "automation": {k: v for k, v in auto_pts.items() if v}}
+        if e.get("file"):                    # respuesta al impulso, sonido o canción de referencia
+            item["file"] = e["file"]
+        if e.get("learned"):                 # Match EQ: lo que escuchó
+            item["learned"] = [round(float(x), 3) for x in e["learned"]]
         if labels.get(e["id"]):
             item["label"] = labels[e["id"]]
         if key_from:
@@ -96,6 +100,13 @@ def restore_chain(engine, catalog: list[dict], track_id: int, chain: list[dict],
         for pid, pts in (fx.get("automation") or {}).items():
             if pid in params and pts:
                 engine.set_effect_automation(eid, pid, sorted((float(t), float(v)) for t, v in pts))
+        if fx.get("learned"):
+            engine.set_effect_learned(eid, [float(x) for x in fx["learned"]])
+        if fx.get("file"):
+            try:
+                engine.set_effect_file(eid, str(fx["file"]))
+            except Exception:                # movido o borrado: el efecto queda sin archivo y se dice
+                warnings.append(f"«{desc['name']}»: no se encuentra el archivo {Path(str(fx['file'])).name}")
         engine.set_effect_enabled(eid, bool(fx.get("enabled", True)))
         if on_added:
             on_added(eid, fx)

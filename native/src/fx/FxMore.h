@@ -2505,8 +2505,6 @@ private:
     juce::Random rng { 80 };
 };
 
-#undef AFO_FX
-
 // Lista de estos módulos: X (descripción, clase)
 #define AFO_FX_MORE(X)     X(phasealignDesc, PhaseAlign) \
     X(stereotoolDesc, StereoTool) \

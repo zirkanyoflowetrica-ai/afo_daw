@@ -12,3 +12,6 @@ Decisiones: el tono pedido manda si encaja casi igual que el medido; las pistas 
 
 ## FX-01 · 29-11-2026 · Claude
 46 efectos nativos nuevos (FxMore.h), pico real en el limitador y navegador en 11 grupos. Homologación de números: Tune AF-63, limitador AF-71 (AF-60 es Tape Stop). UI-01: interfaz redistribuida y paleta fría. No construidos: ver docs/BIBLIOTECA_NATIVA.md.
+
+## FX-02 · 29-11-2026 · Claude
+Los 13 módulos que faltaban de la biblioteca (96 de 96): detalle en docs/BIBLIOTECA_NATIVA.md, Hito 7. El audio de un efecto se carga desde su tarjeta; la cadena se desplaza hasta el efecto añadido. AFHub.bat y af_hub.gui abren el Hub de afhub/ (un solo lanzador). Barra única en Tono; transporte y Punch juntos en Grabar.

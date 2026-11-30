@@ -10,7 +10,7 @@ Qué hay en cada carpeta, quién manda en cada tema y qué sobra. Si una carpeta
 | `app/allforone/` | El DAW: puente Python y, en `qml/`, la interfaz |
 | `app/allforone/mixer_v42/` | Mezcla automática original; no se toca |
 | `app/afcore/`, `app/training_m/` | Núcleo común y ejercicios del ecosistema |
-| `app/af_hub/` | Lanzador histórico (QML). `packages.py` lo usa el nuevo; su ventana está en ECO-02, abierta por Codex |
+| `app/af_hub/` | Almacén de paquetes y orden de consola. Su ventana abre la de `afhub/` (su `Main.qml` ya no se usa) |
 | `afhub/` | AF Hub vigente: biblioteca, instalación, actualización |
 | `cantoria/` | Cantoria (academia de voz) |
 | `templates/` | Temas |
@@ -41,7 +41,7 @@ y los `.exe` de la raíz. **`EXE/datos` y `EXE/modelos` son del usuario**: no se
 |---|---|---|
 | `Programs/Cantoria-0.1.0…0.2.0`, `release/Cantoria-0.1*…0.2*` | versiones viejas | confirmar que el Hub ya no las enlaza |
 | `release/TrainingM-AFHub-*` | instaladores del lanzador histórico | decidir qué lanzador queda |
-| `AFHub.bat`, `app/af_hub/gui` y `qml` | hay dos lanzadores | cerrar ECO-02 |
+| `app/af_hub/qml` | ventana vieja; `AFHub.bat` y `af_hub.gui` abren ya la de `afhub/` | que Codex cierre ECO-02 |
 | `HubPackages/allforone-0.3.0.zip` | del 27-11, sin H1 ni H2 | reempaquetar |
 
 ## Aviso sobre los nombres de tarea

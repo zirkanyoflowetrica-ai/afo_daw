@@ -64,7 +64,8 @@ _A = [
     ("clip.duplicate", "Duplicar", "Clip", 1, "Ctrl+D", "Copia el clip detrás del último de su pista"),
     ("clip.delete", "Borrar", "Clip", 1, "Supr", "Quita el clip"),
     ("clip.aiNotes", "Escribir notas con IA", "Clip", 2, "", "La IA (en tu equipo) escribe notas para la pista de instrumento en el bucle (o 4 compases desde el cursor), ya en la rejilla del Piano roll y editables"),
-    ("clip.aiNotesUndo", "Volver a las notas de antes de la IA", "Clip", 2, "", "Deja la pista de instrumento como estaba antes de «Escribir notas con IA»"),
+    ("clip.aiNotesUndo", "Volver a las notas de antes", "Clip", 2, "", "Deja la pista de instrumento como estaba antes de «Escribir notas con IA» o de «Generar patrón»"),
+    ("clip.pattern", "Generar patrón de notas", "Clip", 2, "", "Escribe un bajo, un arpegio, una melodía, acordes o un ritmo euclidiano en la escala de la pista (en el bucle, o 4 compases desde el cursor); cada vez, uno distinto"),
     ("clip.quantize", "Cuantizar notas", "Clip", 1, "Q", "Alinea el inicio de las notas de la pista de instrumento a la rejilla del Piano roll (1/16 de fábrica)"),
     ("clip.gainUp", "Subir 1 dB", "Clip", 2, "", "Sube el volumen del clip"),
     ("clip.gainDown", "Bajar 1 dB", "Clip", 2, "", "Baja el volumen del clip"),
@@ -117,7 +118,7 @@ _A = [
 CTX_CLIP = ("clip.split", "clip.duplicate", "clip.delete", "clip.gainUp", "clip.gainDown", "clip.normalize",
             "clip.fadeIn", "clip.fadeOut", "clip.noFades", "clip.repaint", "clip.cover", "clip.align",
             "clip.pitch", "clip.stems", "clip.tempoKey", "clip.toProjectTempo", "clip.projectToTempo",
-            "clip.toProjectKey", "clip.projectToKey", "clip.original", "clip.aiNotes", "clip.aiNotesUndo")
+            "clip.toProjectKey", "clip.projectToKey", "clip.original", "clip.aiNotes", "clip.pattern", "clip.aiNotesUndo")
 CTX_TRACK = ("track.solo", "track.mute", "track.effects", "track.consolidate", "track.freeze", "track.unfreeze", "track.stems", "track.regenerate", "track.new", "track.layers", "track.generate",
              "track.interp", "track.newAudio", "track.newInst", "track.newDrum", "track.remove")
 # Órdenes que borran: piden un segundo clic en la misma fila (confirmación en el sitio, guía de diseño)

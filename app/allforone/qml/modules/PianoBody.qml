@@ -100,11 +100,30 @@ Column {
             tip: "La IA (en tu equipo) escribe notas para esta pista en el bucle, o 4 compases desde el cursor, ya en la rejilla «" + root.seq.qGrid + "»; luego se editan como cualquier nota"
             onClicked: root.seq.aiNotes(root.t.uid)
         }
+        Select {                                // AF-96: patrón por reglas, en la escala
+            objectName: "patKind"; width: 120; fontSize: 13; padY: 4
+            options: root.seq.patKinds; current: root.seq.patKind
+            tip: "Qué escribe «Generar»"
+            onPicked: function (v) { root.seq.patKind = v }
+        }
+        Select {
+            objectName: "patDensity"; width: 96; fontSize: 13; padY: 4
+            options: [["25", "Pocas"], ["50", "Medias"], ["80", "Muchas"]]; current: String(root.seq.patDensity)
+            tip: "Cuántas notas lleva el patrón"
+            onPicked: function (v) { root.seq.patDensity = Number(v) }
+        }
+        NeoButton {
+            objectName: "patBtn"
+            text: "Generar"; fontSize: 13; padX: 8; padY: 4
+            enabled: !!root.t && !root.t.frozen
+            tip: "Escribe un patrón en la escala (la de «Notas» del instrumento o la del proyecto), en el bucle o 4 compases desde el cursor; otro clic, otra variación"
+            onClicked: root.seq.makePattern(root.t.uid)
+        }
         NeoButton {
             objectName: "aiNotesUndoBtn"
             visible: !!root.t && !!root.t.aiPrev
             text: "Notas de antes"; fontSize: 13; padX: 8; padY: 4
-            tip: "Deja la pista como estaba antes de «Escribir con IA»"
+            tip: "Deja la pista como estaba antes de «Escribir con IA» o «Generar»"
             onClicked: root.seq.aiNotesUndo(root.t.uid)
         }
         NeoButton {

@@ -59,6 +59,9 @@ struct FxLabBus
     bool pending = false;                        // «FX Lab» escribió este bloque y «Fin» aún no lo cerró
 };
 
+// Archivo de audio de un efecto (respuesta al impulso, referencia…): lo lee el motor en el hilo de mensajes
+struct FxAudio { std::vector<float> l, r; double sampleRate = 48000.0; };
+
 //==============================================================================
 class FxBase : public te::Plugin
 {
@@ -100,6 +103,14 @@ public:
         if (ins != nullptr && keyed())
             ins->add ("Sidechain");
     }
+    // Efectos con archivo: cuánto leen (segundos; 0 = no usan archivo) y dónde lo reciben (hilo de mensajes;
+    // nullptr lo quita). `learned` es lo que midieron de la señal y se guarda con el proyecto
+    virtual double fileSeconds() const { return 0.0; }
+    virtual void fileLoaded (std::shared_ptr<const FxAudio>) {}
+    virtual std::vector<float> learned() const { return {}; }
+    virtual void setLearned (const std::vector<float>&) {}
+    std::string filePath;
+
     // Pico de la señal que escucha desde la última lectura (dBFS; −100 si no escucha otra pista)
     float readKeyPeak() { return gainToDb (keyPeak.exchange (0.0f)); }
 
@@ -151,6 +162,7 @@ public:
         inScope.push (l, r, n);                     // lo que entra: el «antes» de la cadena
         // Posición en la canción (segundos) al empezar el bloque: la del transporte al reproducir o
         // exportar; parado, un reloj libre para que los efectos al tempo sigan sonando al monitorizar
+        rendering = fc.isRendering;
         const bool rolling = fc.isPlaying || fc.isRendering;
         const double pos0 = rolling ? fc.editTime.getStart().inSeconds() : freePos;
         freePos = pos0 + n / sampleRate;
@@ -312,6 +324,7 @@ protected:
     std::atomic<float> keyPeak { 0.0f };
     double sampleRate = 48000.0;
     bool initialised = false;
+    bool rendering = false;                     // se está exportando (no es la escucha)
     double songPos = 0.0;                       // segundos de la canción al empezar el tramo de processFx
     ScopeFifo scope, inScope;
     bool ownsScope = false;
@@ -2657,6 +2670,7 @@ protected:
 } // namespace afo::fx
 
 #include "FxMore.h"
+#include "FxFiles.h"
 
 namespace afo::fx
 {
@@ -2678,6 +2692,7 @@ inline const std::vector<FxType>& fxTypes()
         { fxLabDesc, FxLabFx::xmlTypeName }, { fxLabSplitDesc, FxLabSplitFx::xmlTypeName }, { fxLabEndDesc, FxLabEndFx::xmlTypeName },
 #define AFO_X(descFn, Class) { descFn, Class::xmlTypeName },
         AFO_FX_MORE (AFO_X)
+        AFO_FX_FILES (AFO_X)
 #undef AFO_X
     };
     return t;
@@ -2698,6 +2713,7 @@ inline void registerFx (te::PluginManager& pm)
     pm.createBuiltInType<FxLabFx>();    pm.createBuiltInType<FxLabSplitFx>(); pm.createBuiltInType<FxLabEndFx>();
 #define AFO_X(descFn, Class) pm.createBuiltInType<Class>();
     AFO_FX_MORE (AFO_X)
+    AFO_FX_FILES (AFO_X)
 #undef AFO_X
 }
 

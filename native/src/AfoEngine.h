@@ -86,6 +86,9 @@ struct EffectInfo
     std::string pluginId;                      // plugin VST3 externo ("" = efecto nativo)
     bool canSidechain = false;                 // G4: puede escuchar otra pista (compresor, puerta, VST3 con entrada lateral)
     int sidechainTrack = 0;                    // G4: pista que escucha (0 = la suya)
+    bool wantsFile = false;                    // usa un archivo de audio (respuesta al impulso, referencia)
+    std::string file;                          // el cargado ("" = ninguno)
+    std::vector<float> learned;                // lo que midió de la señal (Match EQ)
 };
 
 // FX Lab (AF-62): una macro sobre un parámetro de un efecto de la misma pista
@@ -187,6 +190,17 @@ struct SynthSettings
     std::vector<float> wavetable;
     // Sampler: [nota raíz, inicio, bucle (0/1), inicio del bucle, ataque, liberación]; vacío = de fábrica
     std::vector<float> sampler;
+    // FM: [algoritmo, proporción, brillo, realimentación, caída, ataque, liberación]
+    std::vector<float> fm;
+    // Granular: [nota raíz, posición, dispersión, grano, densidad, avance, ataque, liberación]
+    std::vector<float> granular;
+    // Teclas: [tipo, tono, golpe, trémolo, liberación]
+    std::vector<float> keys;
+    // Modelo físico: [tipo, duración, brillo, punto, soplo, liberación]
+    std::vector<float> physical;
+    // Notas en tiempo real: [escala 0 = no, tónica, acorde 0 = no, inversión, rasgueo, humanizar tiempo,
+    // humanizar fuerza, semilla]
+    std::vector<float> midi;
 };
 
 // Sonoridad de una pista o del master (BS.1770): RMS 300 ms, LUFS momentánea/corto plazo/integrada,
@@ -375,6 +389,9 @@ public:
     std::vector<EffectInfo> effects (int trackId) const;
     // G4: cadena lateral: el efecto escucha la pista sourceTrackId (0 = su propia señal). "" o el error
     std::string setSidechain (int effectId, int sourceTrackId);
+    // Efectos con archivo (Convolution, Creative Convolver, Match EQ, Reference): "" lo quita
+    void setEffectFile (int effectId, const std::string& path);
+    void setEffectLearned (int effectId, const std::vector<float>& values);    // lo medido, al abrir un proyecto
     float sidechainPeakDb (int effectId);              // pico de lo que escucha desde la última lectura
     EffectInfo effectInfo (int effectId) const;
     // Automatización de un parámetro: puntos (segundos, valor en su rango) unidos en línea recta.

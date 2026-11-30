@@ -25,7 +25,9 @@ def hub_data():return Path(os.environ.get('AFHUB_DATA',str(Path(os.environ.get('
 class Library:
     def __init__(self,root=None,data=None):
         self.root=Path(root or ecosystem_root()).resolve();self.data=Path(data or hub_data()).resolve();self.data.mkdir(parents=True,exist_ok=True)
-        self.store=RuntimeStore(self.data/'Apps');self.catalog=json.loads((self.root/'HubCatalog/catalog.json').read_text(encoding='utf-8'))
+        self.store=RuntimeStore(self.data/'Apps')
+        catalog=self.root/'HubCatalog/catalog.json'    # en una copia de trabajo aún sin empaquetar no existe: biblioteca vacía
+        self.catalog=json.loads(catalog.read_text(encoding='utf-8')) if catalog.is_file() else dict(schema=1,products=[])
         if self.catalog.get('schema')!=1:raise ValueError('Catálogo no compatible')
     def products(self):return self.catalog['products']
     def product(self,identifier):

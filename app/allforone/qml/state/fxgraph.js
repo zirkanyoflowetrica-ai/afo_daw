@@ -374,6 +374,13 @@ function draw(ctx, w, h, fx, d, live) {
         ctx.strokeStyle = pal.curve; ctx.lineWidth = 2; ctx.stroke()
         return
     }
+    if (key === "matcheq") {                                // la corrección que aplica el motor (48 puntos de 20 Hz a 20 kHz)
+        var mc = (live || []).slice(4)
+        return response(ctx, w, h, mc.length < 2 ? [] : [function (f) {
+            var x = Math.max(0, Math.min(mc.length - 1, mc.length * Math.log(f / 20) / Math.log(1000) - 0.5)), i = Math.floor(x)
+            return mc[i] + (x - i) * ((i + 1 < mc.length ? mc[i + 1] : mc[i]) - mc[i])
+        }], 18, pal.soft)
+    }
     if (key === "lineareq") {
         var lf = []
         if (v(fx, d, "hpf") > 21) lf.push(biquad("hp", v(fx, d, "hpf"), 0.7071, 0))

@@ -16,15 +16,15 @@ Column {
     // Tabla de §3 (las claves del catálogo del motor); lo que el motor tenga y no esté aquí va a «Otros»
     readonly property var groups: [
         ["Dinámica", ["compressor", "glue", "transient", "gate", "limiter", "deesser", "analogcomp", "multiband", "upward", "expander", "deplosive", "ducker", "rider", "envshaper"]],
-        ["EQ y filtro", ["eq", "dyneq", "strip", "lineareq", "graphiceq", "tilteq", "resonance", "filtermotion"]],
+        ["EQ y filtro", ["eq", "dyneq", "strip", "lineareq", "graphiceq", "tilteq", "resonance", "filtermotion", "matcheq"]],
         ["Tono y voz", ["tune", "harmonizer", "doubler", "denoise", "vocalrepair", "vocalstudio", "vocoder", "pitchdelay"]],
         ["Saturación y color", ["saturator", "tape", "clipper", "waveshaper", "bitcrusher", "exciter", "subgen", "amp", "lofi"]],
-        ["Espacio", ["space", "shimmer", "textureverb", "infinity", "gatedverb", "delay", "multitap", "tapeecho", "diffdelay", "revdelay"]],
+        ["Espacio", ["space", "convolution", "creativeconv", "shimmer", "textureverb", "infinity", "gatedverb", "delay", "multitap", "tapeecho", "diffdelay", "revdelay"]],
         ["Modulación", ["chorus", "flanger", "phaser", "tremolo", "rotary", "freqshift", "resonator"]],
-        ["Utilidad", ["gain", "stereotool", "phasealign", "tuner"]],
+        ["Utilidad", ["gain", "routing", "stereotool", "phasealign", "tuner"]],
         ["Ritmo", ["trancegate", "glitch", "tapestop"]],
         ["Granular y espectral", ["granular", "spectral"]],
-        ["Mastering y análisis", ["masterdyn", "imager", "dither", "analyzer", "oscilloscope", "phasemeter"]],
+        ["Mastering y análisis", ["masterdyn", "imager", "dither", "reference", "analyzer", "oscilloscope", "phasemeter"]],
         ["Racks y cadenas", ["fxlab"]]]
     readonly property var catalog: studio && studio.fxBody ? studio.fxBody.catalog : []
     property string filter: ""

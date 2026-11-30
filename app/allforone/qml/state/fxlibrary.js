@@ -518,3 +518,17 @@ var FAMILIES = [
   ]
  }
 ]
+// Módulos que no son efectos de inserción y dónde están en el programa: el número es el sonido del
+// Instrumento; el texto, la página o la orden que lo abre. [nombre de la clave, dónde, qué es]
+var PLACES = {
+    "AF-64": ["afina", "Corrige la afinación nota a nota (clip de voz › Corregir afinación)"],
+    "AF-67": ["vocal", "Alinea una toma con la voz guía (clip de voz › Alinear)"],
+    "AF-75": ["master", "LUFS, RMS y pico real del master y de cada pista"],
+    "AF-81": [10, "Sinte de tablas"], "AF-82": [9, "Sinte analógico"], "AF-83": [12, "Sinte FM"],
+    "AF-84": [13, "Granular con tu sonido"], "AF-85": [11, "Sampler con tu sonido"],
+    "AF-86": ["drums", "Un sonido tuyo por pad"], "AF-87": ["drums", "Batería sintetizada"], "AF-88": [8, "Bajo 808"],
+    "AF-89": [14, "Piano, piano eléctrico, órgano y clavinet"], "AF-90": [15, "Cuerda, marimba, campana y tubo"],
+    "AF-91": ["inst", "Arpegiador del Instrumento"], "AF-92": ["inst", "Acordes con una tecla (Instrumentos › Notas)"],
+    "AF-93": ["inst", "Todo en la escala (Instrumentos › Notas)"], "AF-94": ["drums", "Secuenciador de pasos de la Batería"],
+    "AF-95": ["inst", "Humaniza tiempo y fuerza (Instrumentos › Notas)"],
+    "AF-96": ["piano", "Genera bajos, arpegios, melodías, acordes y ritmos (Piano roll)"] }

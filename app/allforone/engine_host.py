@@ -111,6 +111,16 @@ SAMPLER = 11
 SAMPLER_KNOBS = (("smRoot", 60), ("smStart", 0), ("smLoop", 0), ("smLoopAt", 50), ("smAtk", 2), ("smRel", 25))
 
 
+# FM (12), Granular (13, con el sonido de cfg.smpFile), Teclas (14) y Modelo físico (15)
+GRANULAR = 13
+FM_KNOBS = (("fmAlg", 0), ("fmRatio", 2), ("fmIndex", 40), ("fmFb", 0), ("fmDec", 45), ("fmAtk", 2), ("fmRel", 30))
+GRANULAR_KNOBS = (("grRoot", 60), ("grPos", 20), ("grSpray", 10), ("grSize", 40), ("grDens", 50), ("grMove", 0), ("grAtk", 10), ("grRel", 35))
+KEYS_KNOBS = (("kyType", 0), ("kyTone", 50), ("kyHit", 50), ("kyTrem", 0), ("kyRel", 30))
+PHYSICAL_KNOBS = (("pmType", 0), ("pmDecay", 60), ("pmBright", 50), ("pmPos", 25), ("pmNoise", 20), ("pmRel", 25))
+# Notas en tiempo real (AF-92 acorde, AF-93 escala, AF-95 humanizar), antes del arpegiador
+MIDI_KNOBS = (("nScale", 0), ("nRoot", 0), ("nChord", 0), ("nInv", 0), ("nStrum", 0), ("nTime", 0), ("nVel", 0), ("nSeed", 1))
+
+
 # Drum Synth / Drum Rack: por pad [afinación, caída, tono, nivel, paneo, grupo de corte] y sus valores de fábrica
 LANE_DEFAULTS = (50.0, 50.0, 50.0, 50.0, 50.0, 0.0)
 
@@ -128,7 +138,10 @@ def synth_settings(track: dict) -> dict:
             "arp_gate": float(cfg.get("arpGate", 50)),
             "analog": [float(cfg.get(k, d)) for k, d in ANALOG_KNOBS],
             "wavetable": [float(cfg.get(k, d)) for k, d in WAVE_KNOBS],
-            "sampler": [float(cfg.get(k, d)) for k, d in SAMPLER_KNOBS]}
+            "sampler": [float(cfg.get(k, d)) for k, d in SAMPLER_KNOBS],
+            "extra": {name: [float(cfg.get(k, d)) for k, d in knobs] for name, knobs in (
+                ("fm", FM_KNOBS), ("granular", GRANULAR_KNOBS), ("keys", KEYS_KNOBS),
+                ("physical", PHYSICAL_KNOBS), ("midi", MIDI_KNOBS))}}
 
 
 def _loud(d: dict) -> list[float]:
@@ -296,7 +309,7 @@ class EngineHost:
             return self.engine.audition_synth(FIRST_DRUM_NOTE + int(data["lane"]), 0.0, **s,
                                               track_id=tid if tid in self.tracks else -1)
         tid = int(data.get("id", -1))
-        if tid in self.tracks and int((data.get("cfg") or {}).get("v", 0)) == SAMPLER:
+        if tid in self.tracks and int((data.get("cfg") or {}).get("v", 0)) in (SAMPLER, GRANULAR):
             self.inst_sample(tid, data)
         else:
             tid = -1

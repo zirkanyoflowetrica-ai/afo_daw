@@ -70,6 +70,25 @@ namespace
         if (sm.size() > 3) p.smLoopAt = sm[3];
         if (sm.size() > 4) p.smAtk = sm[4];
         if (sm.size() > 5) p.smRel = sm[5];
+        const auto num = [] (const std::vector<float>& v, size_t i, int def) { return i < v.size() ? (int) std::lround (v[i]) : def; };
+        const auto fill = [] (const std::vector<float>& v, size_t from, std::initializer_list<float*> to)
+        {
+            for (auto* t : to) { if (from < v.size()) *t = v[from]; ++from; }
+        };
+        p.fmAlg = num (s.fm, 0, p.fmAlg);
+        fill (s.fm, 1, { &p.fmRatio, &p.fmIndex, &p.fmFb, &p.fmDec, &p.fmAtk, &p.fmRel });
+        p.grRoot = num (s.granular, 0, p.grRoot);
+        fill (s.granular, 1, { &p.grPos, &p.grSpray, &p.grSize, &p.grDens, &p.grMove, &p.grAtk, &p.grRel });
+        p.kyType = num (s.keys, 0, p.kyType);
+        fill (s.keys, 1, { &p.kyTone, &p.kyHit, &p.kyTrem, &p.kyRel });
+        p.pmType = num (s.physical, 0, p.pmType);
+        fill (s.physical, 1, { &p.pmDecay, &p.pmBright, &p.pmPos, &p.pmNoise, &p.pmRel });
+        p.scale = juce::jlimit (0, synth::numScales, num (s.midi, 0, 0));
+        p.scaleRoot = juce::jlimit (0, 11, num (s.midi, 1, 0));
+        p.chord = juce::jlimit (0, synth::numChords, num (s.midi, 2, 0));
+        p.chordInv = juce::jlimit (0, 3, num (s.midi, 3, 0));
+        fill (s.midi, 4, { &p.strum, &p.humTime, &p.humVel });
+        p.humSeed = num (s.midi, 7, 1);
         return p;
     }
 
@@ -468,6 +487,9 @@ struct Engine::Impl
         }
         e.key = f.fx->desc.key;
         e.canSidechain = f.fx->keyed();
+        e.wantsFile = f.fx->fileSeconds() > 0.0;
+        e.file = f.fx->filePath;
+        e.learned = f.fx->learned();
         e.sidechainTrack = sidechainTrackOf (*f.plugin);
         for (auto& p : f.fx->desc.params)
         {
@@ -555,7 +577,7 @@ bool Engine::auditionSynth (const SynthSettings& s, int midiNote, double seconds
     const int lane = midiNote - synth::firstDrumNote;
     if (p.mode == 1 && trackId >= 0 && lane >= 0 && lane < synth::drumLanes)
         sample = impl->slot (trackId).drumKit[(size_t) lane].get();
-    else if (p.mode == 0 && p.wave == synth::sampler && trackId >= 0)
+    else if (p.mode == 0 && (p.wave == synth::sampler || p.wave == synth::granular) && trackId >= 0)
         sample = impl->slot (trackId).drumKit[0].get();
     const int len = synth::hitLengthSamples (p, midiNote, seconds, sr, sample);
     if (len <= 0)
@@ -2809,6 +2831,41 @@ std::string Engine::setSidechain (int effectId, int sourceTrackId)
     }
     impl->edit->restartPlayback();               // el grafo se rehace con la fuente nueva
     return {};
+}
+
+void Engine::setEffectFile (int effectId, const std::string& path)
+{
+    requireMessageThread();
+    impl->unfrozenFx (effectId);
+    auto& f = impl->fxSlot (effectId);
+    if (f.fx == nullptr || f.fx->fileSeconds() <= 0.0)
+        throw std::invalid_argument ("afo_audio: este efecto no usa archivos");
+    if (path.empty())
+    {
+        f.fx->fileLoaded (nullptr);
+        f.fx->filePath.clear();
+        return;
+    }
+    std::unique_ptr<juce::AudioFormatReader> reader (impl->preview.formats.createReaderFor (toFile (path)));
+    if (reader == nullptr || reader->lengthInSamples <= 1 || reader->sampleRate <= 0)
+        throw std::runtime_error ("afo_audio: no se pudo leer el archivo " + path);
+    const int n = (int) juce::jmin<juce::int64> (reader->lengthInSamples, (juce::int64) (f.fx->fileSeconds() * reader->sampleRate));
+    juce::AudioBuffer<float> buf (2, n);
+    reader->read (&buf, 0, n, 0, true, true);               // un archivo mono llega a los dos canales
+    auto a = std::make_shared<fx::FxAudio>();
+    a->sampleRate = reader->sampleRate;
+    a->l.assign (buf.getReadPointer (0), buf.getReadPointer (0) + n);
+    a->r.assign (buf.getReadPointer (1), buf.getReadPointer (1) + n);
+    if (reader->numChannels < 2) a->r = a->l;
+    f.fx->fileLoaded (std::move (a));
+    f.fx->filePath = path;
+}
+
+void Engine::setEffectLearned (int effectId, const std::vector<float>& values)
+{
+    requireMessageThread();
+    auto& f = impl->fxSlot (effectId);
+    if (f.fx != nullptr) f.fx->setLearned (values);
 }
 
 float Engine::sidechainPeakDb (int effectId)

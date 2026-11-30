@@ -41,7 +41,7 @@ Window {
     }
     // Llamadas al motor que cambian el proyecto (las de leer y medir no cuentan)
     readonly property var editCalls: ["fxAdd", "fxAddPlugin", "fxApplyPreset", "fxEnable", "fxMove", "fxParam", "fxRemove",
-        "fxRestore", "fxSetAutomation", "clipEdit", "masterLoad", "setMasterCeiling", "setMasterProcessing", "setMasterVolume",
+        "fxRestore", "fxSetAutomation", "fxSetFile", "clipEdit", "masterLoad", "setMasterCeiling", "setMasterProcessing", "setMasterVolume",
         "setTrackAudio", "setTrackPan", "setTrackVolume", "synthUpdate", "unmaster"]
     function markDirty() { if (!loading && !pj.loading) dirty = true }
     function refreshDevice() {
@@ -210,6 +210,7 @@ Window {
         case "help.example": return engineOk && tut.example.length > 0
         case "track.midiKeys": case "clip.quantize": return engineOk && !!sq.active("inst")
         case "clip.aiNotes": return engineOk && !!sq.active("inst") && !sq.active("inst").frozen && !sq.composing
+        case "clip.pattern": return engineOk && !!sq.active("inst") && !sq.active("inst").frozen
         case "clip.aiNotesUndo": return !!sq.active("inst") && !!sq.active("inst").aiPrev && !sq.active("inst").frozen
         case "transport.play": case "transport.stop": case "transport.metronome": case "transport.loop": case "transport.loopSection":
         case "transport.prevMarker": case "transport.nextMarker": return engineOk
@@ -283,6 +284,7 @@ Window {
         "track.midiKeys": function () { sq.midiArm(!sq.midiUid) },
         "clip.quantize": function () { sq.quantize() },
         "clip.aiNotes": function () { sq.aiNotes(sq.active("inst").uid) },
+        "clip.pattern": function () { sq.makePattern(sq.active("inst").uid) },
         "clip.aiNotesUndo": function () { sq.aiNotesUndo(sq.active("inst").uid) },
         "transport.loop": function () { toggleLoop() },
         "transport.loopSection": function () { loopSection() },
@@ -1046,6 +1048,12 @@ Window {
             goTo("pistas")
         }
     }
+    // Módulos de la biblioteca que no son un efecto: un sonido del Instrumento o su página
+    function openModule(place, what) {
+        if (typeof place === "number") { addInstrument(place); return }
+        if (place === "afina" || place === "vocal") { view = "arrange"; toast(what); return }
+        goTo(place); toast(what)
+    }
     function addInstrument(voice) {
         sq.addTrack("inst"); sq.setCfg("inst", "v", voice); goTo("inst")
         toast("Pista nueva: " + sq.insts[voice][0])
@@ -1164,7 +1172,8 @@ Window {
     // Familia de una pista: icono y color, los mismos en Arreglo, Mezclador e Inspector. Un instrumento lleva los
     // de su sonido; una capa de IA, los de su instrumento.
     readonly property var instKinds: [["piano", "piano"], ["bajo", "inst"], ["drum", "drums"], ["guitarra", "mezcla"], ["sinte", "fx"],
-        ["cuerdas", "fx"], ["coros", "master"], ["notas", "antes"], ["bajo", "inst"], ["sinte", "afina"], ["sinte", "afina"], ["audio", "audios"]]
+        ["cuerdas", "fx"], ["coros", "master"], ["notas", "antes"], ["bajo", "inst"], ["sinte", "afina"], ["sinte", "afina"], ["audio", "audios"],
+        ["sinte", "afina"], ["audio", "audios"], ["piano", "piano"], ["cuerdas", "fx"]]
     function trackKind(t) {
         if (!t) return ["audio", "pistas"]
         if (t.gen && t.gen.kind === "part" && t.gen.cfg) { var k = sq.layerKind(t.gen.cfg.part); return [k[1], k[2]] }

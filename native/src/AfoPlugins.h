@@ -67,12 +67,15 @@ public:
         {
             for (auto& v : voices) v.active = false;
             arpCount = 0;
+            mapped.fill ({});
         }
+        // Reloj de «Humanizar»: con la canción, la misma nota se mueve siempre igual
+        noteClock = fc.isPlaying || fc.isRendering ? fc.editTime.getStart().inSeconds() : (double) sampleCount / sampleRate;
         if (! arpOn)
         {
             if (midi != nullptr)
                 for (auto& m : *midi)
-                    playEvent (p, m, eventSample (m, n), held);
+                    noteStage (p, m, eventSample (m, n), held, false);
         }
         else
         {
@@ -88,12 +91,12 @@ public:
                 const int b = (int) std::ceil (k * stepLen - pos0 - 1e-6);
                 if (b >= n) break;
                 for (; ev < numEv && eventSample ((*midi)[ev], n) <= b; ++ev)
-                    arpEvent (p, (*midi)[ev], eventSample ((*midi)[ev], n), held);
+                    noteStage (p, (*midi)[ev], eventSample ((*midi)[ev], n), held, true);
                 arpExpire (sampleCount + juce::jmax (0, b));
                 arpStep (p, juce::jmax (0, b), k, stepLen);
             }
             for (; ev < numEv; ++ev)
-                arpEvent (p, (*midi)[ev], eventSample ((*midi)[ev], n), held);
+                noteStage (p, (*midi)[ev], eventSample ((*midi)[ev], n), held, true);
             arpExpire (sampleCount + n);
             if (! rolling) freePos += n;
         }
@@ -151,7 +154,7 @@ public:
     // Sampler del Instrumento: su sonido va en el primer hueco del juego (las pistas de instrumento no tienen pads)
     const synth::Sample* instSample (const synth::Params& p) const noexcept
     {
-        return p.mode == 0 && p.wave == synth::sampler ? laneSample (0) : nullptr;
+        return p.mode == 0 && (p.wave == synth::sampler || p.wave == synth::granular) ? laneSample (0) : nullptr;
     }
 
     std::atomic<float> bpm { 120.0f };      // tempo de la sesión (lo pone setTempo): rejilla del arpegiador
@@ -160,6 +163,45 @@ private:
     int eventSample (const juce::MidiMessage& m, int n) const
     {
         return juce::jlimit (0, juce::jmax (0, n - 1), juce::roundToInt (m.getTimeStamp() * sampleRate));
+    }
+
+    // Escala, acorde con una tecla y humanizar (solo Instrumentos), antes del arpegiador. Cada tecla recuerda
+    // las notas que hizo sonar: al soltarla se sueltan esas, aunque la escala o el acorde hayan cambiado
+    struct Mapped { std::array<int8_t, 6> notes {}; int count = 0; };
+    std::array<Mapped, 128> mapped {};
+    double noteClock = 0.0;
+    double nextGain = 1.0;                  // fuerza de la nota que se está lanzando (humanizar)
+
+    void noteStage (const synth::Params& p, const juce::MidiMessage& m, int at, bool held, bool arp)
+    {
+        const auto send = [&] (const juce::MidiMessage& e, int when) { if (arp) arpEvent (p, e, when, held); else playEvent (p, e, when, held); };
+        if (p.mode != 0 || ! m.isNoteOnOrOff())
+            return send (m, at);
+        auto& k = mapped[(size_t) juce::jlimit (0, 127, m.getNoteNumber())];
+        if (m.isNoteOff())
+        {
+            if (k.count == 0) return send (m, at);
+            for (int i = 0; i < k.count; ++i) send (juce::MidiMessage::noteOff (m.getChannel(), (int) k.notes[(size_t) i]), at);
+            k.count = 0;
+            return;
+        }
+        if (p.scale == 0 && p.chord == 0 && p.humTime < 0.5f && p.humVel < 0.5f) { k.count = 0; return send (m, at); }
+        std::array<int, 6> out {};
+        const int n = synth::buildChord (m.getNoteNumber(), p, out);
+        k.count = n;
+        for (int i = 0; i < n; ++i)
+        {
+            k.notes[(size_t) i] = (int8_t) out[(size_t) i];
+            double late = 0.0, gain = 1.0;
+            if (! arp)                      // con arpegiador, cada paso se humaniza al sonar
+            {
+                synth::humanize (p, (int64_t) std::llround ((noteClock + at / sampleRate) * 1000.0), out[(size_t) i], late, gain);
+                late += i * juce::jlimit (0.0f, 100.0f, p.strum) / 100.0 * 0.06;
+            }
+            nextGain = gain;
+            send (juce::MidiMessage::noteOn (m.getChannel(), out[(size_t) i], m.getVelocity()), at + (int) (late * sampleRate));
+            nextGain = 1.0;
+        }
     }
 
     // Una nota del clip sin arpegiador
@@ -176,6 +218,7 @@ private:
                                            laneSample (m.getNoteNumber() - synth::firstDrumNote));
             else if (held)    v.startHeldNote (p, m.getNoteNumber(), (float) m.getVelocity(), sampleRate, at, instSample (p));
             else              v.startNote (p, m.getNoteNumber(), synth::noteSeconds (p), sampleRate, at, instSample (p));
+            v.g0 *= nextGain;
             if (p.mode == 1 && held)
                 v.g0 *= juce::jlimit (0.05, 1.27, m.getVelocity() / 100.0);
         }
@@ -270,8 +313,11 @@ private:
         if (p.wave == synth::bass808)
             for (auto& o : voices)
                 if (o.active && o.is808) o.choke();                                            // 808: una a la vez
+        double late = 0.0, gain = 1.0;
+        synth::humanize (p, (int64_t) std::llround ((noteClock + at / sampleRate) * 1000.0), note, late, gain);
         auto& voice = freeVoice();
-        voice.startHeldNote (p, note, v, sampleRate, at, instSample (p));
+        voice.startHeldNote (p, note, v, sampleRate, at + (int) (late * sampleRate), instSample (p));
+        voice.g0 *= gain;
         voice.offAt = juce::jmax ((int64_t) 1, (int64_t) (stepLen * juce::jlimit (5.0f, 100.0f, p.arpGate) / 100.0));
     }
 
