@@ -19,3 +19,9 @@ AllForOne conserva su estudio profesional y código actual. Training M será una
 
 ## Finalización
 Todas las fases de ROADMAP aprobadas con evidencia; academias con contenido revisado y evaluación práctica, interoperabilidad, accesibilidad, estabilidad, rendimiento, licencias e instaladores independientes probados en entorno limpio. Ningún botón de demostración se presenta como función acabada.
+
+## Revisión 0.2.0
+Entrada para el usuario: E:/AFO/TrainingM.exe y E:/AFO/AFHub.exe; instalador en release/TrainingM-AFHub-0.2.0-Setup.exe. Se retiraron los dos BAT nuevos. Se implementaron rutas introductorias, interpretación por teclado/diapasón virtual y ejercicios auditivos generados por el motor real. No son todavía academias completas ni reconocimiento instrumental polifónico por micrófono. Prioridad explícita: probar principalmente Training M.
+
+## VOZ-01 · 29-11-2026 · Cantoria
+Training M y Vocalis se fusionan por petición del usuario en Cantoria, academia independiente dedicada exclusivamente a voz y canto. Se retiran de la aplicación activa las otras disciplinas. AllForOne DAW se conserva. Implementación y relevo: cantoria/README.md y cantoria/docs/HANDOFF.md. Launchers Cantoria.exe, TrainingM.exe y Vocalis.exe abren una sola academia; AFHub.exe ofrece Cantoria y AllForOne. Datos/código históricos y runtime AFRuntime conservados como respaldo. Primera entrega 0.1.0, no academia completa.

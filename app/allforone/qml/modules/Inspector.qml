@@ -19,23 +19,19 @@ Column {
     readonly property bool live: tid > 0
     readonly property color cc: track ? (Theme.pc[studio.seqSrc(track.type)] || Theme.pc.pistas) : Theme.pc.pistas
     readonly property var auxes: (studio ? studio.tracks : []).filter(function (t) { return t.type === "aux" && t.id > 0 && t.id !== root.tid })
-    property var sends: []                       // [{aux, db, pre}] del motor
-    readonly property var chain: { if (!mixer || !live) return []; var l = mixer.live[tid]; return l ? (l.chain || []) : [] }
+    readonly property var sends: mixer && live ? mixer.lane(tid).sends : []
+    readonly property var chain: mixer && live ? mixer.lane(tid).inserts.map(function (f) { return f.label || f.key }) : []
 
     function reload() {
-        if (!studio || !studio.engineOk || tid <= 0) { sends = []; return }
-        var r = studio.call("sendList", tid)
-        sends = r.ok ? r.sends : []
+        if (mixer) mixer.refreshLanes()
     }
     function sendOf(auxId) { for (var i = 0; i < sends.length; i++) if (sends[i].aux === auxId) return sends[i]; return null }
     function setSend(auxId, db, pre) {
-        var r = studio.call("sendSet", tid, auxId, db, pre)
-        if (!r.ok) { studio.toast(r.error); return }
-        sends = r.sends; studio.dirty = true
+        return mixer.setSend(tid, auxId, db, pre)
     }
-    function sendDb(pos) { return pos <= 0.02 ? -100 : -48 + 54 * pos / 100 }
-    function sendPos(db) { return db <= -99 ? 0 : Math.max(3, Math.min(100, (db + 48) / 54 * 100)) }
-    onTidChanged: reload()
+    function sendDb(pos) { return mixer.sendDb(pos / 100) }
+    function sendPos(db) { return mixer.sendPos(db) * 100 }
+    onTidChanged: { reload(); if (studio && studio.engineOk) studio.seq.refreshInputs() }
     onShownChanged: if (shown) reload()
 
     Text {
@@ -53,6 +49,58 @@ Column {
         Text { x: 14; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
                text: root.track ? root.track.name : ""; color: Theme.chipInk
                font.family: Theme.font; font.pixelSize: 16; font.weight: 700 }
+    }
+    Column {
+        width: root.width; spacing: 6
+        visible: root.live && ["voz", "audio", "ia", "inst"].indexOf(root.track.type) >= 0
+        readonly property var seq: root.studio.seq
+        Text { text: "Grabación en esta pista"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13 }
+        NeoButton {
+            objectName: "trackRecordArm"
+            readonly property bool armed: root.track && (parent.seq.isArmed(root.track.uid) || parent.seq.midiUid === root.track.uid)
+            text: armed ? "REC · Armada" : "REC · Armar pista"
+            pressedState: armed; color: armed ? Theme.rec : Theme.button
+            textColor: armed ? Theme.inkOnColor : Theme.ink
+            enabled: !!root.track && !parent.seq.recording && !parent.seq.midiRec && !root.track.frozen
+            tip: "Preparar esta pista para el botón Grabar del transporte"
+            onClicked: parent.seq.toggleRecordArm(root.track.uid)
+        }
+        Select {
+            visible: root.track && root.track.type !== "inst"
+            width: parent.width; options: parent.seq.inputs.length ? parent.seq.inputs : ["Sin entradas disponibles"]
+            current: parent.seq.input || "Sin entradas disponibles"
+            tip: "Entrada de audio compartida por las pistas armadas"
+            enabled: !parent.seq.recording && parent.seq.inputs.length > 0
+            onPicked: function(v) { parent.seq.setInput(v) }
+        }
+        Select {
+            visible: root.track && root.track.type !== "inst"
+            width: parent.width
+            options: ["Monitor externo / apagado", "Monitor con efectos del DAW"]
+            current: options[parent.seq.monitor ? 1 : 0]
+            enabled: !parent.seq.recording
+            tip: "UMC22: Direct Monitor se activa en la tarjeta. Apágalo al escuchar los efectos del DAW para evitar voz duplicada"
+            onPicked: function(v) { parent.seq.setMonitor(v === options[1]) }
+        }
+        Text {
+            visible: root.track && root.track.type !== "inst"
+            width: parent.width; wrapMode: Text.Wrap
+            text: parent.seq.monitor ? "Escucha procesada: apaga Direct Monitor en la tarjeta. AF-60 añade unos 15 ms, más el driver y búfer." : "UMC22: activa Direct Monitor en la tarjeta para oírte sin efectos."
+            color: Theme.inkDim; font.family: Theme.font; font.pixelSize: 12
+        }
+        NeoButton {
+            text: parent.seq.punch ? "Punch activado" : "Punch en el bucle"
+            pressedState: parent.seq.punch; enabled: !parent.seq.recording && !parent.seq.midiRec
+            tip: "Grabar solo dentro del tramo marcado en la regla del Arreglo; conserva el audio de fuera"
+            onClicked: parent.seq.setPunch(!parent.seq.punch)
+        }
+        Text {
+            width: parent.width; wrapMode: Text.Wrap
+            visible: !!root.studio.rec && !!root.track && parent.seq.isArmed(root.track.uid)
+            text: root.studio.rec ? "Entrada: " + root.studio.rec.db + " dB · " + (parent.seq.recording ? root.studio.rec.seconds + " s grabados" : "Preparada") : ""
+            color: Theme.ink; font.family: Theme.font; font.pixelSize: 12
+        }
+        Component.onCompleted: if (root.studio) root.studio.seq.refreshInputs()
     }
     // F5: lo hecho con «Generar con IA» se regenera aquí; la versión nueva entra como toma de la pista
     Row {
@@ -113,6 +161,14 @@ Column {
     }
 
     // ---------------- envíos ----------------
+    Column {
+        visible: root.live && !!root.mixer.itemOfTrack(root.tid)
+        width: root.width; spacing: 4
+        Text { text: "Tipo para la mezcla"; color: Theme.inkDim; font.family: Theme.font; font.pixelSize: 12 }
+        Select { width: parent.width; options: root.mixer.data.types; current: root.mixer.kindOfTrack(root.tid)
+                 tip: "Cómo interpreta esta pista la mezcla automática; el rol vocal se ajusta arriba"
+                 onPicked: function(v) { root.mixer.setTrackKind(root.tid, v) } }
+    }
     Text { visible: root.live; topPadding: 6; text: "Envíos a buses Aux"; color: Theme.ink
            font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
     Text {

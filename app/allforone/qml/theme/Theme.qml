@@ -8,25 +8,25 @@ QtObject {
     id: th
 
     // Familia de temas (docs/FLUJO_PROFESIONAL.md §6): Oscuro (de fábrica), Grafito y Claro comparten
-    // matiz, acento ámbar, colores con significado, colores de pista, letra y forma; un theme.json solo
+    // matiz, acento turquesa, colores con significado, colores de pista, letra y forma; un theme.json solo
     // cambia la luz (superficies, texto, acento). Lo que no diga sale de aquí (Oscuro).
     readonly property var base: ({
         name: "Oscuro", dark: true, font: "Space Grotesk",
         colors: {
             // superficies 0 (fondo) · 1 (zona) · 2 (tarjeta) · 3 (control), texto y acento
-            s0: "#181612", s1: "#201e1a", s2: "#282622", s3: "#32302c",
-            inkDim: "#a7a49f", inkOnAccent: "#111111", inkOnColor: "#111111",
-            bg: "#181612", pn2: "#3c3a35", ink: "#eae7e3", line: "#0d0c0a", button: "#32302c", header: "#201e1a",
-            input: "#181612", dot: "#26241f", help: "#282622", mdl: "#32302c", grip: "#4a4842", accent: "#f0b135",
-            focus: "#ffd27a", pressedBg: "#f0b135", pressedInk: "#111111",
-            canvas: "#181612", panelHead: "#201e1a", panelHeadInk: "#eae7e3", panelBorder: "#0d0c0a", panelBody: "#201e1a",
-            chip: "#282622", chipInk: "#a7a49f", shadow: "#000000",
-            device: "#282622", deviceHead: "#32302c", deviceInk: "#eae7e3", deviceBorder: "#0d0c0a",
-            knobArc: "#f0b135", knobTrack: "#181612", knobValue: "#eae7e3", chain: "#201e1a",
-            lcd: "#f0b135", lcdSoft: "#f6d08a", lcdBg: "#141310",
-            screen: "#141310", screenCard: "#282622", screenHover: "#32302c", screenLine: "#3e3b36",
-            screenInk: "#eae7e3", screenDim: "#a7a49f",
-            sidebar: "#201e1a", tipBg: "#32302c", tipInk: "#eae7e3",
+            s0: "#111820", s1: "#18222d", s2: "#202d3a", s3: "#2b3b4b",
+            inkDim: "#b2bfcc", inkOnAccent: "#111111", inkOnColor: "#111111",
+            bg: "#111820", pn2: "#35495b", ink: "#edf3f8", line: "#0a1017", button: "#2b3b4b", header: "#18222d",
+            input: "#111820", dot: "#202c38", help: "#202d3a", mdl: "#2b3b4b", grip: "#566c80", accent: "#63d9cb",
+            focus: "#a1f1e7", pressedBg: "#63d9cb", pressedInk: "#111111",
+            canvas: "#111820", panelHead: "#18222d", panelHeadInk: "#edf3f8", panelBorder: "#0a1017", panelBody: "#18222d",
+            chip: "#202d3a", chipInk: "#b2bfcc", shadow: "#000000",
+            device: "#202d3a", deviceHead: "#2b3b4b", deviceInk: "#edf3f8", deviceBorder: "#0a1017",
+            knobArc: "#63d9cb", knobTrack: "#111820", knobValue: "#edf3f8", chain: "#18222d",
+            lcd: "#63d9cb", lcdSoft: "#b8efe8", lcdBg: "#0d151d",
+            screen: "#0d151d", screenCard: "#202d3a", screenHover: "#2b3b4b", screenLine: "#3e5265",
+            screenInk: "#edf3f8", screenDim: "#b2bfcc",
+            sidebar: "#18222d", tipBg: "#2b3b4b", tipInk: "#edf3f8",
             // colores con significado: iguales en todos los temas
             rec: "#e6443d", recInk: "#ff8a80", ai: "#b699eb", meterOk: "#6ed274", meterWarn: "#edcc48", meterPeak: "#f9423d",
             ledOff: "#4a1d1a",
@@ -37,7 +37,7 @@ QtObject {
         // 12 colores de pista: mismo brillo y croma (OKLCH L 0,72 C 0,11), solo cambia el matiz
         tracks: ["#e18881", "#da915f", "#c49f4d", "#a9ab54", "#77b779", "#4abba1",
                  "#35b9c0", "#57afe0", "#83a3ea", "#a996e2", "#c88ccb", "#d887ae"],
-        style: { frame: 0, border: 1, shadow: 0, buttonShadow: 0, buttonBorder: 1, radius: 3, headHeight: 32,
+        style: { frame: 0, border: 1, shadow: 0, buttonShadow: 0, buttonBorder: 1, radius: 6, headHeight: 32,
                  titleSize: 13, upperTitles: false, bodyTint: 0.0, canvas: "grid", knob: "arc", gridStep: 24, accentStripe: 3 },
         // Colores de las zonas y funciones: sacados de los colores de pista (la IA, del color «IA»)
         modules: {

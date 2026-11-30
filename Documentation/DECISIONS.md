@@ -11,3 +11,21 @@ QML nativo para ambas ventanas nuevas. Toda síntesis usa el motor C++ real exis
 
 ## ECO-D04
 Primera instalación offline declarativa, sin ejecutar scripts ni tocar EXE/datos de AFO. Integridad y activación atómica no equivalen a autenticidad ni distribución terminada. Mantener versiones anteriores antes de implementar limpieza/desinstalación.
+
+## ECO-D05 · Corrección de alcance visual
+El usuario rechazó el menú de preguntas como experiencia de academia. Training M se reorganiza en rutas e interpretación con respuesta verificable. Referente funcional: https://support.yousician.com/hc/en-us/articles/204738372-Get-started-with-Yousician-piano . No se copia su catálogo ni se presenta un número ficticio de cursos completados.
+
+## ECO-D06 · Ejecución autónoma
+Los launchers nativos llaman al runtime compilado incluido, no a Python instalado ni a scripts BAT. Training M y AF Hub comparten Programs/AFRuntime-0.2; AFO sigue usando su distribución conservada EXE/. La actualización del runtime se versiona para conservar la anterior. Instalador perusuario sin borrar data/ al desinstalar. El mapa completo de proyectos MIDI/FX entre apps continúa pendiente; la entrega actual intercambia un WAV renderizado dentro de un .afo válido.
+
+## VOZ-D01 · 29-11-2026
+Nombre Cantoria para fusionar Training M + Vocalis. Qt6 Widgets/Python para interfaz y coordinación, C++20/JUCE independiente para audio/DSP, SQLite local. Reutilizar dependencias fijadas, no alterar motor Tracktion/AFO ni los cambios H existentes. Guardar código/datos anteriores como respaldo. El Hub nuevo es un launcher de dos aplicaciones; gestión avanzada de paquetes histórica no se presenta como implementada en este panel.
+
+## UX-01 · Cantoria 0.2.0 · 29-11-2026
+Se organiza y muestra una propuesta visual antes de implementar. Nueva experiencia nativa: Inicio, Aprender, Canciones, Mi voz y Progreso; práctica Escuchar→Cantar→Revisar; personalización y configuración avanzada apartadas del flujo inicial. Notas con nombres, curva real, mensajes comprensibles y recuperación sin señal sin puntuación. Se conservan los 24 módulos, grabación, MIDI, análisis del archivo real y datos. 30 pruebas pasan; recorrido y capturas normal/mínimo, contraste mínimo 6.80:1. Relevo: cantoria/docs/UX_HANDOFF.md; diseño previo: cantoria/docs/DISENO_EXPERIENCIA.md. El micrófono físico y los cursos completos continúan pendientes de validación/desarrollo.
+
+## EX-01 · Cantoria 0.3.0 · Ejercicios y Libre
+Ejercicios incorpora 15 escalas/modos y 9 patrones predeterminados, editor de notas/silencios/duraciones con deshacer, vista previa, guardado/carga SQLite y exportación MIDI. Tercera opción Libre para canción propia: guías de escala y posición de voz en directo, sin melodía obligatoria ni puntuación; toma local al detener. Presentación revisada normal/mínimo con desplazamiento cuando hace falta. 194 pruebas pasan; comprobación ASIO real recibe silencio sin inventar curva ni puntos. Detalles y relevo: cantoria/docs/EXERCISES_HANDOFF.md. Versiones anteriores y DAW conservados.
+
+## HUB-01 · AF Hub 0.4.0 · 29-11-2026
+Launcher independiente renovado, dos tarjetas con estados reales Instalar/Abrir, detección de programas existentes y vínculo manual. Instalación offline de Cantoria/AFO con paquetes incluidos, hashes, aislamiento y activación de versiones. Instalador con identidad AF propia, asistente español y accesos directos. 15 pruebas unitarias y pruebas reales de instalación/verificación de ambos programas; Cantoria empaquetado abre, AFO abre su GUI real con perfil de prueba. Instalación/apertura/desinstalación de AF Hub verificadas, datos y DAW original conservados. Paquete completo ~473 MB; sin servidor ni actualización remota ficticia. Empaquetado futuro de Cantoria deja de reemplazar AFHub.exe. Relevo: afhub/docs/HANDOFF.md.

@@ -24,3 +24,57 @@ No se afirma suite completa, audición humana, captura vocal, latencia de hardwa
 - No se ha recompilado desde cero ni empaquetado ninguno de los programas nuevos.
 
 Repetición tras cambios de interfaz: 12 pruebas nuevas aprobadas en 2,32 s (pytest-ecosystem-final.log); QML Training M recargado y capturado sin errores. Commit de implementación c9b3691 incluye exclusivamente ECO-01; los cambios previos del tablero se mantuvieron fuera del commit. Comparación del diff previo confirma preservación de cambios rastreados ajenos.
+
+## ECO-02 · Verificación ampliada y distribución 0.2.0
+Requisito reforzado del usuario: sin BAT para usar las apps, prioridad a Training M y experiencia de academia con rutas e interpretación visual, tomando Yousician como referente funcional.
+
+| Verificación ejecutada | Resultado | Evidencia |
+|---|---|---|
+| pytest test_ecosystem + test_ecosystem_training | 40 aprobadas en 52,21 s | logs/ecosystem/revision2/training-tests.log |
+| Recorrido Qt con reloj y motor reales | 16 comprobaciones aprobadas, incluida interpretación, exportación y reapertura | functional/report.json, functional-final.log |
+| Notas MIDI 60–71 | Audio C++ medido con FFT, cada frecuencia dentro de ±6 Hz | pruebas parametrizadas |
+| A/B de ganancia, panorama y EQ | −12 dB medidos; separación estéreo y filtro comprobados | test_ecosystem_training.py |
+| Ejecución visible de TrainingM.exe | Ventana cargada sin PYTHONPATH ni entorno virtual; reproduce por Windows Audio a 48 kHz/480 muestras; recupera 2 intentos/1 acierto de la prueba previa | observación de UI nativa y visible-data/training_m/progress.sqlite3 |
+| Uso sin tocar | Práctica finalizada al 0%; no genera aciertos por animación | observación de UI nativa |
+| AFHub.exe | Ventana ejecutada, instalación gráfica, comprobación, corrupción controlada de recurso de prueba y reparación correctas; revisión anterior conservada | visible-data/af_hub/installed.json |
+| Compilación Nuitka y launchers C++ | Código 0; ejecutables root TrainingM.exe/AFHub.exe/AllForOne.exe; runtime autónomo Programs/AFRuntime-0.2 | package.log y nuitka.xml |
+| Inno Setup | Instalador generado; instalación silenciosa de prueba código 0 en .cache/ecosystem-install-test | installer-build.log, install-test.log |
+| Voz desde archivo existente de AFO | Horizonte - Voz.wav, 40 s; 69,4% de frames con altura detectada, mediana MIDI 60,112 | vocal-file-analysis.json |
+| Micrófono | No validado: el driver Windows Audio enumera inputs=[]; la UI informa ausencia de entrada | inspección real del motor; no sustituida por audio falso |
+
+La mediana del archivo vocal no evalúa la interpretación de una melodía contra una nota fija ni certifica salud vocal. Las tomas físicas requieren entrada de micrófono.
+
+AFO empaquetado: una ejecución anterior generó informe passed=true pero falló al imprimir sin consola. Una ejecución posterior con stdout/stderr redirigidos terminó en código 1 con fallos de parallax y distribución. Qt offscreen tampoco cerró la autoprueba: AttributeError en _native_mixer_checks. No se afirma homologación completa de AFO. Su EXE original se conserva; solo se actualizó MixBody.qml con copia anterior en revision2/MixBody-installed-before.qml.
+
+Las rutas «revision2/…» anteriores son relativas a logs/ecosystem/. Las pruebas no usan los datos normales del alumno. Los BAT creados en ECO-01 se retiraron; los BAT históricos de desarrollo de AFO permanecen.
+
+Actualización de distribución: reinstalar el instalador final en la carpeta de prueba dio código 0 y conservó data/preserve-test.txt. Desinstalar dio código 0, quitó TrainingM.exe y mantuvo ese dato. Se verificó que el destino resuelto estaba dentro de E:/AFO/.cache. No se desinstaló la instalación normal.
+
+Corrección durante QA de AFO: copiar el MixBody.qml completo del source al EXE introdujo dependencia de mixer.lanes inexistente en su versión empaquetada. Se restauró MixBody-installed-before.qml y se aplicó únicamente la expresión de altura. El source y sus cambios previos permanecen intactos. No se publicará esa mezcla incompatible como entrega.
+
+## ECO-03 · Voz
+26 pruebas aprobadas entre vocal y ecosistema. Se midió altura con señales armónicas, rechazo de silencio y ruido, orden de las notas y reinicio de la duración si se pierde afinación. Qt abrió la pantalla de voz, reprodujo la referencia nativa y comprobó el diagnóstico sin entrada. Windows enumera solo el televisor como dispositivo de audio. Captura y resultados en logs/ecosystem/revision3/. La prueba física de canto requiere una entrada habilitada.
+
+AFO 0.3.0 ejecutó su autoprueba en primer plano y reportó SELFTEST OK con el panel compatible y la corrección de altura. Informe en logs/ecosystem/revision2/afo-foreground-data/logs/selftest_report.json.
+
+El recorrido general de interfaz pasó 17 comprobaciones al incorporar la pantalla Voz. Una prueba de extremo a extremo alimentó PCM estéreo por el mismo lector de la aplicación, comprobó la desviación de una nota incorrecta y que el expediente se guardara solo al terminar la frase.
+
+TrainingM.exe 0.2.1 abrió sin entorno virtual. Con la ventana visible se pulsaron Voz, Escuchar frase y Probar micrófono. La referencia reprodujo y la app mostró el diagnóstico de entrada vacía. El instalador 0.2.1 compiló y se instaló en .cache/ecosystem-install-021 con código 0. Se verificó la presencia del ejecutable y de la pantalla Voz en esa copia.
+
+## VOZ-01 · Cantoria 0.1.0 · 29-11-2026
+27 pruebas propias y 54 regresiones existentes ejecutadas y correctas; compilación MSVC C++20/JUCE correcta; recorrido Qt de 24 módulos y 4 pestañas, contraste mínimo medido 7.44:1; Cantoria/Hub empaquetados --smoke-test código 0. Logs en logs/cantoria. WASAPI inputs=[]; ASIO enumera drivers pero micrófono físico sin validar. No se ejecutó homologación completa AFO. Detalles y límites en cantoria/docs/HANDOFF.md.
+
+
+Instalador: instalación aislada, ejecución de las cuatro entradas y desinstalación correctas; perfil SQLite y archivo de datos conservados. SHA256 del DAW sin cambios. Evidencia: logs/cantoria/installer-verification.log. Esta prueba comparte el Windows de desarrollo; no sustituye una máquina limpia.
+
+## VOZ-02 · Cantoria 0.1.1 · 29-11-2026
+Archivo vocal real: 3 regiones de actividad (00:20.68–01:24.36, 02:06.36–02:49.72, 02:51.36–03:01.76), 5426 ventanas / 1241 con altura. Se corrige rechazo WAV float64 y la apertura ASIO con cero canales solicitados. ASIO ahora abre 1 entrada; las pruebas recibieron silencio digital. Configuración FL Studio ASIO/canal 1 guardada; archivo recordado, selector de regiones y curva visible en laboratorio. 29 pruebas propias correctas. Relevo completo: cantoria/docs/VOICE_FILE_CHECK.md. No se convirtió el archivo en resultados ficticios de micrófono ni se modificó el original.
+
+## UX-01 · Cantoria 0.2.0 · 29-11-2026
+Se organiza y muestra una propuesta visual antes de implementar. Nueva experiencia nativa: Inicio, Aprender, Canciones, Mi voz y Progreso; práctica Escuchar→Cantar→Revisar; personalización y configuración avanzada apartadas del flujo inicial. Notas con nombres, curva real, mensajes comprensibles y recuperación sin señal sin puntuación. Se conservan los 24 módulos, grabación, MIDI, análisis del archivo real y datos. 30 pruebas pasan; recorrido y capturas normal/mínimo, contraste mínimo 6.80:1. Relevo: cantoria/docs/UX_HANDOFF.md; diseño previo: cantoria/docs/DISENO_EXPERIENCIA.md. El micrófono físico y los cursos completos continúan pendientes de validación/desarrollo.
+
+## EX-01 · Cantoria 0.3.0 · Ejercicios y Libre
+Ejercicios incorpora 15 escalas/modos y 9 patrones predeterminados, editor de notas/silencios/duraciones con deshacer, vista previa, guardado/carga SQLite y exportación MIDI. Tercera opción Libre para canción propia: guías de escala y posición de voz en directo, sin melodía obligatoria ni puntuación; toma local al detener. Presentación revisada normal/mínimo con desplazamiento cuando hace falta. 194 pruebas pasan; comprobación ASIO real recibe silencio sin inventar curva ni puntos. Detalles y relevo: cantoria/docs/EXERCISES_HANDOFF.md. Versiones anteriores y DAW conservados.
+
+## HUB-01 · AF Hub 0.4.0 · 29-11-2026
+Launcher independiente renovado, dos tarjetas con estados reales Instalar/Abrir, detección de programas existentes y vínculo manual. Instalación offline de Cantoria/AFO con paquetes incluidos, hashes, aislamiento y activación de versiones. Instalador con identidad AF propia, asistente español y accesos directos. 15 pruebas unitarias y pruebas reales de instalación/verificación de ambos programas; Cantoria empaquetado abre, AFO abre su GUI real con perfil de prueba. Instalación/apertura/desinstalación de AF Hub verificadas, datos y DAW original conservados. Paquete completo ~473 MB; sin servidor ni actualización remota ficticia. Empaquetado futuro de Cantoria deja de reemplazar AFHub.exe. Relevo: afhub/docs/HANDOFF.md.

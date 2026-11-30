@@ -24,11 +24,11 @@ Rectangle {
                    anchors.verticalCenter: parent.verticalCenter }
             AiMark { anchors.verticalCenter: parent.verticalCenter; tip: "Cadena del master decidida por la IA midiendo la mezcla" }
         }
-        Row {
+        Flow {
             width: col.width; spacing: 8
             Select {
                 objectName: "masterIaPreset"
-                width: Math.min(260, col.width - 8 - go.width - ab.width - un.width - 24)
+                width: Math.min(260, col.width)
                 options: root.mixer.masterNames.map(function (n, i) { return [String(i), n] })
                 current: String(root.mixer.masterSel)
                 tip: "Objetivo del master"
@@ -44,15 +44,15 @@ Rectangle {
             }
             NeoButton {
                 id: ab
-                text: root.mixer.masterAb === "A" ? "A/B: sin Master automático" : "A/B: con Master automático"
-                enabled: !!root.st; pressedState: root.mixer.masterAb === "A"
+                text: root.mixer.masterAb === "A" ? "A · Sin master" : "B · Con master"
+                enabled: root.mixer.hasMasterAuto; pressedState: root.mixer.masterAb === "A"
                 color: pressedState ? Theme.pressedBg : Theme.button; textColor: pressedState ? Theme.pressedInk : Theme.ink
                 tip: "Escuchar el master con o sin la cadena de Master automático"
                 onClicked: root.mixer.bypassMaster(root.mixer.masterAb === "A" ? "B" : "A")
             }
             NeoButton {
                 id: un
-                text: "Quitar"; enabled: !!root.st; confirm: "¿Quitar?"
+                text: "Quitar"; enabled: root.mixer.hasMasterAuto; confirm: "¿Quitar?"
                 tip: "Quita la cadena de Master automático del master (pide confirmación: pulsa otra vez)"
                 onClicked: root.mixer.unmaster()
             }
@@ -60,7 +60,7 @@ Rectangle {
         Text {
             width: col.width; wrapMode: Text.Wrap
             text: root.st ? "Último: " + root.st.preset + " · entrada " + root.st.input_lufs.toFixed(1) + " → " + root.st.lufs_i.toFixed(1)
-                            + " LUFS · pico " + root.st.max_peak_db.toFixed(1) + " dB" + (root.st.compressed ? " · con compresión" : "")
+                            + " LUFS · pico " + root.st.max_peak_db.toFixed(1) + " dB" + (root.st.compressed ? " · con compresión" : "") + "\n" + (root.st.note || "")
                           : "Objetivos: " + root.mixer.masterNames.join(" · ") + ". «Según referencia» usa la canción de referencia de la mezcla automática."
             color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 11; font.weight: 500
         }

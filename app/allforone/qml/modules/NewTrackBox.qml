@@ -20,7 +20,7 @@ B.Popup {
         ["voz", "Voz", "Pista para grabar voz (Cinta)", "cinta"],
         ["interp", "Intérprete IA", "La IA (MIDI-LLM, en tu equipo) escribe las notas: pistas de instrumento normales, editables en el piano roll", "ia"],
         ["gen", "Generar con IA", "Canción o parte en audio con ACE-Step, en tu equipo. Lo regenerado entra como toma nueva de su pista", "ia"],
-        ["lab", "Por piezas", "Instrumental por familias (batería, bajo…) con variantes; cada familia es una pista y sus variantes, tomas", "ia"]]
+        ["lab", "Explorar sonidos", "Instrumental por familias (batería, bajo…) con variantes; cada familia es una pista y sus variantes, tomas (F8)", "ia"]]
     function openFor(p) {
         page = p || ""
         if (page === "interp") seq.iaMode = "midi"
@@ -41,7 +41,7 @@ B.Popup {
     modal: false
     focus: true
     readonly property real maxH: (parent ? parent.height : 800) - 110
-    width: Math.min(page === "lab" ? 1220 : 640, (parent ? parent.width : 900) - 40)
+    width: Math.min(page === "lab" ? 1560 : 720, (parent ? parent.width : 900) - 40)
     height: page === "" ? implicitHeight : maxH
     x: ((parent ? parent.width : 900) - width) / 2
     y: 60
@@ -57,9 +57,10 @@ B.Popup {
             spacing: 10
             Row {
                 width: parent.width; spacing: 8
-                Text { text: root.regen ? "Regenerar · " + root.regen.name : "Pista nueva"; color: Theme.ink
+                Text { width: parent.width - 108; elide: Text.ElideRight
+                       text: root.regen ? "Regenerar · " + root.regen.name : root.page === "lab" ? "Explorar sonidos · del boceto a la pista" : "Pista nueva"; color: Theme.ink
                        font.family: Theme.font; font.pixelSize: 16; font.weight: 800; anchors.verticalCenter: parent.verticalCenter }
-                Item { width: 1; height: 1 }
+                NeoButton { text: "Cerrar · Esc"; fontSize: 12; padY: 3; tip: "Vuelve al proyecto. La generación sigue en segundo plano."; onClicked: root.close() }
             }
             Flow {
                 width: parent.width; spacing: 6

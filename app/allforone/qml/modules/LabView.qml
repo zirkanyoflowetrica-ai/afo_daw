@@ -53,12 +53,7 @@ Item {
     function doReplace() {
         var p = pending; pending = null
         if (!p) return false
-        var r = studio.call("setTrackAudio", p.track.id, p.variant.path, 0)
-        if (!r.ok) { studio.toast(r.error); return false }
-        root.lb.seq.replace(p.track.uid, { len: r.track.length_seconds || 0, peaks: r.track.peaks || [], aclips: studio.clipsOf(p.track.id) })
-        studio.markDirty()
-        studio.toast("«" + p.track.name + "» suena ahora con " + p.family + " " + p.variant.label)
-        return true
+        return root.seq.useSourceTake(p.track.uid, p.variant.path, p.family + " " + p.variant.label)
     }
     // Editar una variante (X19): con los controles de verdad de su pista borrador (cadena de efectos del
     // motor, Inspector y editor de clips); no hay controles propios del laboratorio
@@ -81,7 +76,7 @@ Item {
     // ================= izquierda: contexto y sesión =================
     Rectangle {
         id: left
-        x: 8; y: 8; width: 250; height: parent.height - bottom.height - 24
+        x: 8; y: 8; width: Math.min(250, root.width * 0.24); height: parent.height - bottom.height - 24
         color: Theme.panelBody; radius: Theme.radius; border.width: 1; border.color: Theme.line
         Flickable {
             anchors.fill: parent; anchors.margins: 10
@@ -89,7 +84,7 @@ Item {
             Column {
                 id: lcol
                 width: parent.width; spacing: 6
-                Text { text: "POR PIEZAS"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 15; font.weight: 700; font.letterSpacing: 0.6 }
+                Text { text: "01 · CONTEXTO"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 15; font.weight: 700; font.letterSpacing: 0.6 }
                 Text { width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; font.family: Theme.font; font.pixelSize: 12
                        text: root.st && root.ctx ? "Sesión «" + root.st.name + "» · " + root.ctx.style + " · " + root.ctx.bpm + " BPM · "
                                        + root.ctx.key + " · " + root.ctx.bars + " compases de " + root.ctx.beats
@@ -147,13 +142,13 @@ Item {
     Rectangle {
         id: right
         anchors.right: parent.right; anchors.rightMargin: 8
-        y: 8; width: 190; height: left.height
+        y: 8; width: Math.min(190, root.width * 0.18); height: left.height
         color: Theme.panelBody; radius: Theme.radius; border.width: 1; border.color: Theme.line
         Column {
             x: 10; y: 10; width: parent.width - 20; spacing: 6
-            Text { text: "PISTAS"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 700; font.letterSpacing: 0.6 }
+            Text { text: "03 · PROYECTO"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 700; font.letterSpacing: 0.6 }
             Text { width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; opacity: 0.85; font.family: Theme.font; font.pixelSize: 11
-                   text: "Arrastra un disco aquí: a una pista (cambia su audio) o a una nueva." }
+                   text: "Arrastra una variante: a una pista crea una toma; a «Pista nueva» crea un canal." }
             Repeater {
                 model: [{ id: -1, name: "＋ Pista nueva" }].concat(root.audioTracks)
                 Rectangle {
@@ -202,7 +197,7 @@ Item {
                 NeoButton { text: "Componer guía"; fontSize: 12; padY: 3; color: Theme.accent; textColor: Theme.inkOnAccent
                             opacity: root.stat.textOk ? 1 : 0.5
                             tip: root.stat.textOk ? "ACE-Step compone una canción guía y Demucs la separa: cada parte es la V1 de su familia (1–2 min)"
-                                                  : "Falta el modelo de canciones de ACE-Step: descárgalo en Navegador › IA"
+                                                  : "Falta el modelo de canciones de ACE-Step: descárgalo en Pista nueva › Generar con IA"
                             onClicked: if (root.stat.textOk && !root.lb.busy) root.lb.guideText() }
                 NeoButton { text: "Desde el proyecto"; fontSize: 12; padY: 3
                             opacity: root.stat.demucsOk ? 1 : 0.5
@@ -223,7 +218,7 @@ Item {
                    text: root.seq && root.seq.composing ? root.seq.midiMsg + " · " + Math.round(root.seq.midiProgress * 100) + " %"
                          : "Variantes de audio (ACE-Step) y patrones MIDI editables por familia (MIDI-LLM, en tu equipo)." }
             Text { visible: !root.stat.legoOk; width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; font.family: Theme.font; font.pixelSize: 11
-                   text: "Para generar variantes (V2…) falta el modelo «partes» de ACE-Step: descárgalo en Navegador › IA." }
+                   text: "Para generar variantes (V2…) falta el modelo «partes» de ACE-Step: descárgalo en Pista nueva › Generar con IA." }
         }
         Flickable {
             visible: !!root.st
@@ -264,7 +259,7 @@ Item {
                                             text: root.seq && root.seq.patternFamily === fam.modelData.name ? "Componiendo…" : "Patrón MIDI"
                                             fontSize: 11; padX: 6; padY: 2; shadow: 2; opacity: can ? 1 : 0.5
                                             tip: can ? "Compone un patrón MIDI de " + fam.modelData.name.toLowerCase() + " con el estilo, tonalidad y tempo de la sesión; entra como pista MIDI editable"
-                                                     : "Falta el modelo MIDI: descárgalo en Navegador › IA"
+                                                     : "Falta el modelo MIDI: descárgalo en Pista nueva › Generar con IA"
                                             onClicked: if (can && !root.seq.composing) root.seq.labPattern(fam.modelData.name, root.ctx) }
                                 NeoButton { text: "Referencia"; fontSize: 11; padX: 6; padY: 2; shadow: 2
                                             pressedState: !!fam.modelData.reference
@@ -338,7 +333,7 @@ Item {
             x: 12; y: 12; width: parent.width - 24; spacing: 10
             Text { width: parent.width; wrapMode: Text.Wrap; color: Theme.ink; font.family: Theme.font; font.pixelSize: 13
                    text: root.pending ? "¿Cambiar el audio de «" + root.pending.track.name + "» por " + root.pending.family + " "
-                                        + root.pending.variant.label + "? Su audio actual deja de sonar en esa pista." : "" }
+                                        + root.pending.variant.label + "? La anterior queda en sus tomas; Ctrl+Z deshace el cambio." : "" }
             Row {
                 spacing: 8
                 NeoButton { text: "Cambiar"; fontSize: 12; padY: 3; color: Theme.accent; textColor: Theme.inkOnAccent; onClicked: root.doReplace() }

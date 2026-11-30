@@ -40,14 +40,14 @@ QtObject {
         return {
             bpm: s.bpm, click: { on: s.clickOn, vol: s.clickVol }, loop: s.loop, songKey: s.songKey, chords: s.chords, markers: s.markers, sus: sq.sus, oct: sq.oct, hidden: s.hidden,
             master: { pos: s.masterPos, drive: s.masterDrive, tone: s.masterTone, limiter: s.limiter },
-            masterVersions: mx.versions, versionSel: mx.versionSel,
+            masterVersions: mx.versions, versionSel: mx.versionSel, masterStats: mx.masterStats,
             // G6: grupos VCA con sus miembros por uid
             vcas: s.vcas.map(function (v) {
                 return { name: v.name, pos: v.pos, members: s.tracks.filter(function (t) { return v.members.indexOf(t.id) >= 0 })
                                                                 .map(function (t) { return t.uid }) } }),
             // Ajustes de la mezcla automática y del Afinador (la tonalidad confirmada vuelve confirmada)
             ai: { profile: mx.profile, mode: mx.mode, stepKnob: mx.stepKnob, space: mx.spaceKnob, masterSel: mx.masterSel,
-                  tuneStrength: mx.tuneStrength,
+                  tuneStrength: mx.tuneStrength, runs: mx.runs, abState: mx.abState, masterAb: mx.masterAb,
                   tune: { mode: mx.tune.mode, key: mx.tune.key, scale: mx.tune.scale, bpm: mx.tune.bpm, method: mx.tune.method,
                           voices: mx.tune.voices, confirmed: mx.tune.confirmed, status: mx.tune.status } },
             tracks: s.tracks.map(function (t) {
@@ -97,6 +97,7 @@ QtObject {
         s.vcas = []
         for (var i = s.tracks.length - 1; i >= 0; i--) s.removeTrackAt(i)
         s.call("fxRestore", 0, "[]")
+        s.mixer.resetSession()
     }
 
     function load(doc) {
@@ -198,9 +199,12 @@ QtObject {
             if (z.ok) sq.replace(uidOf[d.uid], { frozen: true }); else s.toast(z.error)
         })
         s.call("setMasterCeiling", doc.master_ceiling === undefined ? -1 : doc.master_ceiling)
-        mx.masterStats = null
+        mx.masterStats = doc.masterStats || null
         var ai = doc.ai
         if (ai) {
+            mx.runs = ai.runs || 0
+            mx.abState = ai.abState || "B"
+            mx.masterAb = ai.masterAb || "B"
             if (ai.profile) mx.profile = ai.profile
             if (ai.mode) mx.mode = ai.mode
             if (ai.stepKnob !== undefined) mx.stepKnob = ai.stepKnob

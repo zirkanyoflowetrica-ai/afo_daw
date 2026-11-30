@@ -24,6 +24,37 @@ QtObject {
     property int runs: 0                        // mezclas en vivo aplicadas
     property bool lastTuned: false
     property var live: ({})                     // por id de pista del motor: decisiones reales del mezclador
+    // Una sola lectura del motor para consola e inspector, también al editar manualmente.
+    property var lanes: ({})
+    readonly property bool hasMasterAuto: lane(0).inserts.some(function (f) { return f.auto })
+    readonly property bool hasMixAuto: Object.keys(lanes).some(function (id) {
+        return id !== "0" && lanes[id].inserts.some(function (f) { return f.auto })
+    })
+    function refreshLanes() {
+        if (!studio || !studio.engineOk) { lanes = {}; return }
+        var ids = studio.tracks.filter(function (t) { return t.id >= 0 }).map(function (t) { return t.id })
+        ids.push(0)
+        var r = studio.call("dawLanes", JSON.stringify(ids))
+        if (r.ok) lanes = r.tracks
+    }
+    function lane(id) { return lanes[String(id)] || { inserts: [], sends: [], lanes: [] } }
+    function setSend(tid, auxId, db, pre) {
+        var r = studio.call("sendSet", tid, auxId, db, pre)
+        if (!r.ok) { studio.toast(r.error); return false }
+        var next = Object.assign({}, lanes)
+        next[String(tid)] = Object.assign({}, lane(tid), { sends: r.sends })
+        lanes = next
+        studio.markDirty()
+        return true
+    }
+    function sendDb(pos) { return pos <= 0.02 ? -100 : -48 + 54 * pos }
+    function sendPos(db) { return db <= -99 ? 0 : Math.max(0.03, Math.min(1, (db + 48) / 54)) }
+    property var laneConnections: Connections {
+        target: mx.studio
+        function onFxRevChanged() { mx.refreshLanes() }
+        function onTracksChanged() { Qt.callLater(mx.refreshLanes) }
+        function onEngineOkChanged() { mx.refreshLanes() }
+    }
     property int workingTrack: -1
     // Afinación de la mezcla automática: tonalidad y BPM confirmados antes de afinar; method "live" (por defecto: el
     // afinador nativo AF-60 en la cadena, editable) o "psola" (copia afinada sin conexión)
@@ -84,23 +115,26 @@ QtObject {
     // Un audio que acaba de entrar al motor se enlaza con su ficha (o se crea, clasificada por su nombre)
     function linkTrack(info) {
         var path = info.originalPath || info.source_path || ""
-        var it = null
+        var it = itemOfTrack(info.id)
+        if (it) { it.path = path; it.name = info.name || it.name; touch(); return }
         for (var i = 0; i < items.length; i++) if (items[i].path === path && items[i].trackId < 0) { it = items[i]; break }
         if (!it && path) {
             var r = call("describe", { paths: [path] })
             var s = r.ok && r.stems && r.stems.length ? r.stems[0]
                   : { path: path, name: info.name, kind: "Otro", role: "—", auto_kind: "Otro", auto_role: "—" }
-            addItems([s])
-            it = items[items.length - 1]
+            // Dos pistas pueden usar el mismo WAV: la identidad es la pista, no el archivo.
+            it = { uid: ++uid, path: path, name: info.name || s.name, kind: s.kind, role: s.role,
+                   auto_kind: s.auto_kind, auto_role: s.auto_role, trackId: info.id, note: "" }
+            items = items.concat([it])
         }
         if (!it) return
         it.trackId = info.id; it.note = info.note || ""
         touch()
     }
-    // La pista se borró: su audio sigue en la lista, sin pista
+    // Las fichas son metadatos de pistas, no una segunda sesión de audios huérfanos.
     function unlinkTrack(id) {
         var it = itemOfTrack(id)
-        if (it) { it.trackId = -1; touch() }
+        if (it) items = items.filter(function (s) { return s.trackId !== id })
         var l = Object.assign({}, live); delete l[id]; live = l
     }
     function setItemKind(i, kind) { items[i].kind = kind; touch() }
@@ -113,6 +147,14 @@ QtObject {
     }
     function setTrackRole(id, role) {
         for (var i = 0; i < items.length; i++) if (items[i].trackId === id) { setItemRole(i, role); return }
+    }
+    function setTrackKind(id, kind) {
+        for (var i = 0; i < items.length; i++) if (items[i].trackId === id) { setItemKind(i, kind); studio.markDirty(); return }
+    }
+    function resetSession() {
+        clear(); lanes = {}; reference = null; runs = 0; lastTuned = false
+        masterStats = null; versions = []; versionSel = -1; undoSnap = null
+        abState = "B"; masterAb = "B"
     }
     function removeItem(i) { var out = items.slice(); out.splice(i, 1); items = out; unconfirm() }
     function clear() { items = []; live = {}; status = "Lista vacía."; progress = 0; unconfirm() }
@@ -207,7 +249,7 @@ QtObject {
                   pos: studio.masterPos, drive: studio.masterDrive, tone: studio.masterTone, limiter: studio.limiter,
                   lufs: stats ? stats.lufs_i : (r.lufs === undefined ? null : r.lufs),
                   peak: stats ? stats.max_peak_db : (r.peak === undefined ? null : r.peak),
-                  at: Qt.formatTime(new Date(), "hh:mm") }
+                  stats: stats || null, at: Qt.formatTime(new Date(), "hh:mm") }
         versions = versions.concat([v]); versionSel = versions.length - 1
         studio.toast("Versión de master en Rebobinado: " + v.name)
         return versionSel
@@ -220,7 +262,7 @@ QtObject {
         studio.setMaster(v.pos)
         studio.setMasterProcessing(v.drive, v.tone, v.limiter)
         versionSel = i
-        masterStats = v.kind === "auto" ? masterStats : null
+        masterStats = v.stats || null
         studio.refreshRacks()
         return true
     }

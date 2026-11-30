@@ -1,5 +1,9 @@
 # Qué le falta a AllForOne para competir con Pro Tools (23-11-2026)
 
+> Revisión del 27-11-2026: este texto conserva el diagnóstico histórico del 23-11; NO es la lista actual de tareas. Los lotes posteriores de Claude implementaron entrada/grabación MIDI y cuantización (G2), multipista/punch/tomas (G3), sidechain (G4), consolidación/congelación (G5), VCA (G6), metrónomo y bucle (G1), piano roll y edición vocal. Se está verificando su integración y corrigiendo regresiones. Ver [ESTADO_ACTUAL.md](ESTADO_ACTUAL.md) y [TAREAS.md](TAREAS.md).
+
+> Siguen siendo propuestas de evolución, sin considerarlas entregadas: comping por fragmentos, pre-roll/cuenta atrás, matriz de E/S, deshacer global, Trim/automatización de envíos, pruebas de carga 64–128 pistas, CLAP/AAF/OMF, vídeo/SMPTE, multicanal, superficies de control e historial de sesiones. No duplicar funciones de los lotes G para atender este listado antiguo.
+
 Revisión del código real (motor `native/src`, puente `bridge.py`, interfaz `qml/`), no de la
 documentación. Cada punto dice qué hay hoy y qué haría falta. Orden: lo que un ingeniero echa de
 menos en la primera hora de trabajo va primero.

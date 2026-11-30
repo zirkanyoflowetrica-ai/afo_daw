@@ -16,3 +16,12 @@ EXE/
 .cache/
 release/
 AllForOne.lnk
+# Distribuciones generadas del ecosistema
+Programs/
+/TrainingM.exe
+/AFHub.exe
+/AllForOne.exe
+
+# AF Hub: paquetes y catálogo generados
+/HubPackages/
+/HubCatalog/

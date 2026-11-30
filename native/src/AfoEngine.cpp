@@ -114,6 +114,15 @@ struct LocalPropertyStorage : public te::PropertyStorage
 // AllForOne no tiene la interfaz de Tracktion y el motor se usa desde un solo hilo
 struct AfoUIBehaviour : public te::UIBehaviour
 {
+    juce::String lastWarning;
+    void showWarningMessage (const juce::String& message) override
+    {
+        lastWarning << (lastWarning.isEmpty() ? "" : "\n") << message;
+    }
+    void showWarningAlert (const juce::String& title, const juce::String& message) override
+    {
+        lastWarning = title + ": " + message;
+    }
     void runTaskWithProgressBar (te::ThreadPoolJobWithProgress& t) override
     {
         while (t.runJob() == juce::ThreadPoolJob::jobNeedsRunningAgain) {}
@@ -1494,6 +1503,8 @@ TrackInfo Engine::consolidateTrack (int trackId, const std::string& outPath)
 std::string Engine::freezeTrack (int trackId, bool on)
 {
     requireMessageThread();
+    auto& ui = static_cast<AfoUIBehaviour&> (impl->engine->getUIBehaviour());
+    ui.lastWarning.clear();
     auto& s = impl->slot (trackId);
     auto& t = *s.track;
     if (on == t.isFrozen (te::Track::individualFreeze))
@@ -1519,7 +1530,7 @@ std::string Engine::freezeTrack (int trackId, bool on)
         {
             t.setFrozen (false, te::Track::individualFreeze);
             t.removeFreezePoint();
-            return "No se pudo congelar la pista";
+            return ui.lastWarning.isNotEmpty() ? toStd (ui.lastWarning) : "No se pudo congelar la pista";
         }
     }
     else
@@ -2182,6 +2193,8 @@ void Engine::disarm()
 std::string Engine::startRecording()
 {
     requireMessageThread();
+    auto& ui = static_cast<AfoUIBehaviour&> (impl->engine->getUIBehaviour());
+    ui.lastWarning.clear();
     if (impl->armedTrack == 0 || (impl->armedInput == nullptr && impl->armedMidi == nullptr))
         return "Arma una pista primero";
     auto& t = impl->edit->getTransport();
@@ -2214,8 +2227,22 @@ std::string Engine::startRecording()
     impl->recordStart = t.getPosition().inSeconds();
     t.record (false, false);
     impl->attachMasterMeter();
+    if (ui.lastWarning.isNotEmpty())
+    {
+        t.stop (false, false);
+        return toStd (ui.lastWarning);
+    }
     if (! t.isRecording())
         return "Tracktion no pudo empezar a grabar (¿dispositivo cerrado?)";
+    for (const auto& [id, dev] : impl->armedSet)
+    {
+        auto* input = dev != nullptr ? impl->instanceFor (dev) : nullptr;
+        if (input == nullptr || input->getRecordingFile (impl->slot (id).track->itemID) == juce::File())
+        {
+            t.stop (true, false);
+            return "Tracktion no abrió el archivo de toma para " + impl->slot (id).info.name;
+        }
+    }
     return {};
 }
 

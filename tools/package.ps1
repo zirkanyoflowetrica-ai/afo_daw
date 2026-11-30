@@ -50,9 +50,17 @@ function Run-Native($exe, [string[]]$argList) {
 function Stop-AllForOne {
     # Solo la aplicacion (AllForOne.exe o «python -m allforone»), nunca otros Python del proyecto:
     # el 23-11-2026 esto cerro una bateria de pytest a medias.
-    $procs = Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe' OR Name='AllForOne.exe'" -ErrorAction SilentlyContinue |
+    try {
+    $procs = Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe' OR Name='AllForOne.exe'" -ErrorAction Stop |
         Where-Object { $_.ExecutablePath -and (($_.Name -eq 'AllForOne.exe' -and $_.ExecutablePath -like "$Root\*") -or
                        ($_.CommandLine -like '*-m allforone*' -and $_.CommandLine -notlike '*pytest*')) }
+    } catch {
+        # CIM puede estar restringido. No detener Python sin poder comprobar su comando.
+        $procs = @(Get-Process -Name AllForOne -ErrorAction SilentlyContinue |
+            Where-Object { $_.Path -and $_.Path.StartsWith($Root + '\', [StringComparison]::OrdinalIgnoreCase) } |
+            ForEach-Object { [pscustomobject]@{ ProcessId = $_.Id; ExecutablePath = $_.Path } })
+        Write-Host '    CIM no disponible; se comprueban solo ejecutables AllForOne de esta carpeta.'
+    }
     foreach ($p in $procs) {
         Write-Host "    Cerrando AllForOne en ejecucion: PID $($p.ProcessId) $($p.ExecutablePath)"
         Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue

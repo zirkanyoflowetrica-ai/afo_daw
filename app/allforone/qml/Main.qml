@@ -118,8 +118,8 @@ Window {
     // toman su tamaño (el de fábrica o el que eligió el usuario) si caben; en pantallas pequeñas se
     // estrechan para que la vista principal conserve al menos la mitad del ancho y del alto.
     readonly property real bodyH: height - menuBar.height - header.height - statusBar.height
-    readonly property real navW: Math.round(lu.clamp(width * 0.21, 270, 390))
-    readonly property real inspW: Math.round(lu.clamp(width * 0.25, 330, 460))
+    readonly property real navW: Math.round(lu.clamp(width * 0.18, 260, 340))
+    readonly property real inspW: Math.round(lu.clamp(width * 0.18, 280, 340))
     readonly property real detailFitH: Math.round(Math.min(detailH, Math.max(180, bodyH * 0.36)))
     property var plugins: []                   // plugins VST3 encontrados: [{id, name, vendor, instrument, path}]
     property string pluginStatus: "Aún no se han buscado plugins."
@@ -140,7 +140,7 @@ Window {
     property int fxRev: 0                      // sube cada vez que cambia una cadena de efectos
     function fxCountChanged() { fxRev++ }
     property var fxBody: null
-    function refreshRacks() { if (fxBody) fxBody.reload() }
+    function refreshRacks() { if (fxBody) fxBody.reload(); mx.refreshLanes() }
     // Valor que muestra una tira según el modo elegido (dB de pico, LUFS a corto plazo o RMS)
     function stripValue(id) {
         var l = trackLoud[String(id)]
@@ -275,7 +275,7 @@ Window {
         "edit.toolMove": function () { arrange.tool = "move" },
         "edit.toolCut": function () { arrange.tool = "cut" },
         "transport.play": function () { var r = call("togglePlay"); if (!r.ok) toast(r.error) },
-        "transport.stop": function () { call("stop"); step = -1 },
+        "transport.stop": function () { sq.stopRecording(); call("stop"); step = -1 },
         "transport.metronome": function () { setClick(!clickOn) },
         "track.midiKeys": function () { sq.midiArm(!sq.midiUid) },
         "clip.quantize": function () { sq.quantize() },
@@ -333,6 +333,7 @@ Window {
         "view.mixer": function () { view = "mixer" },
         "view.toggle": function () { view = view === "mixer" ? "arrange" : "mixer" },
         "view.lab": function () { newTrack("lab") },
+        "help.tutorial": function () { tutorialBox.open() },
         "view.dual": function () { dualWindow = !dualWindow },
         "view.nav": function () { navZ.folded = !navZ.folded },
         "view.insp": function () { inspZ.folded = !inspZ.folded },
@@ -356,6 +357,7 @@ Window {
         return true
     }
     Shortcut { sequence: "Ctrl+K"; onActivated: palette.open() }
+    Shortcut { sequence: "F1"; onActivated: tutorialBox.open() }
 
     // ---------------- tempo y tonalidad (F11): audio ⇄ proyecto, como en un DAW profesional ----------------
     // Tonalidad del proyecto: la que se ve en la cabecera; el Afinador y la IA la usan
@@ -792,6 +794,7 @@ Window {
             if (a === "add") { var nt = sq.addTrack("voz"); return { uid: nt ? nt.uid : "", id: nt ? nt.id : -1 } }
             else if (a === "punch") ok3 = sq.setPunch(b)
             else if (a === "extra") ok3 = sq.armExtra(b[0], b[1])
+            else if (a === "arm") ok3 = sq.isArmed(b) || sq.toggleRecordArm(b)
             else if (a === "take") ok3 = sq.useTake(b[0], b[1])
             else if (a === "apply") sq.applyTake(b)
             else if (a === "remove") { var ti = sq.indexOf(b); if (ti >= 0) removeTrackAt(ti) }
@@ -1020,6 +1023,7 @@ Window {
                   drums: "Batería", fx: "Efectos", tono: "Tono", afina: "Afinador", mezcla: "Mezclador" })[id] || id
     }
     function goTo(id) {
+        if (id === "cinta") id = "pista"
         if (id === "mastia") id = "fxm"                         // F6: Master automático es un dispositivo del master (Efectos)
         if (id === "antes") id = "fx"                           // F6: Antes / Después va bajo el rack en Efectos
         if (id === "fxm") { rackTrack = 0; id = "fx" }          // el master es un canal más de Efectos
@@ -1360,6 +1364,7 @@ Window {
     AiClipBox { id: aiBox; objectName: "aiClipBox"; studio: win }
     // F5: Pista nueva (Audio, Instrumento, Batería, Voz, Intérprete IA, Generar con IA, Por piezas)
     NewTrackBox { id: newBox; objectName: "newTrackBox"; studio: win }
+    TutorialBox { id: tutorialBox; objectName: "tutorialBox"; studio: win }
     // F6: Mezcla automática, orden del Mezclador (barra del Mezclador y menú Mezcla)
     MixAutoBox { id: mixBox; objectName: "mixAutoBox"; studio: win; mixer: mx }
     function newTrack(page) { newBox.openFor(page || "") }
@@ -1404,7 +1409,17 @@ Window {
                 }
                 NeoButton {
                     text: "■"; tip: "Detener y volver al principio (Mayús+Espacio)"
-                    onClicked: { if (win.engineOk) win.call("stop"); win.step = -1 }
+                    onClicked: win.runAction("transport.stop")
+                }
+                NeoButton {
+                    objectName: "recordTransport"
+                    text: sq.recording || sq.midiRec ? "Parar toma" : "Grabar"
+                    tip: "Grabar en las pistas armadas; vuelve a pulsar para guardar la toma"
+                    enabled: win.engineOk
+                    pressedState: sq.recording || sq.midiRec
+                    color: pressedState ? Theme.rec : Theme.button
+                    textColor: pressedState ? Theme.inkOnColor : Theme.ink
+                    onClicked: sq.toggleRecord()
                 }
                 NeoButton {
                     text: win.playing ? "❚❚ Pausa" : "▶ Reproducir"
@@ -1527,7 +1542,7 @@ Window {
         help: ({
             add: ["Añadir", "Cada fila crea su pista: instrumento (sintetizador del motor o VST3), batería, voz, audio o un plugin. Con «+» añades otra pista de ese tipo."],
             fxlist: ["Efectos", "Efectos nativos por categoría y tus VST3. Clic: ves qué hace. Doble clic o «Añadir a…»: lo pone al final de la cadena de la pista elegida (o del master)."],
-            audios: ["Archivos", "Cada audio crea su <b>pista</b> y su <b>tira en la consola</b>. Tipo y rol se deducen del nombre (_L, _R, _B…) y se corrigen aquí, en el Arreglo o en el Mezclador.<br><br>Quitar un audio de esta lista no borra nada de tu disco; si borras su pista, el audio sigue aquí y puedes volver a crearla."],
+            audios: ["Archivos", "Selecciona un audio para encontrar su pista en el proyecto y abrir sus ajustes en el Inspector."],
             recent: ["Inicio", "Proyectos recientes y la biblioteca: artista → álbum o single → canción. Doble clic para abrir; F4 abre Inicio en grande."]
         })
         onFoldedChanged: if (!win.loading) win.saveLayout()
@@ -1555,8 +1570,7 @@ Window {
         width: folded ? 34 : win.inspW
         foldTip: folded ? "Mostrar el inspector (Ctrl+I)" : "Plegar el inspector (Ctrl+I)"
         tabs: [["pista", "Pista", "Volumen, paneo, envíos y efectos de la pista elegida"],
-               ["master", "Master", "Sonoridad, saturación, tono, limitador y versiones del master"],
-               ["cinta", "Grabar", "Grabador de voz: entrada, monitor y tomas de la pista de voz"]]
+               ["master", "Master", "Sonoridad, saturación, tono, limitador y versiones del master"]]
         current: "pista"
         extra: srcToggle
         help: ({
@@ -1566,7 +1580,7 @@ Window {
         })
         onFoldedChanged: if (!win.loading) win.saveLayout()
         onPicked: if (!win.loading) win.saveLayout()
-        ZonePage { id: pistaPage; zid: "pista"; tint: "mezcla"; minWidth: 306; Inspector { objectName: "inspector"; studio: win; mixer: mx; shown: pistaPage.shown } }
+        ZonePage { id: pistaPage; zid: "pista"; tint: "mezcla"; minWidth: 260; Inspector { objectName: "inspector"; studio: win; mixer: mx; shown: pistaPage.shown } }
         ZonePage {
             zid: "master"; tint: "master"; minWidth: 306
             Column {
@@ -1601,7 +1615,7 @@ Window {
                 x: 12; y: 10; width: parent.width - 24; height: parent.height - 20
                 contentWidth: mixBody.width; contentHeight: mixBody.height
                 clip: true; boundsBehavior: Flickable.StopAtBounds
-                MixBody { id: mixBody; width: Math.max(mixFlick.width, 700); fitHeight: mixFlick.height; mixer: mx; studio: win }
+                MixBody { id: mixBody; objectName: "mixConsole"; width: Math.max(mixFlick.width, 700); fitHeight: mixFlick.height; mixer: mx; studio: win }
             }
         }
         DropArea {                                  // arrastrar audios desde el Explorador

@@ -5,6 +5,9 @@ Formato corto para no gastar tokens. Una línea por tarea:
 Estados: `·` libre · `>` en curso · `✓` hecho (+ hash) · `!` bloqueado (motivo ≤ 10 palabras)
 
 ## Reglas (las dos IA)
+
+**Para el usuario:** [ESTADO_ACTUAL.md](ESTADO_ACTUAL.md) resume resultados comprobados y pendientes vigentes. Las notas de prioridad antiguas al final son históricas; H1/H2/H3 son el lote activo.
+
 1. Lee SOLO este archivo, `AGENTS.md` y los archivos de tu línea. No releas docs largos ni el historial.
 2. Toca solo los archivos de tus líneas. Si necesitas uno ajeno: añade `! necesito <archivo>` y sigue con otra.
 3. Al empezar pon `>`; al terminar `✓ <hash>`. Commit en `main`: `<ID>: <qué> ` (una línea).
@@ -116,7 +119,36 @@ Hecho también: C11 perfil del equipo (la IA elige modelo y descansa la gráfica
 Hecho también: C12 «Rehacer con IA» en Pistas (divide el clip con S, pulsa el botón; Ctrl+Z lo deshace).
 Hecho también: C10 sampler nativo: los pads de Batería suenan con golpes grabados (botón «Golpes del laboratorio»).
 
+## Homologación 27-11-2026 (pedido del usuario)
+| H7 | X | > | `qml/modules/MixBody.qml`, `qml/modules/HomeView.qml`, `qml/Main.qml`, `actions.py`, `native_ui.py` | Flujo visible en el mezclador y nombres que describen el efecto real de cada acción |
+| H5 | X | > | `native/src/AfoEngine.*`, `native/src/fx/FxPlugins.h`, `native/bindings/afo_audio_module.cpp`, `app/allforone/live_mix.py`, `app/allforone/engine_host.py`, `tests/test_export_alineado.py`, `tests/test_grabacion_multipista.py`, `tests/test_live_mix.py`, `tests/test_proyectos_completos.py` | Diagnosticar y corregir fallos reales de grabación, persistencia y análisis de instrumentos; pruebas musicales sin sustituir resultados |
+| H6 | X | > | `docs/COMPETIR_CON_PRO_TOOLS.md`, `docs/ESTADO_ACTUAL.md`, `docs/TAREAS.md`, `tools/verify_tutorial.py`, `tools/diagnose_tutorial.py` | Revisar MD de Claude, distinguir pendientes vigentes de históricos; ejecutar y documentar cada proceso |
+| H4 | X | > | `tools/package.ps1` | Empaquetar cambios; detección de procesos compatible con equipos sin acceso CIM; conservar EXE anterior si falla autoprueba |
+| H3 | X | > | `app/allforone/qml/` (grabación integrada), `docs/ESTADO_ACTUAL.md`, `docs/GUIA_DISENO_INTERFAZ.md`, `docs/HOMOLOGACION.md`, `tests/test_homologacion.py` | Armar desde pistas, entrada y monitor en Inspector, transporte común; documentación de pendientes y UMC22 con límites reales |
+| H1 | X | > | `app/allforone/qml/`, `app/allforone/actions.py`, `app/allforone/native_ui.py`, `templates/`, `docs/HOMOLOGACION.md`, `docs/TUTORIAL.md`, `tools/create_tutorial.py`, `tools/verify_tutorial.py`, `tests/test_homologacion.py`, `app/allforone/assets/`, `tools/` (icono), `datos/tutorial/` | Unificar entradas y estados sin reescribir DSP; identidad coherente; tutorial con audio y voces locales, mezcla/master reales; autoprueba y recorrido documentados |
+| H2 | X | > | `app/allforone/bridge.py` (fuentes vigentes de mezcla), `tests/test_homologacion.py`, `data/tutorial/Horizonte/`, `tools/build_brand_icon.py`, `tools/restyle_homologacion.py` | Las tomas vigentes y las pistas duplicadas se mezclan sin sesiones paralelas; regresión real |
 
 ## Ecosistema · 28-11-2026
 | ID | dueño | estado | archivos | hecho cuando |
 | ECO-01 | X | ✓ c9b3691 | `app/afcore/`, `app/training_m/`, `app/af_hub/`, `tests/test_ecosystem.py`, `Documentation/`, `CLAUDE.md`, `TrainingM.bat`, `AFHub.bat`, `AGENTS.md` (solo apéndice), `docs/TAREAS.md` (solo apéndice) | Núcleo y ejercicios iniciales, instalación local verificada con activación atómica, regresiones registradas y relevo; no equivale al producto completo |
+| ECO-02 | X | > | `app/afcore/`, `app/training_m/`, `app/af_hub/`, `app/AFEcosystem.py`, `tools/package_ecosystem.ps1`, `tools/ecosystem_launcher.cpp`, `tests/test_ecosystem*.py`, `Documentation/`, `app/allforone/qml/modules/MixBody.qml` (altura, conservar resto), `tools/verify_ecosystem.py`, `installer/` (nuevos), `.gitignore` (apéndice), `Resources/Packages/paleta-inicial/`, `TrainingM.bat` y `AFHub.bat` (retirados), `docs/TAREAS.md` (apéndice) | Ejecutables reales, recorrido de usuario en ambas apps, ejercicios auditivos, progreso y gestión gráfica probados; cerrar fallos y registrar límites pendientes |
+| ECO-03 | X | > | `app/training_m/`, `app/afcore/audio.py`, `tools/package_ecosystem.ps1`, `tools/ecosystem_launcher.cpp`, `installer/Ecosystem.iss`, `tests/test_vocal_training.py`, `Documentation/` | Entrenador vocal visible y funcional, selección de entrada, progreso por nota y paquete validado |
+
+## Cantoria · 29-11-2026
+| ID | dueño | estado | archivos | hecho cuando |
+|---|---|---|---|---|
+| VOZ-01 | X | ✓ lote inicial | cantoria/ (nuevo), app/af_hub/ (entrada Cantoria), app/training_m/__main__.py (redirigir), Documentation/ (apéndices), TrainingM.exe y Cantoria.exe (launchers) | Academia unificada de voz y canto, DSP C++ independiente, pruebas sintéticas y paquete; conservar DAW y datos previos |
+
+
+| VOZ-02 | X | ✓ lote de archivo y entrada | cantoria/ (entrada y archivos), pruebas y Documentation/ (apéndice) | Localizar señal vocal del WAV real, verificar analizador y captura disponible, conservar original y registrar evidencia |
+
+
+| UX-01 | X | ✓ lote visual aplicado | cantoria/ (experiencia visual, documentación, pruebas y paquete), Documentation/ (apéndices) | Diseño previo visible, recorrido guiado de canto aplicado, controles avanzados fuera del inicio y validación visual/funcional |
+
+
+| EX-01 | X | ✓ ejercicios y Libre | cantoria/ (ejercicios por escala, editor, presentación, pruebas y paquete), Documentation/ (apéndices) | Predeterminados por escala, editor personal con guardado y reproducción reales, pulido visual, pruebas y distribución verificadas |
+
+
+| HUB-01 | X | ✓ launcher e instalador | afhub/ (nuevo), AFHub.exe (launcher con respaldo), cantoria/package.ps1 e installer.iss (preservar Hub), .gitignore y Documentation/ (apéndices) | Launcher visual con instalación y apertura reales, paquetes offline, instalador con identidad visual y pruebas de conservación de datos |
+
+

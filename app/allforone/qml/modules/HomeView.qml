@@ -159,9 +159,11 @@ Rectangle {
         x: 16; y: 14; width: parent.width - 32; spacing: 12
         Row {
             width: parent.width; spacing: 12
-            Text { id: homeTitle; text: "Inicio"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 22; font.weight: 700 }
-            Text { anchors.baseline: homeTitle.baseline; text: "Biblioteca: artista → álbum o single → canción. Doble clic en una canción para abrirla."
-                   color: Theme.ink; opacity: 0.85; font.family: Theme.font; font.pixelSize: 13 }
+            Image { source: "../assets/brand.svg"; width: 36; height: 36; sourceSize.width: 72; sourceSize.height: 72 }
+            Text { id: homeTitle; text: "AllForOne"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 22; font.weight: 700 }
+            Text { anchors.baseline: homeTitle.baseline; text: "Una idea. Todo un sonido."
+                   color: Theme.inkDim; font.family: Theme.font; font.pixelSize: 13 }
+            NeoButton { text: "Aprender · F1"; fontSize: 12; tip: "Crear, mezclar y masterizar con el proyecto Horizonte"; onClicked: root.studio.runAction("help.tutorial") }
         }
         Row {
             id: cols
@@ -207,10 +209,10 @@ Rectangle {
                     NeoButton { text: "Abrir canción"; fontSize: 12; padY: 3; enabled: !!root.song; opacity: enabled ? 1 : 0.5
                                 color: Theme.accent; textColor: Theme.inkOnAccent; tip: "Abrir la canción elegida (o doble clic en ella)"
                                 onClicked: root.openSong(root.song) }
-                    NeoButton { text: "Proyecto suelto"; fontSize: 12; padY: 3
+                    NeoButton { text: "Nuevo proyecto"; fontSize: 12; padY: 3
                                 tip: "Empezar sin artista ni canción (se guarda donde elijas)"
                                 onClicked: { root.pj.newLoose(); root.studio.view = "arrange" } }
-                    NeoButton { text: "Abrir .afo…"; fontSize: 12; padY: 3; tip: "Abrir un proyecto de cualquier carpeta (Ctrl+O)"
+                    NeoButton { text: "Abrir proyecto…"; fontSize: 12; padY: 3; tip: "Abrir un proyecto de cualquier carpeta (Ctrl+O)"
                                 onClicked: { if (root.pj.open("")) root.studio.view = "arrange" } }
                     NeoButton { visible: root.studio && root.studio.tracks.length > 0; text: "Volver al proyecto"; fontSize: 12; padY: 3
                                 tip: "Seguir con el proyecto abierto (F5)"; onClicked: root.studio.view = "arrange" }

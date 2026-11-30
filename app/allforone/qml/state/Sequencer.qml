@@ -117,7 +117,7 @@ QtObject {
         var c = Object.assign({}, act); c[t.type] = t.uid; act = c
         studio.selected = a.length - 1
         if (isSynth(t)) update(t.uid)
-        if (t.type === "voz") arm()
+        if (t.type === "voz") { armedUid = t.uid; arm() }
     }
     // Pista del motor con el sintetizador (−1 si el motor no está disponible)
     function engineTrack(t) {
@@ -169,11 +169,13 @@ QtObject {
         studio.selected = i
         studio.followSelection(t)
         if (act[t.type] !== undefined) { var c = Object.assign({}, act); c[t.type] = t.uid; act = c }
-        if (t.type === "voz") arm()
         if (t.type === "inst" && midiUid && midiUid !== t.uid && !midiRec) midiArm(true)   // G2: el teclado sigue a la pista elegida
     }
     function forget(t) {
-        if (t.type === "voz" && t.uid === armedUid) { if (recording) stopTake(true); armedUid = "" }
+        if (t.uid === armedUid) {
+            if (recording) stopTake(false)
+            studio.call("recArm", -1, "", false); armedUid = ""; extraUids = []
+        }
         if (extraUids.indexOf(t.uid) >= 0) extraUids = extraUids.filter(function (x) { return x !== t.uid })   // G3
         if (t.uid === midiUid) { if (midiRec) { midiRec = false; studio.call("recStop", true) } studio.call("midiArm", -1); midiUid = "" }
         if ((isSynth(t) || t.type === "voz" || t.type === "aux") && t.id >= 0) studio.call("removeTrack", t.id)
@@ -195,8 +197,8 @@ QtObject {
     // Arma la pista de voz activa en la entrada elegida; sin pista o con el módulo quitado, desarma
     function arm() {
         if (!studio.engineOk || recording || midiUid) return
-        var t = active("voz")
-        if (!t || t.id < 0 || studio.hidden.cinta) {
+        var t = trackOf(armedUid)
+        if (!t || t.id < 0) {
             if (armedUid) studio.call("recArm", -1, "", false)
             armedUid = ""; return
         }
@@ -218,7 +220,7 @@ QtObject {
     function armExtra(uid, on) {
         if (!studio.engineOk || recording) return false
         var t = trackOf(uid)
-        if (!t || t.type !== "voz" || t.id < 0) return false
+        if (!t || ["voz", "audio", "ia"].indexOf(t.type) < 0 || t.id < 0) return false
         if (uid === armedUid) {
             if (!on) studio.toast("«" + t.name + "» es la pista activa: elige otra en las pestañas para soltarla")
             return !!on
@@ -231,6 +233,38 @@ QtObject {
         return true
     }
     function isArmed(uid) { return uid === armedUid || extraUids.indexOf(uid) >= 0 }
+    function toggleRecordArm(uid) {
+        if (recording || midiRec) return false
+        var t = trackOf(uid)
+        if (!t || t.id < 0 || t.frozen) return false
+        if (t.type === "inst") {
+            var a = Object.assign({}, act); a.inst = uid; act = a
+            return midiArm(midiUid !== uid)
+        }
+        if (["audio", "voz", "ia"].indexOf(t.type) < 0) return false
+        if (isArmed(uid)) {
+            if (uid !== armedUid) return armExtra(uid, false)
+            var r = studio.call("recArm", -1, "", false)
+            if (!r.ok) { studio.toast(r.error); return false }
+            armedUid = ""; extraUids = []
+            return true
+        }
+        if (midiUid) { studio.call("midiArm", -1); midiUid = "" }
+        if (armedUid) return armExtra(uid, true)
+        armedUid = uid; arm()
+        return armedUid === uid
+    }
+    function toggleRecord() {
+        if (recording) { stopTake(false); return }
+        if (midiRec) { midiStop(); return }
+        if (midiUid) { midiStart(); return }
+        if (!armedUid) { studio.toast("Arma una pista con su botón REC antes de grabar"); return }
+        startTake()
+    }
+    function stopRecording() {
+        if (recording) stopTake(false)
+        if (midiRec) midiStop()
+    }
     function setPunch(on) {
         if (!studio.engineOk) return false
         if (on && !studio.loopSet) { studio.toast("Marca primero el tramo arrastrando en la regla del Arreglo: el punch graba solo ahí"); return false }
@@ -260,8 +294,8 @@ QtObject {
     function setInput(v) { input = v; arm() }
     function setMonitor(b) { monitor = b; arm() }
     function startTake() {
-        var t = active("voz")
-        if (!t) { studio.toast("Crea una pista de voz primero"); return }
+        var t = trackOf(armedUid) || active("voz")
+        if (!t) { studio.toast("Arma una pista de audio primero"); return }
         if (recording) return
         if (armedUid !== t.uid) arm()
         if (armedUid !== t.uid) {
@@ -479,6 +513,20 @@ QtObject {
     // extra = { now: archivo nuevo, takes, take } para que Ctrl+Z y Ctrl+Y devuelvan también las tomas
     signal sourceReplaced(string uid, string previous, var clips, var extra)
     function takeState(t) { return { takes: t && t.takes ? t.takes : [], take: t && t.take ? t.take : 0 } }
+    // Las variantes arrastradas del laboratorio usan las mismas tomas que Rehacer y Alinear.
+    function useSourceTake(uid, path, label) {
+        var t = trackOf(uid)
+        if (!t || t.frozen) { studio.toast("Descongela la pista antes de cambiar su toma"); return false }
+        var before = t.aclips || []
+        var r = studio.call("trackSetSource", t.id, path)
+        if (!r.ok) { studio.toast(r.error); return false }
+        replace(uid, { aclips: r.clips, peaks: r.track.peaks || [], len: r.track.length_seconds || t.len })
+        var st = addTake(uid, r.previous, before, label, path, r.clips)
+        sourceReplaced(uid, r.previous, before, { now: path, takes: st.takes, take: st.take })
+        studio.markDirty()
+        studio.toast(t.name + ": " + label + " (toma nueva; Ctrl+Z para deshacer)")
+        return true
+    }
     // Añade la toma que acaba de entrar (la pista ya suena con ella); devuelve el estado de antes
     function addTake(uid, prevSource, prevClips, name, path, clips) {
         var t = trackOf(uid)

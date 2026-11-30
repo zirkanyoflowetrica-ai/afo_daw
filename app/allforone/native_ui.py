@@ -493,7 +493,7 @@ def _g3_checks(rep, window, host, lay) -> None:
     a = lay("rec", "add")
     b = lay("rec", "add")
     page = lay("goto", "cinta")                            # el Grabador, en el Inspector
-    row = window.findChild(QObject, "armRow")
+    row = window.findChild(QObject, "trackRecordArm")
     st = lay("rec")
     if st["inputs"]:
         x = lay("rec", "extra", [a["uid"], True])
@@ -506,10 +506,7 @@ def _g3_checks(rep, window, host, lay) -> None:
     else:
         rep.add("G3: sin entradas en este dispositivo: armar varias pistas se prueba en tests/test_grabacion_multipista.py", "info")
     if row is not None:
-        voz = row.property("voz")
-        voz = voz.toVariant() if hasattr(voz, "toVariant") else voz
-        rep.check("G3: con dos pistas de voz se ve la fila «Grabar en:»", bool(row.property("visible")),
-                  {"pistas de voz": len(voz or []), "página": page})
+        rep.check("G3: el armado se muestra en el Inspector de la pista", bool(row.property("visible")), {"página": page})
     folder = Path(tempfile.mkdtemp(prefix="afo_tomas_"))
     sr, files = 48000, []
     for i, f in enumerate((220.0, 330.0)):
@@ -693,8 +690,8 @@ def _f6_checks(rep, app, host, window, call, snap) -> None:
     box = window.findChild(QObject, "mixAutoBox")
     lay("close")
     rep.check("F6: «Mezcla automática…» y «A/B» en la barra del Mezclador abren la orden con sus ajustes; el Inspector sin Asistente IA",
-              s0["box"] and s0["view"] == "mixer" and "Mezcla automática…" in s0["bar"] and "A/B: con mezcla auto" in s0["bar"]
-              and s0["insp"] == ["pista", "master", "cinta"] and box is not None,
+              s0["box"] and s0["view"] == "mixer" and "Mezcla automática…" in s0["bar"] and "Efectos automáticos activos" in s0["bar"]
+              and s0["insp"] == ["pista", "master"] and box is not None,
               {"barra": s0["bar"], "inspector": s0["insp"], "diálogo": s0["box"]})
     rep.check("F6: los efectos de la mezcla automática llevan la marca «IA» en las tiras y A/B los puentea y los vuelve a activar",
               s0["autoAll"] > 0 and s0["autoOn"] == s0["autoAll"]
@@ -737,6 +734,7 @@ def build_native_window(host):
     ctx.setContextProperty("afo", bridge)
     ctx.setContextProperty("layoutStore", store)
     ctx.setContextProperty("appVersion", __version__)
+    ctx.setContextProperty("tutorialFolder", str(paths.app_root() / "data" / "tutorial" / "Horizonte").replace("\\", "/"))
     engine.load(QUrl.fromLocalFile(str(qml_dir() / "Main.qml")))
     roots = engine.rootObjects()
     if not roots:
@@ -903,7 +901,9 @@ def _native_daw_checks(rep, app, host, window, bridge, track_id) -> None:
     zi = lay("fold", "insp", True)
     zd = lay("fold", "detail", True)
     rep.check("plegar navegador, inspector y detalle agranda la vista principal",
-              zi["principal"]["w"] > z0["principal"]["w"] + 600 and zd["principal"]["h"] > z0["principal"]["h"] + 100
+              abs((zi["principal"]["w"] - z0["principal"]["w"])
+                  - (z0["navegador"]["w"] - zi["navegador"]["w"] + z0["inspector"]["w"] - zi["inspector"]["w"])) < 3
+              and zd["principal"]["h"] > z0["principal"]["h"] + 100
               and zf["navegador"]["w"] < 40 and lay("overlaps") == [], {"antes": z0["principal"], "después": zd["principal"]})
     for k in ("nav", "insp", "detail"):
         lay("fold", k, False)
@@ -1070,8 +1070,8 @@ def _native_daw_checks(rep, app, host, window, bridge, track_id) -> None:
     ac = lay("actions")
     rep.check("órdenes: cada orden del registro hace algo en la interfaz y no hay órdenes fuera del registro",
               ac["ids"] and not ac["missing"] and not ac["extra"], {"sin hacer": ac["missing"], "fuera": ac["extra"]})
-    rep.check("barra de menús Archivo · Editar · Transporte · Pista · Clip · Mezcla · Scripts · Ver",
-              ac["menus"] == ["Archivo", "Editar", "Transporte", "Pista", "Clip", "Mezcla", "Scripts", "Ver"], ac["menus"])
+    rep.check("barra de menús con Ayuda y tutorial",
+              ac["menus"] == ["Archivo", "Editar", "Transporte", "Pista", "Clip", "Mezcla", "Scripts", "Ver", "Ayuda"], ac["menus"])
     rep.check("clic derecho: la IA vive en el clip y en la pista (Rehacer, Versión, Alinear, Tono, Separar)",
               {"clip.repaint", "clip.cover", "clip.align", "clip.pitch", "clip.stems"} <= set(ac["clip"])
               and {"track.stems", "track.generate", "track.effects"} <= set(ac["track"]), {"clip": ac["clip"], "pista": ac["track"]})
@@ -1350,7 +1350,7 @@ def run_native_selftest(app, host, report_path: str | None, screenshot_path: str
                                   Q_ARG("QVariant", None), Q_ARG("QVariant", None))
     ids = sorted((pv.toVariant() if hasattr(pv, "toVariant") else pv) or [])
     rep.check("cada módulo tiene su sitio: páginas en las zonas y la consola como vista Mezclador",
-              ids == sorted(["add", "fxlist", "audios", "recent", "pista", "master", "cinta", "piano",
+              ids == sorted(["add", "fxlist", "audios", "recent", "pista", "master", "piano",
                              "inst", "drums", "fx", "tono", "afina"]), ids)
     rep.check("motor conectado desde QML", bool(prop("engineOk")))
     _native_home_checks(rep, app, host, window, bridge, startup=True)   # lo demás de Inicio, al final: deja el proyecto vacío
@@ -1914,6 +1914,8 @@ def _native_sequencer_checks(rep, app, host, window, prop) -> None:
                 if not err and host.engine.record_inputs():
                     break
     if host.engine.record_inputs() and host.engine.device_info().get("open"):
+        QMetaObject.invokeMethod(window, "layoutCommand", Q_RETURN_ARG("QVariant"),
+                                 Q_ARG("QVariant", "rec"), Q_ARG("QVariant", "arm"), Q_ARG("QVariant", voz["uid"]))
         _wait(app, lambda: host.engine.record_state()["armed_track"] == voz["id"], 3, host)   # la interfaz vuelve a armar
         rs = host.engine.record_state()
         rep.check("la pista de voz queda armada en una entrada real", rs["armed_track"] == voz["id"], rs["input"])

@@ -25,10 +25,10 @@ Rectangle {
         color: Theme.veil(Theme.device)
     }
 
-    property var lanes: ({})                  // id de pista (0 = master) → {inserts, lanes}
+    readonly property var lanes: studio && studio.mixer ? studio.mixer.lanes : ({})
     property var closed: ({})                 // uid → carriles de automatización plegados
     property real pps: 8                      // píxeles por segundo
-    readonly property int headW: 260
+    readonly property int headW: Math.max(180, Math.min(220, width * 0.24))
     readonly property int rowH: 70
     readonly property int laneH: 58
     readonly property real beat: 60 / Math.max(40, studio ? studio.bpm : 96)
@@ -56,12 +56,7 @@ Rectangle {
     readonly property var auxes: (studio ? studio.tracks : []).filter(function (t) { return t.type === "aux" && t.id >= 0 })
 
     function refresh() {
-        if (!studio || !studio.engineOk || !visible) return
-        var ids = studio.tracks.filter(function (t) { return t.id >= 0 }).map(function (t) { return t.id })
-        ids.push(0)
-        var r = studio.call("dawLanes", JSON.stringify(ids))
-        if (!r.ok) return
-        lanes = r.tracks
+        if (studio && studio.mixer && visible) studio.mixer.refreshLanes()
     }
     function addAux() {
         var t = studio.seq.addTrack("aux")
@@ -844,6 +839,16 @@ Rectangle {
                             Row {
                                 x: btns.width - width
                                 spacing: 4
+                                NeoButton {
+                                    visible: !trk.master && ["voz", "audio", "ia", "inst"].indexOf(trk.t.type) >= 0
+                                    text: "REC"; padX: 4; padY: 3; fontSize: 11; shadow: 2
+                                    pressedState: root.studio.seq.isArmed(trk.t.uid) || root.studio.seq.midiUid === trk.t.uid
+                                    color: pressedState ? Theme.rec : Theme.button
+                                    textColor: pressedState ? Theme.inkOnColor : Theme.ink
+                                    enabled: !root.studio.seq.recording && !root.studio.seq.midiRec && !trk.t.frozen
+                                    tip: "Armar esta pista para grabar; entrada y monitor en el Inspector"
+                                    onClicked: root.studio.seq.toggleRecordArm(trk.t.uid)
+                                }
                                 NeoButton { visible: !trk.master; text: "M"; padX: 6; padY: 3; fontSize: 12; shadow: 2
                                             pressedState: !!trk.t.mute
                                             color: trk.t.mute ? Theme.pressedBg : Theme.button; textColor: trk.t.mute ? Theme.pressedInk : Theme.ink
@@ -852,9 +857,12 @@ Rectangle {
                                             pressedState: !!trk.t.solo
                                             color: trk.t.solo ? Theme.accent : Theme.button; textColor: trk.t.solo ? Theme.inkOnAccent : Theme.ink
                                             tip: "Solo: escuchar solo esta pista (y las demás en solo)"; onClicked: root.studio.toggleTrackFlag(trk.t.uid, "solo") }
+                            }
+                            Row {
+                                x: btns.width - width; spacing: 4
                                 NeoButton { visible: !trk.master
                                             readonly property string m: trk.inf.mode || "read"
-                                            text: m === "read" ? "R" : m === "touch" ? "T" : m === "latch" ? "L" : "W"
+                                            text: m === "read" ? "Read" : m === "touch" ? "Touch" : m === "latch" ? "Latch" : "Write"
                                             padX: 6; padY: 3; fontSize: 12; shadow: 2
                                             pressedState: m !== "read"
                                             color: m === "read" ? Theme.button : m === "write" ? Theme.pressedBg : Theme.accent
@@ -865,16 +873,12 @@ Rectangle {
                                             text: (root.isOpen(trk.t) ? "▾ " : "▸ ") + "∿ " + trk.inf.lanes.length; padX: 6; padY: 3; fontSize: 12; shadow: 2
                                             tip: "Mostrar u ocultar sus " + trk.inf.lanes.length + " curvas de automatización"
                                             onClicked: root.toggleOpen(trk.t) }
-                            }
-                            Row {
-                                visible: !trk.master
-                                x: btns.width - width
-                                spacing: 4
                                 NeoButton { visible: !!trk.t.frozen; objectName: "frozenBtn"; text: "❄"; padX: 6; padY: 3; fontSize: 12; shadow: 2
                                             pressedState: true; color: Theme.pressedBg; textColor: Theme.pressedInk
                                             tip: "Congelada: suena su audio con el instrumento y los efectos ya aplicados (no gastan CPU); el fader, el paneo y los envíos siguen vivos. Clic: descongelar para editarla"
                                             onClicked: root.studio.seq.freeze(trk.t.uid, false) }
                                 NeoButton { text: "✕"; padX: 6; padY: 3; fontSize: 12; shadow: 2; confirm: "¿Quitar?"
+                                            visible: !trk.master
                                             tip: "Quitar la pista (y su canal y efectos). Pide confirmación"
                                             onClicked: { var i = root.studio.seq.indexOf(trk.t.uid); if (i >= 0) root.studio.removeTrackAt(i) } }
                             }

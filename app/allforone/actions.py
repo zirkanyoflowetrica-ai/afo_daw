@@ -10,9 +10,10 @@ derecho), ai (True: lo hace la IA en tu equipo; lleva la marca «IA»).
 """
 from __future__ import annotations
 
-MENUS = ("Archivo", "Editar", "Transporte", "Pista", "Clip", "Mezcla", "Scripts", "Ver")
+MENUS = ("Archivo", "Editar", "Transporte", "Pista", "Clip", "Mezcla", "Scripts", "Ver", "Ayuda")
 
 _A = [
+    ("help.tutorial", "Aprender con Horizonte", "Ayuda", 1, "F1", "Tutorial guiado: crear, organizar, mezclar y masterizar en una sola sesión"),
     # Archivo
     ("file.home", "Inicio: artistas y recientes", "Archivo", 1, "F4", "Vuelve a la pantalla de inicio con tus canciones"),
     ("file.open", "Abrir proyecto…", "Archivo", 1, "Ctrl+O", "Abre un proyecto .afo"),
@@ -85,8 +86,8 @@ _A = [
     # Mezcla
     ("mix.auto", "Mezcla automática…", "Mezcla", 1, "", "La IA pone faders, paneo y efectos (marca «IA») en las tiras; Ctrl+Z en el Mezclador la deshace"),
     ("mix.remix", "Volver a mezclar", "Mezcla", 1, "", "Repite la mezcla automática con los ajustes de ahora"),
-    ("mix.abA", "Escuchar sin mezcla automática (A)", "Mezcla", 2, "", "Puentea los efectos de la mezcla automática"),
-    ("mix.abB", "Escuchar con mezcla automática (B)", "Mezcla", 2, "", "Vuelve a activar los efectos de la mezcla automática"),
+    ("mix.abA", "Desactivar efectos automáticos (A)", "Mezcla", 2, "", "Conserva el volumen y el paneo de cada canal"),
+    ("mix.abB", "Activar efectos automáticos (B)", "Mezcla", 2, "", "Vuelve a activar los efectos de la mezcla automática"),
     ("mix.master", "Master automático", "Mezcla", 3, "", "La IA pone la cadena del master midiendo la mezcla (dispositivo del master en Efectos; A/B en la tira MASTER)"),
     ("mix.masterFx", "Efectos del master", "Mezcla", 3, "", "Abre la cadena de efectos del master"),
     # Ver

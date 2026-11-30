@@ -1,146 +1,58 @@
 import QtQuick
-import QtQuick.Shapes
 import "../theme"
 import "../controls"
-import "../state/mixdata.js" as MD
 
-// Módulo Audios: cada audio crea su pista y su tira. Tipo y rol editables.
+// Medios de las pistas del proyecto, no otra sesión ni otra lista de mezcla.
 Column {
     id: root
     property var mixer
-    property bool dropOver: false
-    width: parent ? parent.width : 600
-    spacing: 0
-
-    readonly property int missing: root.mixer.items.filter(function (i) { return i.trackId < 0 }).length
-
-    Row {                                       // .vst
-        width: root.width; spacing: 10
-        bottomPadding: 10
-        Lcd { id: count; text: (root.mixer.items.length < 10 ? "0" : "") + root.mixer.items.length + "/30"; anchors.verticalCenter: parent.verticalCenter }
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "audios · cada uno con su pista"
-            color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 600
-        }
-    }
-
-    Item {                                      // .afo-drop
-        width: root.width; height: dropCol.height + 24 + 10
-        Rectangle {
-            width: parent.width; height: parent.height - 10
-            color: root.dropOver ? Theme.accent : (Theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.45))
-            Rectangle { anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.width: Theme.buttonBorder
-                        border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(1, 1, 1, 0.33) }
-            Shape {
-                anchors.fill: parent
-                ShapePath {
-                    strokeColor: Theme.ink; strokeWidth: 3; fillColor: "transparent"
-                    strokeStyle: ShapePath.DashLine; dashPattern: [3, 1.7]; capStyle: ShapePath.FlatCap
-                    startX: 1.5; startY: 1.5
-                    PathLine { x: root.width - 1.5; y: 1.5 }
-                    PathLine { x: root.width - 1.5; y: dropCol.height + 24 - 1.5 }
-                    PathLine { x: 1.5; y: dropCol.height + 24 - 1.5 }
-                    PathLine { x: 1.5; y: 1.5 }
-                }
-            }
-            Column {
-                id: dropCol
-                y: 12; width: parent.width
-                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: '<font face="Segoe UI Symbol">⬇</font> Arrastra aquí tus audios'; textFormat: Text.RichText
-                       color: root.dropOver ? Theme.inkOnAccent : Theme.ink; font.family: Theme.font; font.pixelSize: 15; font.weight: 700 }
-                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; topPadding: 2
-                       text: "WAV · AIFF · FLAC · OGG · MP3 — hasta 30"
-                       color: root.dropOver ? Theme.inkOnAccent : Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 500 }
-            }
-        }
-    }
-
-    Flow {                                      // .tb
-        width: root.width; spacing: 6; bottomPadding: 10 + 3
-        NeoButton { text: "+ Audios"; onClicked: root.mixer.addFromDialog() }
-        NeoButton { text: root.mixer.reference ? "↺ Referencia: " + root.mixer.reference.name : "+ Referencia (opcional)"; onClicked: root.mixer.pickReference() }
-        NeoButton { visible: root.missing > 0; text: "⇢ Crear " + root.missing + " pista(s)"; onClicked: root.mixer.makeMissing() }
-        NeoButton { visible: root.mixer.items.length > 0; text: "Vaciar lista"; onClicked: root.mixer.clear() }
-    }
-
-    Rectangle {                                 // .afo-stems
-        width: root.width
-        height: Math.min(260, list.height + 6)
-        color: Theme.screen; border.width: Theme.border; border.color: Theme.line
-        Rectangle { anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.width: Theme.buttonBorder; border.color: Theme.screenLine; z: 2 }
-        Flickable {
-            x: 3; y: 3; width: parent.width - 6; height: parent.height - 6
-            contentHeight: list.height; clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            Column {
-                id: list
-                width: parent.width
-                Repeater {
-                    model: root.mixer.items
-                    Rectangle {                 // .afo-stem
-                        id: stem
-                        required property var modelData
-                        required property int index
-                        width: list.width; height: 34
-                        color: Theme.screenCard
-                        Rectangle { width: 8; height: parent.height; color: MD.kindColor(stem.modelData.kind, Theme.tracks) }
-                        Rectangle { y: parent.height - 2; width: parent.width; height: 2; color: Theme.line }
-                        Row {
-                            x: 14; width: parent.width - 20; height: parent.height - 2
-                            spacing: 6
-                            readonly property real nameW: Math.max(80, width - 24 - 136 - 62 - 66 - 26 - 5 * 6)
-                            Text { width: 24; anchors.verticalCenter: parent.verticalCenter
-                                   text: (stem.index < 9 ? "0" : "") + (stem.index + 1)
-                                   color: Theme.screenInk; font.family: Theme.font; font.pixelSize: 13; font.weight: 500 }
-                            Row {
-                                width: parent.nameW; spacing: 4; anchors.verticalCenter: parent.verticalCenter
-                                Text { id: nm; width: Math.min(implicitWidth, parent.width - (conv.visible ? conv.width + 4 : 0))
-                                       text: stem.modelData.name; elide: Text.ElideRight
-                                       color: Theme.screenInk; font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
-                                Rectangle { id: conv; visible: !!stem.modelData.note; width: ct.implicitWidth + 8; height: 12
-                                            anchors.verticalCenter: parent.verticalCenter; color: Theme.lcd
-                                            Text { id: ct; anchors.centerIn: parent; text: "conv."; color: Theme.inkOnColor
-                                                   font.family: Theme.font; font.pixelSize: 11; font.weight: 700 } }
-                            }
-                            Select {
-                                width: 136; anchors.verticalCenter: parent.verticalCenter
-                                options: root.mixer.data.types; current: stem.modelData.kind
-                                fontSize: 11; fontWeight: 700; padX: 4; padY: 2
-                                fill: Theme.screen; ink: Theme.screenInk
-                                onPicked: function (v) { root.mixer.setItemKind(stem.index, v) }
-                            }
-                            Select {
-                                width: 62; anchors.verticalCenter: parent.verticalCenter
-                                options: MD.ROLES; current: stem.modelData.role || "—"
-                                fontSize: 11; fontWeight: 700; padX: 4; padY: 2
-                                fill: Theme.screen; ink: Theme.screenInk; tip: MD.roleTip()
-                                onPicked: function (v) { root.mixer.setItemRole(stem.index, v) }
-                            }
-                            Text { width: 66; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight
-                                   text: stem.modelData.trackId >= 0 ? "▸ pista " + (root.trackNumber(stem.modelData.trackId)) : "sin pista"
-                                   color: Theme.screenDim; font.family: Theme.font; font.pixelSize: 11; font.weight: 500 }
-                            NeoButton { text: "✕"; fontSize: 11; padX: 5; padY: 0; shadow: 2; anchors.verticalCenter: parent.verticalCenter
-                                        tip: "Quitar " + stem.modelData.name + " de la lista (no borra el archivo)"
-                                        onClicked: root.mixer.removeItem(stem.index) }
-                        }
-                    }
-                }
-                DashedBox {
-                    visible: root.mixer.items.length === 0
-                    x: 8; width: list.width - 16; height: visible ? implicitHeight : 0
-                    strokeColor: Theme.screenInk; textColor: Theme.screenInk; fill: "transparent"
-                    text: "Sin audios todavía."
-                }
-                Item { width: 1; height: root.mixer.items.length === 0 ? 8 : 0 }
-            }
-        }
-    }
-
-
     property var studio
-    function trackNumber(id) {
-        for (var i = 0; i < studio.tracks.length; i++) if (studio.tracks[i].id === id) return i + 1
-        return "?"
+    width: parent ? parent.width : 300
+    spacing: 12
+    readonly property var media: studio ? studio.tracks.filter(function(t) {
+        return t.type === "audio" || t.type === "voz"
+    }) : []
+    Flow {
+        width: parent.width; spacing: 8
+        NeoButton { text: "Importar audio…"; fontSize: 12; tip: "Añade archivos al proyecto desde Archivo > Importar audio"
+                    onClicked: root.studio.importAudio() }
+        NeoButton { text: "Referencia…"; fontSize: 12; tip: "Elige la canción de referencia de la mezcla"
+                    onClicked: root.mixer.pickReference() }
+    }
+    Text {
+        width: parent.width; wrapMode: Text.Wrap; color: Theme.inkDim; font.family: Theme.font; font.pixelSize: 12
+        text: root.media.length ? "MEDIOS DEL PROYECTO · " + root.media.length : "Importa un audio o genera una pista. Aparecerá aquí y en el Arreglo."
+    }
+    Text {
+        visible: !!root.mixer.reference; width: parent.width; wrapMode: Text.Wrap
+        text: root.mixer.reference ? "Referencia: " + root.mixer.reference.name : ""
+        color: Theme.ink; font.family: Theme.font; font.pixelSize: 12
+    }
+    Repeater {
+        model: root.media
+        Rectangle {
+            id: card
+            required property var modelData
+            readonly property bool selected: root.studio.selTrackObj && root.studio.selTrackObj.uid === modelData.uid
+            width: root.width; height: 58; radius: Theme.radius
+            color: selected ? Theme.s3 : Theme.s2
+            border.color: selected ? Theme.focus : Theme.line
+            Column {
+                x: 12; y: 8; width: parent.width - 24; spacing: 4
+                Text { width: parent.width; elide: Text.ElideRight; text: card.modelData.name
+                       color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.bold: true }
+                Text { width: parent.width; elide: Text.ElideRight
+                       text: (card.modelData.takes && card.modelData.takes.length ? card.modelData.takes.length + " tomas · " : "") + "Seleccionar pista y efectos"
+                       color: Theme.inkDim; font.family: Theme.font; font.pixelSize: 11 }
+            }
+            MouseArea {
+                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    root.studio.selected = root.studio.tracks.findIndex(function(t) { return t.uid === card.modelData.uid })
+                    root.studio.rackTrack = card.modelData.id
+                    root.studio.goTo("pista")
+                }
+            }
+        }
     }
 }

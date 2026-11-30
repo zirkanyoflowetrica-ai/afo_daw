@@ -16,7 +16,7 @@ Column {
     spacing: 0
 
     // ---------------- inserts y envíos (del motor) ----------------
-    property var lanes: ({})                    // id de pista (0 = master) → {inserts, sends}
+    readonly property var lanes: mixer ? mixer.lanes : ({})
     function barTexts() {                       // autoprueba (F6): lo que hay en la barra del Mezclador
         var o = []
         for (var i = 0; i < barRow.children.length; i++) { var c = barRow.children[i]; if (c.visible && c.text !== undefined) o.push(String(c.text)) }
@@ -25,7 +25,9 @@ Column {
     // F6: Ctrl+Z en el Mezclador deshace la mezcla automática
     Shortcut { sequences: [StandardKey.Undo]; enabled: root.visible && !!root.mixer && !!root.mixer.undoSnap && !root.mixer.busy && !root.studio.typing
                onActivated: root.mixer.undoMix() }
-    property var sends: ({})                    // id de pista → [{aux, db, pre}]
+    readonly property var sends: {
+        var s = {}; for (var k in lanes) s[k] = lanes[k].sends || []; return s
+    }
     readonly property var auxes: (studio ? studio.tracks : []).filter(function (t) { return t.type === "aux" && t.id >= 0 })
     readonly property int sendRows: Math.min(4, auxes.length)
     readonly property int sendsH: auxes.length ? 20 + sendRows * 28 : 0
@@ -33,15 +35,7 @@ Column {
     readonly property int insertCount: { var n = 0; for (var k in lanes) n += (lanes[k].inserts || []).length; return n }
     readonly property int insertsH: 112
     function refresh() {
-        if (!studio || !studio.engineOk) return
-        var ids = studio.tracks.filter(function (t) { return t.id >= 0 }).map(function (t) { return t.id })
-        ids.push(0)
-        var r = studio.call("dawLanes", JSON.stringify(ids))
-        if (!r.ok) return
-        lanes = r.tracks
-        var s = {}
-        for (var k in r.tracks) s[k] = r.tracks[k].sends || []
-        sends = s
+        if (mixer) mixer.refreshLanes()
     }
     function info(id) { return lanes[String(id)] || { inserts: [], sends: [] } }
     // Envío de una pista a un bus: −∞ (db <= −100) lo quita
@@ -51,14 +45,11 @@ Column {
         return null
     }
     function setSend(tid, auxId, db, pre) {
-        var r = studio.call("sendSet", tid, auxId, db, pre)
-        if (!r.ok) { studio.toast(r.error); return }
-        var c = Object.assign({}, sends); c[String(tid)] = r.sends; sends = c
-        studio.dirty = true
+        return mixer.setSend(tid, auxId, db, pre)
     }
     // Posición 0..1 del nivel de envío ↔ dB (0 = apagado; resto de −48 a +6 dB)
-    function sendDb(pos) { return pos <= 0.02 ? -100 : -48 + 54 * pos }
-    function sendPos(db) { return db <= -99 ? 0 : Math.max(0.03, Math.min(1, (db + 48) / 54)) }
+    function sendDb(pos) { return mixer.sendDb(pos) }
+    function sendPos(db) { return mixer.sendPos(db) }
     function sendsTo(auxId) {
         var n = 0
         for (var k in sends) (sends[k] || []).forEach(function (e) { if (e.aux === auxId) n++ })
@@ -80,11 +71,8 @@ Column {
     Component.onCompleted: refresh()
     Connections {
         target: root.studio
-        function onFxRevChanged() { root.refresh() }
-        function onTracksChanged() { Qt.callLater(root.refresh); Qt.callLater(root.studio.refreshVcas) }   // G6: miembros del motor
-        function onEngineOkChanged() { root.refresh() }
+        function onTracksChanged() { Qt.callLater(root.studio.refreshVcas) }
     }
-    Timer { interval: 2000; repeat: true; running: root.visible && !!root.studio && root.studio.engineOk; onTriggered: root.refresh() }
 
     // ---------------- consola: CANALES / MIXER ----------------
     Rectangle {
@@ -96,13 +84,13 @@ Column {
             id: console_
             x: 3; y: 3; width: parent.width - 6
             Rectangle {                              // cabecera: título, canal en el rack y medidores
-                width: parent.width; height: 40
+                width: parent.width; height: heading.height + barRow.height + 18
                 color: Theme.panelBody
-                Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "CANALES / MIXER"; color: Theme.ink
+                Text { id: heading; x: 10; y: 5; text: "Mezclador"; color: Theme.ink
                        font.family: Theme.font; font.pixelSize: 15; font.weight: 700; font.letterSpacing: 0.6 }
-                Row {
+                Flow {
                     id: barRow
-                    anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                    x: 10; y: heading.y + heading.height + 5; width: parent.width - 20
                     spacing: 6
                     Chip {                           // F6: la mezcla automática es una orden del Mezclador
                         objectName: "mixAutoBtn"
@@ -111,10 +99,18 @@ Column {
                         onClicked: root.studio.runAction("mix.auto")
                     }
                     Chip {
+                        text: "Masterizar…"; tip: "Abre los ajustes del master en el canal de salida"
+                        onClicked: root.studio.runAction("mix.masterFx")
+                    }
+                    Chip {
+                        text: "Exportar WAV…"; tip: "Guarda lo que suena en la salida del proyecto"
+                        onClicked: root.studio.runAction("file.export")
+                    }
+                    Chip {
                         objectName: "mixAbBtn"
                         readonly property bool off: root.mixer.abState === "A"
-                        visible: root.mixer.runs > 0
-                        text: off ? "A/B: sin mezcla auto" : "A/B: con mezcla auto"
+                        visible: root.mixer.hasMixAuto
+                        text: off ? "Efectos automáticos apagados" : "Efectos automáticos activos"
                         fill: off ? Theme.pressedBg : Theme.button; ink: off ? Theme.pressedInk : Theme.ink
                         tip: "Escuchar con o sin los efectos de la mezcla automática (faders y paneo se quedan)"
                         onClicked: root.mixer.bypass(off ? "B" : "A")
@@ -184,7 +180,7 @@ Column {
                             Rectangle {
                                 x: 2; y: 2; width: parent.width - 4; height: 30; color: Theme.pc.mezcla
                                 Text { x: masterAbVis ? 6 : (parent.width - width) / 2; anchors.verticalCenter: parent.verticalCenter
-                                       readonly property bool masterAbVis: !!root.mixer.masterStats
+                                       readonly property bool masterAbVis: root.mixer.hasMasterAuto
                                        text: "MASTER"; color: Theme.inkOnColor
                                        font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
                                 Rectangle { y: parent.height; width: parent.width; height: 2; color: Theme.line }
@@ -194,7 +190,7 @@ Column {
                                 Chip {                   // F6: A/B del Master automático en la tira MASTER
                                     objectName: "masterAbBtn"
                                     readonly property bool off: root.mixer.masterAb === "A"
-                                    visible: !!root.mixer.masterStats
+                                    visible: root.mixer.hasMasterAuto
                                     x: parent.width - width - 3; y: 3
                                     text: "A/B"; fill: off ? Theme.pressedBg : Theme.button; ink: off ? Theme.pressedInk : Theme.ink
                                     tip: off ? "Sonando sin Master automático (A). Clic: con Master automático (B)" : "Sonando con Master automático (B). Clic: sin Master automático (A)"
@@ -233,8 +229,10 @@ Column {
     // F12: las tiras llenan el alto de la vista; lo que sobra alarga los faders
     property real fitHeight: 0
     readonly property real baseStripH: 384 + insertsH + sendsH
-    // en pantallas bajas los faders se acortan (hasta 60 px) antes de cortar las tiras
-    readonly property real grow: fitHeight > 0 ? Math.max(-90, Math.floor(fitHeight - 66 - baseStripH)) : 0
+    // En pantallas bajas los faders se acortan hasta 40 px antes de desplazar la consola.
+    // La cabecera puede ocupar varias filas; medir su alto real evita cortar
+    // las tiras cuando cambia el ancho, el tema o el escalado de pantalla.
+    readonly property real grow: fitHeight > 0 ? Math.max(-110, Math.floor(fitHeight - console_.children[0].height - 26 - baseStripH)) : 0
     readonly property real stripH: baseStripH + grow
     readonly property string rackName: {
         if (root.studio.rackTrack === 0) return "Master"

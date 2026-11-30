@@ -12,3 +12,26 @@ Bloqueos heredados: grabación/stems/congelación en autoprueba anterior, UMC22 
 Revisar TESTING.md para resultados actuales. ECO-01 cerrado como lote inicial con commit c9b3691 y verificaciones registradas. Las fases posteriores permanecen pendientes. No incluir cambios ajenos al preparar commit.
 
 Resultado nuevo: autoprueba AFO ejecutada, código 1; fallo de distribución del mezclador (tiras cortadas), no se tocó su QML. Ventanas nuevas cargadas y revisadas en captura. Priorizar diagnóstico del tamaño/scroll del mezclador en una tarea propia H antes de homologación final.
+
+## Relevo ECO-02 (prioridad vigente)
+El usuario exige ejecutables y ejecución real, con prioridad Training M; rechazó su apariencia inicial por no ofrecer una experiencia tipo Yousician. Se implementó una academia visual y se construyeron/ejecutaron TrainingM.exe, AFHub.exe y su instalador. Los BAT de ECO-01 se retiraron.
+Leer TESTING, CHANGELOG y el código actualizado antes de continuar. No considerar terminada toda la lista: faltan cursos completos, captura/evaluación vocal física, MIDI instrumental externo integrado, enseñanza instrumental completa, evaluación rítmica de audio, medición avanzada técnica, proyectos editables de ida/vuelta, firmas/descargas remotas y homologación AFO. La entrada actual enumera inputs=[]; se solicitó al usuario conectar micrófono/UMC22 o continuar con archivos. AFO tiene fallos actuales de autoprueba (no sustituir por un resultado anterior).
+La revisión original dirty de AFO está conservada. No confirmar archivos completos de AFO ni docs/TAREAS.md: preparar solo los fragmentos propios.
+
+## ECO-03 · Voz interactiva
+El usuario pidió una experiencia que permita escoger una entrada, escuchar y cantar frases con devolución visual. El modo Voz sustituye el flujo de archivo para esta práctica. Falta validar micrófono físico en Windows, que solo expuso la salida del televisor, y ampliar currículo vocal. No cambiar configuraciones del sistema para forzar un resultado.
+
+## VOZ-01 · 29-11-2026 · Cantoria
+Training M y Vocalis se fusionan por petición del usuario en Cantoria, academia independiente dedicada exclusivamente a voz y canto. Se retiran de la aplicación activa las otras disciplinas. AllForOne DAW se conserva. Implementación y relevo: cantoria/README.md y cantoria/docs/HANDOFF.md. Launchers Cantoria.exe, TrainingM.exe y Vocalis.exe abren una sola academia; AFHub.exe ofrece Cantoria y AllForOne. Datos/código históricos y runtime AFRuntime conservados como respaldo. Primera entrega 0.1.0, no academia completa.
+
+## VOZ-02 · Cantoria 0.1.1 · 29-11-2026
+Archivo vocal real: 3 regiones de actividad (00:20.68–01:24.36, 02:06.36–02:49.72, 02:51.36–03:01.76), 5426 ventanas / 1241 con altura. Se corrige rechazo WAV float64 y la apertura ASIO con cero canales solicitados. ASIO ahora abre 1 entrada; las pruebas recibieron silencio digital. Configuración FL Studio ASIO/canal 1 guardada; archivo recordado, selector de regiones y curva visible en laboratorio. 29 pruebas propias correctas. Relevo completo: cantoria/docs/VOICE_FILE_CHECK.md. No se convirtió el archivo en resultados ficticios de micrófono ni se modificó el original.
+
+## UX-01 · Cantoria 0.2.0 · 29-11-2026
+Se organiza y muestra una propuesta visual antes de implementar. Nueva experiencia nativa: Inicio, Aprender, Canciones, Mi voz y Progreso; práctica Escuchar→Cantar→Revisar; personalización y configuración avanzada apartadas del flujo inicial. Notas con nombres, curva real, mensajes comprensibles y recuperación sin señal sin puntuación. Se conservan los 24 módulos, grabación, MIDI, análisis del archivo real y datos. 30 pruebas pasan; recorrido y capturas normal/mínimo, contraste mínimo 6.80:1. Relevo: cantoria/docs/UX_HANDOFF.md; diseño previo: cantoria/docs/DISENO_EXPERIENCIA.md. El micrófono físico y los cursos completos continúan pendientes de validación/desarrollo.
+
+## EX-01 · Cantoria 0.3.0 · Ejercicios y Libre
+Ejercicios incorpora 15 escalas/modos y 9 patrones predeterminados, editor de notas/silencios/duraciones con deshacer, vista previa, guardado/carga SQLite y exportación MIDI. Tercera opción Libre para canción propia: guías de escala y posición de voz en directo, sin melodía obligatoria ni puntuación; toma local al detener. Presentación revisada normal/mínimo con desplazamiento cuando hace falta. 194 pruebas pasan; comprobación ASIO real recibe silencio sin inventar curva ni puntos. Detalles y relevo: cantoria/docs/EXERCISES_HANDOFF.md. Versiones anteriores y DAW conservados.
+
+## HUB-01 · AF Hub 0.4.0 · 29-11-2026
+Launcher independiente renovado, dos tarjetas con estados reales Instalar/Abrir, detección de programas existentes y vínculo manual. Instalación offline de Cantoria/AFO con paquetes incluidos, hashes, aislamiento y activación de versiones. Instalador con identidad AF propia, asistente español y accesos directos. 15 pruebas unitarias y pruebas reales de instalación/verificación de ambos programas; Cantoria empaquetado abre, AFO abre su GUI real con perfil de prueba. Instalación/apertura/desinstalación de AF Hub verificadas, datos y DAW original conservados. Paquete completo ~473 MB; sin servidor ni actualización remota ficticia. Empaquetado futuro de Cantoria deja de reemplazar AFHub.exe. Relevo: afhub/docs/HANDOFF.md.
