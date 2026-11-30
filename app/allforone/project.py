@@ -163,8 +163,8 @@ def collect(doc: dict, engine, catalog: list[dict], sources: dict[int, str], lab
                     pass
             if t.get("type") in AUDIO_TYPES:
                 t["path"] = sources.get(tid, "")
-                try:                         # cortes, posiciones, volumen y fundidos de cada clip
-                    t["aclips"] = [{k: c[k] for k in ("start", "length", "offset", "gain_db", "fade_in", "fade_out")}
+                try:                         # cortes, posición, volumen, fundidos, velocidad y tono
+                    t["aclips"] = [{k: c[k] for k in ("start", "length", "offset", "gain_db", "fade_in", "fade_out", "speed", "semitones")}
                                   for c in engine.clips(tid)]
                 except Exception:            # motor sin edición de clips
                     pass

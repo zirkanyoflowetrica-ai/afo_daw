@@ -33,3 +33,11 @@ Primera pasada de tests/test_fx_nuevos.py: 29 aprobadas y 8 fallos (4 del motor:
 
 ## FX-02 · 29-11-2026
 Primera pasada de tests/test_modulos_finales.py: 25 aprobadas y 3 fallos (una llamada de la propia prueba, caída de la marimba y altura del granular, que se iba al múltiplo del ritmo de granos). Corregidos. autoprueba 224/224 y 82 pruebas (módulos, motor de efectos, proyecto, cadena lateral, diseño sonoro). Medidas de señal, sin audición humana.
+
+## 29-11-2026 · PKG-02 y ALFA-01
+61 partes de `package_partes.ps1` aprobadas sobre bcef751; la autoprueba del EXE falló una comprobación (H2, párrafos sin
+modelos) y pasó tras el arreglo. Tras los dos arreglos NO se repitieron las 61 partes: se ejecutaron `test_project.py` y
+`test_tempo_tonalidad.py` (13 aprobadas; la nueva fallaba antes del arreglo) y la autoprueba completa del EXE.
+Hub: pruebas propias, instalación aislada de Cantoria y AllForOne, e instalar/abrir/desinstalar el Setup. Programa
+instalado abierto: Inicio muestra las dos canciones y «Chico melancólico» abre con sus 12 pistas. Datos del usuario:
+111 archivos con la misma suma SHA-256 antes y después de instalar. Sin escucha humana ni equipo limpio.

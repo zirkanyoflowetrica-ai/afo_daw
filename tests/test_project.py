@@ -195,3 +195,22 @@ def test_dispositivo_pendiente_se_aplica_al_arrancar(tmp_path, monkeypatch):
     h2 = EngineHost.create()                      # el siguiente arranque lo aplica y lo borra
     assert h2.ok and not h2.pending_device_file().exists()
     h2.engine = None
+
+
+def test_proyecto_guarda_velocidad_y_tono_de_los_clips(bridge, tmp_path):
+    """ALFA-01: estirar o transponer un clip se perdía al guardar (volvía a su velocidad y tono al abrir)."""
+    b = bridge
+    wav = tmp_path / "base.wav"
+    tone(wav)
+    tid = b.host.add_audio(str(wav), convert=False)["id"]
+    c = b.host.engine.clips(tid)[0]
+    b.host.engine.set_clip_stretch(c["id"], 1.25, -3.0)
+    want = b.host.engine.clips(tid)[0]
+    doc = {"tracks": [{"uid": f"a{tid}", "id": tid, "type": "audio", "name": "Base"}]}
+    r = call(b, "projectSave", json.dumps(doc), str(tmp_path / "estirado.afo"))
+    saved = project.load(r["path"])["tracks"][0]["aclips"]
+    b.host.engine.set_clips(tid, saved)
+    back = b.host.engine.clips(tid)[0]
+    for k in ("start", "length", "offset", "gain_db", "fade_in", "fade_out", "speed", "semitones"):
+        assert back[k] == pytest.approx(want[k], abs=1e-3), k
+    assert back["speed"] == pytest.approx(1.25) and back["semitones"] == pytest.approx(-3)

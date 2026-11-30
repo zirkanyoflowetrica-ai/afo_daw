@@ -21,3 +21,7 @@ Siguiente: empaquetar 0.4.0 + Hub 0.5.0; luego los 13 módulos sin construir (do
 
 ## 29-11-2026 · Claude · FX-02 cerrado
 Biblioteca 96 de 96. Siguiente: instalar el paquete y lo que pide Documentation/ALFA_1_0.md.
+
+## 29-11-2026 · Claude · PKG-02 y ALFA-01 cerrados
+Paquete 0.4.0 + Hub 0.5.0 hechos e instalados en E:/AFO (datos, modelos, temas y scripts conservados; el 0.3.0 quedó en
+EXE_anterior_20261129_2124). Siguiente: Documentation/ALFA_1_0.md, punto 1 (autoguardado y prueba de ida y vuelta).

@@ -15,3 +15,7 @@ Decisiones: el tono pedido manda si encaja casi igual que el medido; las pistas 
 
 ## FX-02 · 29-11-2026 · Claude
 Los 13 módulos que faltaban de la biblioteca (96 de 96): detalle en docs/BIBLIOTECA_NATIVA.md, Hito 7. El audio de un efecto se carga desde su tarjeta; la cadena se desplaza hasta el efecto añadido. AFHub.bat y af_hub.gui abren el Hub de afhub/ (un solo lanzador). Barra única en Tono; transporte y Punch juntos en Grabar.
+
+## PKG-02 y ALFA-01 · 29-11-2026 · Claude
+«Pista nueva» sin párrafos cuando faltan los modelos (IaBody). El proyecto guarda velocidad y semitonos de cada clip
+(`project.collect`): antes se perdían al guardar. Análisis del alpha en Documentation/ALFA_1_0.md.
