@@ -65,3 +65,7 @@ instalador en un Windows limpio, y la escucha humana (punto 3), lo último, con 
 ## 30-11-2026 · Claude · ALFA-06 cerrado
 Abrir 64 pistas baja de 14 a 5 s: las fichas de mezcla se avisan una vez al acabar de abrir. Quien añada algo que cambie
 `mixer.items` durante la carga debe hacerlo con `touch()`, no asignando la lista. Siguiente: lo que queda es de una persona.
+
+## 30-11-2026 · Claude · PKG-04: Windows limpio cerrado
+Bloqueo 5 de ALFA_1_0 hecho. Versión 27a736b instalada en E:\AFO, 114 archivos de datos intactos, abre y cierra bien. Si JUCE cambia,
+`cmake/deps.cmake` para la configuración y avisa. Quedan 3 (escucha humana, al final), 4 (UMC22 y MPK mini físicos) y 8 (etiqueta).

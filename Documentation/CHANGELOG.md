@@ -75,3 +75,9 @@ compás. **Pruebas en GitHub (ALFA-20):** `.github/workflows/pruebas.yml`.
 Desde ALFA-09 hay una ficha de mezcla por pista (antes se descartaban a partir de 30 o si repetían archivo) y cada alta rehacía la
 lista entera de Audios: abrir 64 pistas tardaba 13-17 s y crecía 1 GB. Ahora se avisa una vez al acabar de abrir, la lista solo
 rehace la fila que cambia (`KeyedModel`) y no existe mientras no se ve. Fuera el tope de 30 audios, que ya no valía.
+
+## PKG-04 · El instalador probado en un Windows limpio · 30-11-2026 · Claude
+En Windows Sandbox el servicio MIDI no arranca y cada consulta espera unos 20 minutos: el programa se congelaba. Ahora se mira antes
+el estado del servicio (`MidiGate.cpp`) y, si está parado, lo despierta otro proceso que muere con el programa. La comprobación va
+en la consulta de JUCE, así que cubre también el dispositivo de audio guardado. La ventana inicial cabe en la pantalla. Plugins,
+scripts y reinicio usan el .exe real. El script de stems incluye las pistas de instrumento.

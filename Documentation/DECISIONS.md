@@ -34,3 +34,8 @@ Launcher independiente renovado, dos tarjetas con estados reales Instalar/Abrir,
 Quedan para después, dicho claro: cambios de tempo a mitad de canción (clips, rejillas e IA suponen un tempo), compases con
 denominador 8 (Tracktion cambia la duración del tiempo con el denominador) e interfaz en inglés (miles de textos).
 La firma digital depende de comprar un certificado.
+
+## 30-11-2026 · PKG-04 · El MIDI nunca espera
+Ninguna consulta de winmm se hace en el programa con el servicio `midisrv` parado: colgada en un hilo cualquiera bloquea DirectSound.
+Se parchea JUCE en `cmake/deps.cmake` con un puntero (`juce::afoMidiGate`) y no Tracktion: es el único punto común, y Cantoria, que
+compila el mismo JUCE, lo deja nulo.

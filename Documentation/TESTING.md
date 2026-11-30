@@ -174,3 +174,14 @@ Cada fallo sale ya como aviso de la ejecución (`conftest.py`), para leerlo sin 
 ## 30-11-2026 · ALFA-20 cerrado: pruebas en GitHub en verde
 Causa del fallo: `test_ai_music.py` pedía 45 s y el equipo de GitHub, sin gráfica, limita a 30 s (perfil correcto). La prueba usa
 ahora un equipo fijo. Ejecución 46457461170 correcta en 7 min. Lo que necesita el motor o la gráfica se omite allí.
+
+## 30-11-2026 · PKG-04 · Instalador en Windows limpio (Windows Sandbox)
+Windows 11 Enterprise 26100, 6 GB, sin Python, sin vcruntime, sin red. Setup 9e29f661… sobre el commit 27a736b, guion
+`logs/sandbox/entrada/probar.ps1`: instala (49 s), accesos, tipo `.afo` y licencias; abre en 9,7 s y cierra con 0; autoprueba del
+instalado con 223 resultados y 0 fallos (109 s); doble clic en un `.afo` tras ella, 3 s (antes se colgaba); instalar encima conserva
+datos y modelos; desinstalar deja solo `datos` y `modelos`. Fallos hallados y corregidos: congelación por el servicio MIDI (tres
+caminos), ventana mayor que la pantalla, reinicio/plugins/scripts con un python.exe inexistente y proceso auxiliar huérfano que
+impedía reinstalar. Local: 64 pruebas de motor, MIDI y grabación y autoprueba sin fallos en c721449; 18 de motor y MIDI en 27a736b.
+Búsqueda VST3 con el EXE: 104 plugins; Fender se colgó, quedó en la lista negra y al relanzar terminó.
+Sin probar: aviso de SmartScreen (sin firma), sonido oído, descarga de modelos, GPU sin controlador, actualizar desde otra versión.
+Los accesos inválidos de `cierre.log` dentro del Sandbox desaparecen con dibujo por software: los atribuimos a su gráfica virtual AMD.
