@@ -62,7 +62,7 @@ QtObject {
     }
     property Connections loadConnections: Connections {
         target: mx.studio ? mx.studio.project : null
-        function onLoadingChanged() { mx.refreshLanes() }
+        function onLoadingChanged() { if (!mx.studio.project.loading) { mx.touch(); mx.refreshLanes() } }
     }
     property int workingTrack: -1
     // Afinación de la mezcla automática: tonalidad y BPM confirmados antes de afinar; method "live" (por defecto: el
@@ -102,12 +102,13 @@ QtObject {
     }
 
     // ---------------- fichas ----------------
-    function touch() { items = items.slice() }
+    // Al abrir un proyecto se avisa una vez, al acabar: avisar por ficha rehace la lista tantas veces como pistas.
+    function touch() { if (!studio.project.loading) items = items.slice() }
     function addItems(list) {
         var known = items.map(function (i) { return i.path }), out = items.slice(), fresh = []
         for (var i = 0; i < (list || []).length; i++) {
             var s = list[i]
-            if (!s || known.indexOf(s.path) >= 0 || out.length >= 30) continue
+            if (!s || known.indexOf(s.path) >= 0) continue
             known.push(s.path); fresh.push(s)
             out.push({ uid: ++uid, path: s.path, name: s.name, kind: s.kind, role: s.role,
                        auto_kind: s.auto_kind, auto_role: s.auto_role, trackId: -1, note: "" })
@@ -135,7 +136,7 @@ QtObject {
             // Dos pistas pueden usar el mismo WAV: la identidad es la pista, no el archivo.
             it = { uid: ++uid, path: path, name: info.name || s.name, kind: s.kind, role: s.role,
                    auto_kind: s.auto_kind, auto_role: s.auto_role, trackId: info.id, note: "" }
-            items = items.concat([it])
+            items.push(it)
         }
         if (!it) return
         it.trackId = info.id; it.note = info.note || ""
@@ -144,7 +145,7 @@ QtObject {
     // Las fichas son metadatos de pistas, no una segunda sesión de audios huérfanos.
     function unlinkTrack(id) {
         var it = itemOfTrack(id)
-        if (it) items = items.filter(function (s) { return s.trackId !== id })
+        if (it) { items.splice(items.indexOf(it), 1); touch() }
         var l = Object.assign({}, live); delete l[id]; live = l
     }
     function setItemKind(i, kind) { items[i].kind = kind; touch() }

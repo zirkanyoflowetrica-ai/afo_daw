@@ -153,3 +153,20 @@ def test_armado_desde_audio_sin_panel_grabador(session):
     assert ui.js("studio.seq.toggleRecordArm(" + json.dumps(uid) + ")")
     assert not ui.js("studio.seq.isArmed(" + json.dumps(uid) + ")")
     assert not ui.engine._afo[2], ui.engine._afo[2]
+
+
+def test_abrir_no_rehace_las_fichas_por_pista(session):
+    """Abrir avisa de las fichas una vez y no por pista: con 64 pistas tardaba 14 s y crecía 1 GB."""
+    ui, song, folder = session
+    for i in range(6):
+        import_track(ui, song["paths"][0], f"Igual {i}")
+    path = folder / "muchas.afo"
+    assert ui.js("studio.project.file = " + json.dumps(str(path)) + "; studio.project.save(false)")
+    tracks = ui.js("studio.mixer.items.length")
+    assert tracks >= 6                                        # el mismo WAV en varias pistas: una ficha por pista
+    n = ui.js("(function () { var n = 0, f = function () { n++ }; studio.mixer.itemsChanged.connect(f); "
+              "var ok = studio.project.open(" + json.dumps(str(path)) + "); studio.mixer.itemsChanged.disconnect(f); return ok ? n : -1 })()")
+    ui.pump()
+    assert 0 < n <= 3, n
+    assert ui.js("studio.mixer.items.length") == tracks
+    assert not ui.engine._afo[2], ui.engine._afo[2]

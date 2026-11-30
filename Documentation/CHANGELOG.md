@@ -70,3 +70,8 @@ no deja dos órdenes con la misma. La R de grabar, anunciada en el menú, no exi
 nombres para el lector de pantalla y Tab por los controles. **Avisos e informe de fallo (ALFA-16):** solo si se piden.
 **Escalas (ALFA-19):** 100, 125, 150 y 200 %. Cabecera sin «Tempo» y «Tono» escritos en ventanas estrechas para que quepa el
 compás. **Pruebas en GitHub (ALFA-20):** `.github/workflows/pruebas.yml`.
+
+## ALFA-06 · Abrir proyectos: de 14 s a 5 s · 30-11-2026 · Claude
+Desde ALFA-09 hay una ficha de mezcla por pista (antes se descartaban a partir de 30 o si repetían archivo) y cada alta rehacía la
+lista entera de Audios: abrir 64 pistas tardaba 13-17 s y crecía 1 GB. Ahora se avisa una vez al acabar de abrir, la lista solo
+rehace la fila que cambia (`KeyedModel`) y no existe mientras no se ve. Fuera el tope de 30 audios, que ya no valía.

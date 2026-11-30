@@ -17,7 +17,7 @@ Column {
     Row {                                       // .vst
         width: root.width; spacing: 10
         bottomPadding: 10
-        Lcd { id: count; text: (root.mixer.items.length < 10 ? "0" : "") + root.mixer.items.length + "/30"; anchors.verticalCenter: parent.verticalCenter }
+        Lcd { id: count; text: (root.mixer.items.length < 10 ? "0" : "") + root.mixer.items.length; anchors.verticalCenter: parent.verticalCenter }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: "audios · cada uno con su pista"
@@ -50,7 +50,7 @@ Column {
                 Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: '<font face="Segoe UI Symbol">⬇</font> Arrastra aquí tus audios'; textFormat: Text.RichText
                        color: root.dropOver ? Theme.inkOnAccent : Theme.ink; font.family: Theme.font; font.pixelSize: 15; font.weight: 700 }
                 Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; topPadding: 2
-                       text: "WAV · AIFF · FLAC · OGG · MP3 — hasta 30"
+                       text: "WAV · AIFF · FLAC · OGG · MP3"
                        color: root.dropOver ? Theme.inkOnAccent : Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 500 }
             }
         }
@@ -77,10 +77,11 @@ Column {
                 id: list
                 width: parent.width
                 Repeater {
-                    model: root.mixer.items
+                    model: KeyedModel { id: stemModel; rows: root.visible ? root.mixer.items : [] }
                     Rectangle {                 // .afo-stem
                         id: stem
-                        required property var modelData
+                        required property string mkey
+                        readonly property var modelData: Object.assign({}, stemModel.map[mkey])    // copia: la ficha cambia por dentro
                         required property int index
                         width: list.width; height: 34
                         color: Theme.screenCard

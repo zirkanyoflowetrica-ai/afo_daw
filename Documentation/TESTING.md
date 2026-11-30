@@ -152,3 +152,11 @@ EXE, ZIP (348 MB), instalador (241 MB) y Hub rehechos con todo lo anterior; carp
 verifica, abre y desinstala las dos aplicaciones. Instalado en `E:\AFO`: 114 archivos de datos antes y después, modelos intactos,
 trabajo sin confirmar de `E:\AFO` intacto. El EXE instalado arranca y abre un `.afo` pasado por argumento (la ruta del doble clic).
 Para ello se abrió «Tu primera cancion» en la copia instalada: sale en Recientes. La segunda hora de aguante corre sola.
+
+## 30-11-2026 · ALFA-06 cerrado
+**Una hora sola:** 64 pistas, 124 efectos: 0 cortes, CPU media 6,9 % y máxima 8,7 %, memoria de 2038 a 2088 MB. Es el código de
+PKG-03; lo que cambia después es solo la lista de fichas (interfaz), no el motor.
+**Abrir y guardar 50 veces** con la corrección: 50 de 50 bien, 4,4 a 5,4 s por apertura, de 1958 a 2175 MB; las últimas 20, estables
+(2170-2182). Antes de corregir: 12,8-17,2 s y hasta 3607 MB.
+**Pruebas afectadas por partes:** 25 archivos, 137 aprobadas, 1 omitida, 0 fallos (incluye una nueva en `test_homologacion.py`);
+autoprueba de la ventana sin fallos.

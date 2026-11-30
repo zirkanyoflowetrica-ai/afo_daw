@@ -61,3 +61,7 @@ hacerlo con el equipo del usuario (aquí la salida es una SMART TV sin entradas)
 Hecho y probado todo lo programable de `ALFA_1_0.md`. Falta: medir la latencia con la UMC22 (Audio › Medir latencia), probar el
 instalador en un Windows limpio, y la escucha humana (punto 3), lo último, con Navegador › Tutorial. Los atajos propios van en
 `diseno_nativo.json` (`keys`); toda tecla nueva de la interfaz necesita `win.std("id")` en su `Shortcut`.
+
+## 30-11-2026 · Claude · ALFA-06 cerrado
+Abrir 64 pistas baja de 14 a 5 s: las fichas de mezcla se avisan una vez al acabar de abrir. Quien añada algo que cambie
+`mixer.items` durante la carga debe hacerlo con `touch()`, no asignando la lista. Siguiente: lo que queda es de una persona.

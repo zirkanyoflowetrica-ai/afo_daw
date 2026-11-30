@@ -133,7 +133,7 @@ Hecho también: C10 sampler nativo: los pads de Batería suenan con golpes graba
 | ALFA-01 | C | ✓ | `project.py`, `tests/test_project.py`, `qml/modules/IaBody`, `Documentation/ALFA_1_0.md` | El proyecto guarda velocidad y semitonos de los clips; Pista nueva sin párrafos sin modelos (PKG-02); análisis del alpha 1.0. Evidencia: 13 pruebas y autoprueba del EXE |
 | ALFA-02/04 | C | ✓ | `history.py`, `recovery.py`, `state/History.qml`, `Main.qml`, `project.py`, `tests/test_historial.py` | Deshacer global, autoguardado y recuperación. Evidencia: 37/37 operaciones, caída y recuperación en la ventana real, autoprueba 215/215 |
 | ALFA-07/15 | C | ✓ | `project.py`, `bridge.py`, `main.py`, `MissingBox.qml`, `AllForOne.iss`, `tests/test_historial.py` | Proyecto que lleva sus audios, archivos perdidos y doble clic en `.afo`. Evidencia: ventana real y dos procesos |
-| ALFA-06 | C | > | `AfoEngine.*`, `engine_host.py`, `KeyedModel.qml`, `MixBody.qml`, `ArrangeView.qml`, `tools/aguante.py` | CPU y cortes a la vista, medición de latencia, abrir 64 pistas en 9 s. Falta la hora completa |
+| ALFA-06 | C | ✓ | `AfoEngine.*`, `engine_host.py`, `KeyedModel.qml`, `MixBody.qml`, `ArrangeView.qml`, `tools/aguante.py` | CPU y cortes a la vista, medición de latencia, 64 pistas abren en 5 s; una hora sin cortes y 50 aperturas estables |
 
 ## Línea de Codex unida (29-11-2026)
 | ID | Dueño | Estado | Archivos | Tarea |
