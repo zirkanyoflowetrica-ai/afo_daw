@@ -12,7 +12,10 @@ import soundfile as sf
 from allforone import ai_music
 
 
-def test_peticion_desde_lo_que_elige_el_usuario():
+def test_peticion_desde_lo_que_elige_el_usuario(monkeypatch):
+    from allforone import hardware
+    # equipo fijo: sin gráfica (GitHub) el perfil acorta la duración
+    monkeypatch.setattr(hardware, "_cache", {"hw": {"gpu": "Prueba", "vram_gb": 16, "ram_gb": 32, "threads": 12}})
     r = ai_music.build_request({"prompt": "piano oscuro", "style": "Trap", "bpm": 140, "duration": 45,
                                 "key": "A minor", "creativity": 100, "seed": 9}, "calidad")
     assert r["caption"].startswith("trap, 808 bass") and r["caption"].endswith("piano oscuro")
