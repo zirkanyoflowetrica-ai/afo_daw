@@ -157,4 +157,4 @@ Hecho también: C10 sampler nativo: los pads de Batería suenan con golpes graba
 | ALFA-08 | C | ✓ | `tools/licencias.py`, `package.ps1`, `THIRD_PARTY_NOTICES.md`, `tests/test_licencias.py` | Avisos legales completos. Publicar (etiqueta y subida) necesita el sí del usuario |
 | ALFA-10/14/16 | C | ✓ | `exporter.py`, `support.py`, `tests/test_exportar.py`, `test_accesible.py`, `test_soporte.py` | Exportar FLAC/MP3/bits/tramo; lector de pantalla y teclado; avisos e informe de fallo |
 | ALFA-11/12/13 | C | ✓ | `AfoEngine.*`, `MidiMap.qml`, `KeysBox.qml`, `Main.qml`, `ArrangeView.qml`, `tests/test_compas.py`, `test_controles_midi.py`, `test_atajos.py` | Compás 2/4–7/4, salida por pista, controles MIDI y atajos propios. Tempo variable: después del 1.0 |
-| ALFA-19/20 | C | > | `tests/test_escalas.py`, `.github/workflows/pruebas.yml` | Escalas de Windows 100–200 %; pruebas en GitHub: corren al subir y la primera vez fallaron, causa por ver |
+| ALFA-19/20 | C | ✓ | `tests/test_escalas.py`, `.github/workflows/pruebas.yml` | Escalas de Windows 100–200 %; pruebas en GitHub en verde al subir |

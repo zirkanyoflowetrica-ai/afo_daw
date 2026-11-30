@@ -170,3 +170,7 @@ Subido a main (b131e4e). Las pruebas de GitHub fallaron (ejecución 46407013472)
 Ensayo local con copia limpia, sin datos ni herramientas y otra carpeta temporal: 207 aprobadas, 343 omitidas, 0 fallos. De paso,
 `test_ai_fit.py` elegía el instrumento por la ruta entera y fallaba si la carpeta contenía «pad»: ahora mira el nombre del archivo.
 Cada fallo sale ya como aviso de la ejecución (`conftest.py`), para leerlo sin abrir el registro. ALFA-20 sigue abierto hasta verlas pasar.
+
+## 30-11-2026 · ALFA-20 cerrado: pruebas en GitHub en verde
+Causa del fallo: `test_ai_music.py` pedía 45 s y el equipo de GitHub, sin gráfica, limita a 30 s (perfil correcto). La prueba usa
+ahora un equipo fijo. Ejecución 46457461170 correcta en 7 min. Lo que necesita el motor o la gráfica se omite allí.
