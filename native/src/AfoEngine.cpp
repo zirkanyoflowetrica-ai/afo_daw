@@ -16,6 +16,7 @@
 namespace te = tracktion;
 
 extern "C" void afoMidiOnAwake (void (*)());   // MidiGate.cpp
+void afoMidiInstall();
 
 namespace afo
 {
@@ -333,6 +334,7 @@ struct Engine::Impl
         juce::File base = dataDir.empty() ? juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (appName)
                                           : toFile (dataDir);
         dataFolder = base;
+        afoMidiInstall();            // antes del motor: ya al abrir el dispositivo guardado se consulta el MIDI
         engine = std::make_unique<te::Engine> (std::make_unique<LocalPropertyStorage> (juce::String (appName), base.getChildFile ("tracktion")),
                                                std::make_unique<AfoUIBehaviour>(), std::make_unique<AfoEngineBehaviour>());
         midiOwner = engine.get();

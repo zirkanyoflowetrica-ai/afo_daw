@@ -1,9 +1,11 @@
 // El servicio MIDI de Windows puede no contestar (Windows Sandbox, instalación dañada): midiInGetNumDevs espera
-// unos 20 minutos. Tracktion lo llama en el hilo de la ventana, y además, colgado en CUALQUIER hilo, winmm bloquea
+// unos 20 minutos. JUCE lo llama en el hilo de la ventana, y además, colgado en CUALQUIER hilo, winmm bloquea
 // DirectSound en todo el proceso. Por eso aquí no se llama a winmm: se mira el estado del servicio y, si está
-// parado, lo despierta otro proceso (que se mata si no vuelve). Mientras tanto Tracktion conserva su última lista.
-// Se usa desde el parche de cmake/deps.cmake.
+// parado, lo despierta otro proceso (que se mata si no vuelve). Mientras tanto JUCE conserva su última lista.
+// Lo instala afoMidiInstall() en el parche de cmake/deps.cmake.
 #include <string>
+
+extern "C" bool afoMidiReady();
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -14,10 +16,12 @@
 #include <mutex>
 #include <thread>
 
+namespace juce { extern bool (*afoMidiGate)(); }
+
 namespace
 {
 using Clock = std::chrono::steady_clock;
-constexpr int wakeLimitMs = 15000;
+constexpr int wakeLimitMs = 15000, answeredMs = 5000;
 constexpr auto retryEvery = std::chrono::minutes (5);
 
 struct Gate
@@ -26,7 +30,7 @@ struct Gate
     std::string waker;
     void (*onAwake)() = nullptr;       // avisa al motor para repasar en cuanto el servicio está listo
     std::atomic<bool> waking { false };
-    std::atomic<bool> answered { false };   // el proceso aparte acabó bien: se puede llamar aunque no haya servicio
+    std::atomic<long long> answered { 0 };  // cuándo acabó bien el proceso aparte: unos segundos se puede llamar sin servicio
     Clock::time_point lastTry {};
     const Clock::time_point start = Clock::now();
 };
@@ -35,6 +39,11 @@ Gate& gate()
 {
     static auto* g = new Gate();   // sin destructor: el hilo que espera al otro proceso puede seguir al cerrar
     return *g;
+}
+
+long long nowMs()
+{
+    return std::chrono::duration_cast<std::chrono::milliseconds> (Clock::now().time_since_epoch()).count();
 }
 
 bool pretendAsleep()               // AFO_MIDI_LENTO (ms): las pruebas imitan un servicio que no contesta ese tiempo
@@ -81,7 +90,7 @@ void wake (std::string command)
 
         DWORD code = 1;
         if (ended && GetExitCodeProcess (pi.hProcess, &code) && code == 0 && ! pretendAsleep())
-            g.answered = true;
+            g.answered = nowMs();
         if (! ended && ! running)
             TerminateProcess (pi.hProcess, 1);
 
@@ -89,7 +98,7 @@ void wake (std::string command)
         CloseHandle (pi.hProcess);
 
         const std::scoped_lock l (g.lock);
-        if ((running || g.answered) && g.onAwake != nullptr)
+        if ((running || g.answered != 0) && g.onAwake != nullptr)
             g.onAwake();
     }
 
@@ -102,7 +111,7 @@ extern "C" bool afoMidiReady()
 {
     auto& g = gate();
 
-    if (serviceReady() || g.answered.exchange (false))
+    if (serviceReady() || (g.answered != 0 && nowMs() - g.answered < answeredMs))
         return true;
 
     const std::scoped_lock l (g.lock);
@@ -131,7 +140,9 @@ void afoMidiWaker (const std::string& command)
     const std::scoped_lock l (g.lock);
     g.waker = command;
 }
+void afoMidiInstall() { juce::afoMidiGate = afoMidiReady; }
 #else
+void afoMidiInstall() {}
 extern "C" bool afoMidiReady() { return true; }
 extern "C" void afoMidiOnAwake (void (*)()) {}
 void afoMidiWaker (const std::string&) {}

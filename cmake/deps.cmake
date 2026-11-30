@@ -38,46 +38,64 @@ endif()
 FetchContent_MakeAvailable(juce)
 FetchContent_MakeAvailable(tracktion)
 
-# El repaso de dispositivos MIDI de Tracktion corre en el hilo de la ventana y se congela si el servicio MIDI de
-# Windows no contesta: se le antepone la comprobación de native/src/MidiGate.cpp (conserva la última lista).
-set(_dm "${tracktion_SOURCE_DIR}/modules/tracktion_engine/playback/tracktion_DeviceManager.cpp")
-file(READ "${_dm}" _dm_src)
-string(REPLACE "
-" "
-" _dm_src "${_dm_src}")
-if (NOT _dm_src MATCHES "afoMidiReady")
-    string(REPLACE "struct DeviceManager::MIDIDeviceList
+# Consultar los dispositivos MIDI congela el programa si el servicio MIDI de Windows no contesta, y JUCE lo hace tanto
+# al repasarlos como al restaurar un dispositivo de audio guardado: a toda consulta se le antepone la comprobación de
+# native/src/MidiGate.cpp (conserva la última lista). Cantoria no la instala (puntero nulo) y sigue como siempre.
+set(_mw "${juce_SOURCE_DIR}/modules/juce_audio_devices/native/juce_Midi_windows.cpp")
+file(READ "${_mw}" _mw_src)
+string(REPLACE "\r\n" "\n" _mw_src "${_mw_src}")
+if (NOT _mw_src MATCHES "afoMidiGate")
+    string(REPLACE "template <typename T>
+class CheckedReference
 {"
-        "extern \"C\" bool afoMidiReady();
+        "bool (*afoMidiGate)() = nullptr;
 
-struct DeviceManager::MIDIDeviceList
+template <typename T>
+class CheckedReference
 {"
-        _dm_new "${_dm_src}")
-    string(REPLACE "    {
-        StopwatchTimer total;"
-        "    {
-        static juce::Array<juce::MidiDeviceInfo> afoIns, afoOuts;
+        _mw_new "${_mw_src}")
+    string(REPLACE "            StringArray deviceNames, deviceIDs;
+            auto deviceCaps = WrapperType::getDeviceCaps();"
+        "            static Array<MidiDeviceInfo> afoLast;
 
-        if (! afoMidiReady())
-        {
-            midiIns = afoIns;
-            midiOuts = afoOuts;
-            return;
+            if (afoMidiGate != nullptr && ! afoMidiGate())
+                return afoLast;
+
+            StringArray deviceNames, deviceIDs;
+            auto deviceCaps = WrapperType::getDeviceCaps();"
+        _mw_new "${_mw_new}")
+    string(REPLACE "                devices.add ({ deviceNames[i], deviceIDs[i] });
+
+            return devices;
         }
 
-        StopwatchTimer total;"
-        _dm_new "${_dm_new}")
-    string(REPLACE "        static bool hasReported = false;"
-        "        afoIns = midiIns;
-        afoOuts = midiOuts;
-        static bool hasReported = false;"
-        _dm_new "${_dm_new}")
-    string(REGEX MATCHALL "afo(MidiReady|Ins = midiIns|Outs = midiOuts)" _dm_hits "${_dm_new}")
-    list(LENGTH _dm_hits _dm_n)
-    if (NOT _dm_n EQUAL 4)
-        message(FATAL_ERROR "Tracktion ha cambiado: revisar el repaso MIDI en cmake/deps.cmake")
+    private:
+        static String getInterfaceIDForDevice"
+        "                devices.add ({ deviceNames[i], deviceIDs[i] });
+
+            afoLast = devices;
+            return devices;
+        }
+
+    private:
+        static String getInterfaceIDForDevice"
+        _mw_new "${_mw_new}")
+    string(REPLACE "            auto defaultIndex = []()
+            {
+                auto deviceCaps = getDeviceCaps();"
+        "            if (afoMidiGate != nullptr && ! afoMidiGate())
+                return {};
+
+            auto defaultIndex = []()
+            {
+                auto deviceCaps = getDeviceCaps();"
+        _mw_new "${_mw_new}")
+    string(REGEX MATCHALL "afoMidiGate[(][)]|[*]afoMidiGate|afoLast = devices" _mw_hits "${_mw_new}")
+    list(LENGTH _mw_hits _mw_n)
+    if (NOT _mw_n EQUAL 4)
+        message(FATAL_ERROR "JUCE ha cambiado: revisar la consulta MIDI en cmake/deps.cmake")
     endif()
-    file(WRITE "${_dm}" "${_dm_new}")
+    file(WRITE "${_mw}" "${_mw_new}")
 endif()
 
 # pybind11 desde el Python del proyecto
