@@ -1,90 +1,138 @@
-// El servicio MIDI de Windows puede tardar o no contestar nunca (Windows recién instalado, escritorio remoto,
-// Windows Sandbox) y Tracktion lo consulta en el hilo de la ventana: el programa entero se quedaba congelado.
-// Aquí se pregunta primero en un hilo aparte; mientras no conteste, Tracktion conserva la última lista de
-// dispositivos (vacía al arrancar) y lo vuelve a intentar en su siguiente repaso. Ver cmake/deps.cmake.
+// El servicio MIDI de Windows puede no contestar (Windows Sandbox, instalación dañada): midiInGetNumDevs espera
+// unos 20 minutos. Tracktion lo llama en el hilo de la ventana, y además, colgado en CUALQUIER hilo, winmm bloquea
+// DirectSound en todo el proceso. Por eso aquí no se llama a winmm: se mira el estado del servicio y, si está
+// parado, lo despierta otro proceso (que se mata si no vuelve). Mientras tanto Tracktion conserva su última lista.
+// Se usa desde el parche de cmake/deps.cmake.
+#include <string>
+
 #if defined(_WIN32)
 #include <windows.h>
-#include <mmsystem.h>
 
+#include <atomic>
 #include <chrono>
-#include <condition_variable>
 #include <cstdlib>
 #include <mutex>
 #include <thread>
 
 namespace
 {
+using Clock = std::chrono::steady_clock;
+constexpr int wakeLimitMs = 15000;
+constexpr auto retryEvery = std::chrono::minutes (5);
+
 struct Gate
 {
     std::mutex lock;
-    std::condition_variable done;
-    void (*onLate)() = nullptr;        // avisa al motor cuando contesta tarde, para repasar al momento
-    bool late = false;
-    bool busy = false, answered = false;   // answered: contestó después del último repaso
+    std::string waker;
+    void (*onAwake)() = nullptr;       // avisa al motor para repasar en cuanto el servicio está listo
+    std::atomic<bool> waking { false };
+    std::atomic<bool> answered { false };   // el proceso aparte acabó bien: se puede llamar aunque no haya servicio
+    Clock::time_point lastTry {};
+    const Clock::time_point start = Clock::now();
 };
 
 Gate& gate()
 {
-    static auto* g = new Gate();   // sin destructor: el hilo puede seguir esperando al servicio al cerrar
+    static auto* g = new Gate();   // sin destructor: el hilo que espera al otro proceso puede seguir al cerrar
     return *g;
 }
 
-unsigned long testDelayMs()        // AFO_MIDI_LENTO: las pruebas imitan un servicio que tarda
+bool pretendAsleep()               // AFO_MIDI_LENTO (ms): las pruebas imitan un servicio que no contesta ese tiempo
 {
     char text[16] = {};
-    return GetEnvironmentVariableA ("AFO_MIDI_LENTO", text, sizeof (text)) > 0 ? std::strtoul (text, nullptr, 10) : 0;
+    if (GetEnvironmentVariableA ("AFO_MIDI_LENTO", text, sizeof (text)) == 0)
+        return false;
+    return Clock::now() - gate().start < std::chrono::milliseconds (std::strtoul (text, nullptr, 10));
+}
+
+bool serviceReady()
+{
+    if (pretendAsleep())
+        return false;
+
+    static const SC_HANDLE manager = OpenSCManagerW (nullptr, nullptr, SC_MANAGER_CONNECT);
+    if (manager == nullptr)
+        return true;
+    static const SC_HANDLE service = OpenServiceW (manager, L"midisrv", SERVICE_QUERY_STATUS);
+    if (service == nullptr)
+        return true;               // Windows sin servicio MIDI: winmm habla directamente con el controlador
+    SERVICE_STATUS s {};
+    return ! QueryServiceStatus (service, &s) || s.dwCurrentState == SERVICE_RUNNING;
+}
+
+void wake (std::string command)
+{
+    auto& g = gate();
+    std::wstring line ((size_t) MultiByteToWideChar (CP_UTF8, 0, command.c_str(), -1, nullptr, 0), 0);
+    MultiByteToWideChar (CP_UTF8, 0, command.c_str(), -1, line.data(), (int) line.size());
+    STARTUPINFOW si {};
+    si.cb = sizeof (si);
+    PROCESS_INFORMATION pi {};
+
+    if (CreateProcessW (nullptr, line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi))
+    {
+        bool running = false, ended = false;
+
+        for (int ms = 0; ms < wakeLimitMs && ! running && ! ended; ms += 50)
+        {
+            ended = WaitForSingleObject (pi.hProcess, 50) == WAIT_OBJECT_0;
+            running = serviceReady();
+        }
+
+        DWORD code = 1;
+        if (ended && GetExitCodeProcess (pi.hProcess, &code) && code == 0 && ! pretendAsleep())
+            g.answered = true;
+        if (! ended && ! running)
+            TerminateProcess (pi.hProcess, 1);
+
+        CloseHandle (pi.hThread);
+        CloseHandle (pi.hProcess);
+
+        const std::scoped_lock l (g.lock);
+        if ((running || g.answered) && g.onAwake != nullptr)
+            g.onAwake();
+    }
+
+    g.waking = false;
 }
 }
 
-// Solo lo llama el hilo de la ventana. true = el servicio acaba de contestar y se puede repasar sin riesgo.
+// Solo lo llama el hilo de la ventana. true = se puede repasar el MIDI sin riesgo de esperar.
 extern "C" bool afoMidiReady()
 {
     auto& g = gate();
-    std::unique_lock l (g.lock);
 
-    if (g.answered)                    // tardó, pero ya ha contestado
-    {
-        g.answered = false;
+    if (serviceReady() || g.answered.exchange (false))
         return true;
+
+    const std::scoped_lock l (g.lock);
+    const auto now = Clock::now();
+
+    if (! g.waking && ! g.waker.empty() && (g.lastTry == Clock::time_point() || now - g.lastTry > retryEvery))
+    {
+        g.lastTry = now;
+        g.waking = true;
+        std::thread (wake, g.waker).detach();
     }
 
-    if (g.busy)
-        return false;
-
-    g.busy = true;
-    std::thread ([&g]
-    {
-        if (auto ms = testDelayMs())
-            Sleep (ms);
-
-        midiInGetNumDevs();
-        midiOutGetNumDevs();
-        const std::scoped_lock s (g.lock);
-        if (g.late && g.onLate != nullptr)
-            g.onLate();
-        g.late = false;
-        g.busy = false;
-        g.answered = true;
-        g.done.notify_all();
-    }).detach();
-
-    const bool ok = g.done.wait_for (l, std::chrono::milliseconds (150), [&g] { return g.answered; });
-
-    if (ok)
-        g.answered = false;
-    else
-        g.late = true;
-
-    return ok;
+    return false;
 }
 
-extern "C" void afoMidiOnLate (void (*f)())
+extern "C" void afoMidiOnAwake (void (*f)())
 {
     auto& g = gate();
     const std::scoped_lock l (g.lock);
-    g.onLate = f;
+    g.onAwake = f;
+}
+
+void afoMidiWaker (const std::string& command)
+{
+    auto& g = gate();
+    const std::scoped_lock l (g.lock);
+    g.waker = command;
 }
 #else
 extern "C" bool afoMidiReady() { return true; }
-extern "C" void afoMidiOnLate (void (*)()) {}
+extern "C" void afoMidiOnAwake (void (*)()) {}
+void afoMidiWaker (const std::string&) {}
 #endif

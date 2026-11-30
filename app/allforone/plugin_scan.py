@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import logging
-import sys
 import time
 from pathlib import Path
 
@@ -62,8 +61,8 @@ class PluginScanner(QObject):
 
     def command(self) -> tuple[str, list[str]]:
         if paths.is_frozen():                 # AllForOne.exe (Nuitka)
-            return sys.executable, ["--scan-plugins", str(self.list_path)]
-        return sys.executable, ["-m", "allforone", "--scan-plugins", str(self.list_path)]
+            return paths.program(), ["--scan-plugins", str(self.list_path)]
+        return paths.program(), ["-m", "allforone", "--scan-plugins", str(self.list_path)]
 
     def start(self) -> bool:
         if self.proc is not None:

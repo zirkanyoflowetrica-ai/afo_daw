@@ -8,6 +8,8 @@
 
 namespace py = pybind11;
 
+void afoMidiWaker (const std::string&);   // MidiGate.cpp
+
 namespace
 {
 py::dict toDict (const afo::TrackInfo& t)
@@ -200,6 +202,8 @@ PYBIND11_MODULE (afo_audio, m)
                return afo::pitchEditFile (path, out, v);
            }, py::arg ("path"), py::arg ("out"), py::arg ("notes"),
            "Pitch Editor (AF-64): escribe `out` con cada nota movida `shift` semitonos y enderezada `flatten`; \"\" si va bien.");
+    m.def ("set_midi_waker", &afoMidiWaker, py::arg ("command"),
+           "Orden (proceso aparte) que despierta el servicio MIDI de Windows cuando está parado.");
     m.def ("pump_messages", &afo::Engine::pumpMessages, py::arg ("milliseconds") = 0,
            "Procesa mensajes pendientes de JUCE. En Windows lo hace el bucle de Qt; úsese en otras plataformas.");
 

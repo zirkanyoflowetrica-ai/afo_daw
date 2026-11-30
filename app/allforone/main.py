@@ -125,6 +125,11 @@ def fit_screen(window, area) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if "--despertar-midi" in (argv if argv is not None else sys.argv[1:]):
+        import ctypes                           # proceso desechable del motor (MidiGate.cpp): si se cuelga, se mata
+
+        ctypes.windll.winmm.midiInGetNumDevs()
+        return 0
     _source_packages()                          # antes de que nada importe librosa (EXE)
     parser = argparse.ArgumentParser(prog="AllForOne")
     parser.add_argument("--selftest", action="store_true", help="Ejecuta la verificación integrada y sale")
@@ -160,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
             log.info("Cerrados %d motores de IA de una sesión anterior", len(gone))
     except Exception:
         log.exception("No se pudieron revisar los motores de IA de sesiones anteriores")
-    log.info("AllForOne %s | Python %s | %s", __version__, sys.version.split()[0], sys.executable)
+    log.info("AllForOne %s | Python %s | %s", __version__, sys.version.split()[0], paths.program())
 
     from PySide6.QtCore import QCoreApplication, Qt
     from PySide6.QtWidgets import QApplication

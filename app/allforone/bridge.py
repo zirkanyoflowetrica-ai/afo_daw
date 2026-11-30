@@ -446,10 +446,10 @@ class Bridge(QObject):
     @_safe
     def restartApp(self) -> str:
         """Cierra y vuelve a abrir AllForOne (para aplicar un dispositivo de audio pendiente)."""
-        import sys
         from PySide6.QtCore import QCoreApplication, QProcess
+        import sys
         args = sys.argv[1:] if paths.is_frozen() else ["-m", "allforone", *sys.argv[1:]]
-        if not QProcess.startDetached(sys.executable, args, str(Path.cwd())):
+        if not QProcess.startDetached(paths.program(), args, str(Path.cwd())):
             return _err("No se pudo volver a abrir AllForOne: ábrelo tú")
         QTimer.singleShot(200, QCoreApplication.quit)
         return _ok()

@@ -22,7 +22,7 @@ h.engine.set_synth_midi(tid, [(0.0, 1.0, 48, 100)], 0.0)
 err = h.engine.arm_midi(tid)          # «All MIDI Ins» no depende del servicio
 print("RES", round(late, 2), len(inputs), repr(err), flush=True)
 if sys.argv[1:] == ["espera"]:
-    afo_audio.pump_messages(2500)
+    afo_audio.pump_messages(5000)
     print("LUEGO", len(h.engine.midi_inputs()), flush=True)
 h.engine.stop()
 h.engine = None
@@ -51,6 +51,24 @@ def test_servicio_midi_que_tarda_acaba_apareciendo():
     res, later = run(2000, "espera")
     assert float(res[1]) < 2.5 and res[2] == "0"
     assert later[1] == later0[1]
+
+
+def test_el_proceso_que_despierta_el_midi_acaba_bien():
+    """Es el propio programa: ni ventana, ni motor, ni registro."""
+    p = subprocess.run([sys.executable, "-m", "allforone", "--despertar-midi"], capture_output=True, text=True, timeout=60,
+                       env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
+    assert p.returncode == 0 and not p.stdout and not p.stderr
+
+
+def test_el_programa_empaquetado_se_relanza_a_si_mismo(monkeypatch):
+    """Nuitka deja sys.executable en un python.exe inexistente: plugins, scripts y reinicio usan el .exe real."""
+    from allforone import paths, plugin_scan, script_host
+    monkeypatch.setattr(paths, "is_frozen", lambda: True)
+    monkeypatch.setattr(sys, "executable", "C:/falta/python.exe")
+    assert Path(paths.program()).is_file()
+    assert script_host.child_command(Path("a.py"), Path("b.json"))[0] == paths.program()
+    src = Path(plugin_scan.__file__).parent
+    assert [f.name for f in src.glob("*.py") if f.name != "paths.py" and "sys.executable" in f.read_text("utf-8")] == []
 
 
 @pytest.mark.parametrize("area,size", [((0, 0, 1520, 738), (1504, 690)), ((0, 0, 1920, 1040), (1600, 900)),

@@ -20,7 +20,6 @@ import json
 import logging
 import os
 import subprocess
-import sys
 import tempfile
 import threading
 import time
@@ -66,8 +65,8 @@ def list_scripts(folder: Path | None = None) -> list[dict]:
 
 def child_command(script: Path, io_path: Path) -> list[str]:
     if paths.is_frozen():
-        return [sys.executable, "--run-script", str(script), "--script-io", str(io_path)]
-    return [sys.executable, "-m", "allforone", "--run-script", str(script), "--script-io", str(io_path)]
+        return [paths.program(), "--run-script", str(script), "--script-io", str(io_path)]
+    return [paths.program(), "-m", "allforone", "--run-script", str(script), "--script-io", str(io_path)]
 
 
 class ScriptRunner:

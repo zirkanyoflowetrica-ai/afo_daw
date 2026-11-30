@@ -109,10 +109,12 @@ def test_marcadores_por_seccion(tmp_path):
 def test_exportar_stems(trap):
     snap = _snapshot(trap)
     snap["tracks"][0]["mute"] = True                    # la silenciada no se exporta
+    snap["tracks"].append({"uid": "i1", "id": 90, "type": "inst", "name": "Bajo", "clips": []})   # toca notas: sí
+    snap["tracks"].append({"uid": "v1", "id": 91, "type": "voz", "name": "Voz sin toma", "clips": []})
     r = _run("exportar_stems.py", snap)
     assert r["ok"], r
     (c,) = r["commands"]
-    assert c["op"] == "export_stems" and c["uids"] == [t["uid"] for t in snap["tracks"][1:]]
+    assert c["op"] == "export_stems" and c["uids"] == [t["uid"] for t in snap["tracks"][1:-1]]
 
 
 def test_script_que_falla_no_cambia_nada(trap, tmp_path):

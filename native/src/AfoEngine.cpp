@@ -15,7 +15,7 @@
 
 namespace te = tracktion;
 
-extern "C" void afoMidiOnLate (void (*)());   // MidiGate.cpp
+extern "C" void afoMidiOnAwake (void (*)());   // MidiGate.cpp
 
 namespace afo
 {
@@ -336,7 +336,7 @@ struct Engine::Impl
         engine = std::make_unique<te::Engine> (std::make_unique<LocalPropertyStorage> (juce::String (appName), base.getChildFile ("tracktion")),
                                                std::make_unique<AfoUIBehaviour>(), std::make_unique<AfoEngineBehaviour>());
         midiOwner = engine.get();
-        afoMidiOnLate ([] { juce::MessageManager::callAsync ([] { if (midiOwner != nullptr) midiOwner->getDeviceManager().rescanMidiDeviceList(); }); });
+        afoMidiOnAwake ([] { juce::MessageManager::callAsync ([] { if (midiOwner != nullptr) midiOwner->getDeviceManager().rescanMidiDeviceList(); }); });
         engine->getPluginManager().createBuiltInType<AfoSynthPlugin>();
         engine->getPluginManager().createBuiltInType<AfoMasterPlugin>();
         engine->getPluginManager().createBuiltInType<AfoMeterPlugin>();

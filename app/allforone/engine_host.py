@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -162,6 +163,9 @@ class EngineHost:
         if afo_audio is None:
             log.error("Extensión afo_audio no disponible: %s", NATIVE_ERROR)
             return cls(error=f"afo_audio no disponible ({NATIVE_ERROR})")
+        # Quién despierta el servicio MIDI si está parado: otro proceso, para que no bloquee este si no contesta
+        wake = ["--despertar-midi"] if paths.is_frozen() else ["-c", "import ctypes; ctypes.windll.winmm.midiInGetNumDevs()"]
+        afo_audio.set_midi_waker(subprocess.list2cmdline([paths.program(), *wake]))
         try:
             eng = afo_audio.Engine("AllForOne", str(paths.user_data_dir() / "motor"))
         except Exception as exc:

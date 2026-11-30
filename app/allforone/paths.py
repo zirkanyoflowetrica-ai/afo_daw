@@ -17,6 +17,17 @@ def is_frozen() -> bool:
     return bool(getattr(sys, "frozen", False) or "__compiled__" in globals())
 
 
+def program() -> str:
+    """El ejecutable que se vuelve a lanzar. En la distribución `sys.executable` es un python.exe que no existe."""
+    if not is_frozen() or os.name != "nt":
+        return sys.executable
+    import ctypes
+
+    buf = ctypes.create_unicode_buffer(32768)
+    ctypes.windll.kernel32.GetModuleFileNameW(None, buf, len(buf))
+    return buf.value
+
+
 def app_root() -> Path:
     """Carpeta del programa: la del AllForOne.exe empaquetado, o la raíz del proyecto en desarrollo."""
     if is_frozen():
