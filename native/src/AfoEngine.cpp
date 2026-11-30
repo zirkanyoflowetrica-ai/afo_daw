@@ -15,6 +15,8 @@
 
 namespace te = tracktion;
 
+extern "C" void afoMidiOnLate (void (*)());   // MidiGate.cpp
+
 namespace afo
 {
 
@@ -178,6 +180,7 @@ struct PreviewPlayer
 
 struct Engine::Impl
 {
+    static inline te::Engine* midiOwner = nullptr;   // el motor que repasa el MIDI si el servicio contesta tarde (solo hilo de mensajes)
     juce::ScopedJuceInitialiser_GUI juceInit;   // crea MessageManager en este hilo
     std::unique_ptr<te::Engine> engine;
     // FX Lab: un bus por FX Lab (id del efecto «FX Lab»). Se declaran antes que el Edit para que vivan
@@ -332,6 +335,8 @@ struct Engine::Impl
         dataFolder = base;
         engine = std::make_unique<te::Engine> (std::make_unique<LocalPropertyStorage> (juce::String (appName), base.getChildFile ("tracktion")),
                                                std::make_unique<AfoUIBehaviour>(), std::make_unique<AfoEngineBehaviour>());
+        midiOwner = engine.get();
+        afoMidiOnLate ([] { juce::MessageManager::callAsync ([] { if (midiOwner != nullptr) midiOwner->getDeviceManager().rescanMidiDeviceList(); }); });
         engine->getPluginManager().createBuiltInType<AfoSynthPlugin>();
         engine->getPluginManager().createBuiltInType<AfoMasterPlugin>();
         engine->getPluginManager().createBuiltInType<AfoMeterPlugin>();
@@ -383,6 +388,8 @@ struct Engine::Impl
         slots.clear();
         vcaFolders.clear();
         edit.reset();
+        if (midiOwner == engine.get())
+            midiOwner = nullptr;
         engine.reset();
     }
 

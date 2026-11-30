@@ -1,0 +1,77 @@
+"""Windows limpio: el servicio MIDI puede no contestar. La ventana sigue viva y el motor sigue sonando."""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from allforone.engine_host import afo_audio
+
+CODE = """
+import sys, time
+from allforone.engine_host import EngineHost, afo_audio
+h = EngineHost.create()
+assert h.ok, h.error
+t0 = time.perf_counter()
+afo_audio.pump_messages(1500)
+late = time.perf_counter() - t0
+inputs = h.engine.midi_inputs()
+tid = h.engine.add_synth_track("Teclas", 0)["id"]
+h.engine.set_synth_midi(tid, [(0.0, 1.0, 48, 100)], 0.0)
+err = h.engine.arm_midi(tid)          # «All MIDI Ins» no depende del servicio
+print("RES", round(late, 2), len(inputs), repr(err), flush=True)
+if sys.argv[1:] == ["espera"]:
+    afo_audio.pump_messages(2500)
+    print("LUEGO", len(h.engine.midi_inputs()), flush=True)
+h.engine.stop()
+h.engine = None
+"""
+
+
+def run(delay, *args):
+    if afo_audio is None:
+        pytest.skip("afo_audio no compilado")
+    env = {**os.environ, "AFO_MIDI_LENTO": str(delay), "PYTHONPATH": os.pathsep.join(sys.path),
+           "PYTHONUTF8": "1"}
+    p = subprocess.run([sys.executable, "-c", CODE, *args], env=env, capture_output=True, text=True, timeout=60,
+                       cwd=Path(__file__).parent)
+    assert p.returncode == 0, p.stderr
+    return [ln.split() for ln in p.stdout.splitlines() if ln.startswith(("RES", "LUEGO"))]
+
+
+def test_servicio_midi_que_no_contesta_no_congela():
+    res = run(600000)[0]                       # tarda 10 min: ni esperar al abrir ni al cerrar
+    assert float(res[1]) < 2.5 and res[2] == "0" and res[3] == "''"
+
+
+def test_servicio_midi_que_tarda_acaba_apareciendo():
+    """Con 2 s de retraso el primer repaso sale vacío; al contestar, la lista es la misma que sin retraso."""
+    later0 = run(0, "espera")[1]
+    res, later = run(2000, "espera")
+    assert float(res[1]) < 2.5 and res[2] == "0"
+    assert later[1] == later0[1]
+
+
+@pytest.mark.parametrize("area,size", [((0, 0, 1520, 738), (1504, 690)), ((0, 0, 1920, 1040), (1600, 900)),
+                                       ((1920, 0, 800, 500), (900, 560))])
+def test_la_ventana_inicial_cabe_en_la_pantalla(area, size):
+    from PySide6.QtCore import QRect
+    from allforone.main import fit_screen
+
+    class Win:
+        minimumWidth, minimumHeight = (lambda s: 900), (lambda s: 560)
+        width, height = (lambda s: 1600), (lambda s: 900)
+
+        def resize(self, w, h):
+            self.size = (w, h)
+
+        def setPosition(self, x, y):
+            self.pos = (x, y)
+
+    win, rect = Win(), QRect(*area)
+    fit_screen(win, rect)
+    assert win.size == size
+    assert win.pos[0] >= rect.x() and win.pos[1] >= rect.y()
+    if size[0] < rect.width():
+        assert win.pos[1] + size[1] <= rect.y() + rect.height()

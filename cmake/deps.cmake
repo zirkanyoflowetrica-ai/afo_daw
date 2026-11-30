@@ -38,6 +38,48 @@ endif()
 FetchContent_MakeAvailable(juce)
 FetchContent_MakeAvailable(tracktion)
 
+# El repaso de dispositivos MIDI de Tracktion corre en el hilo de la ventana y se congela si el servicio MIDI de
+# Windows no contesta: se le antepone la comprobación de native/src/MidiGate.cpp (conserva la última lista).
+set(_dm "${tracktion_SOURCE_DIR}/modules/tracktion_engine/playback/tracktion_DeviceManager.cpp")
+file(READ "${_dm}" _dm_src)
+string(REPLACE "
+" "
+" _dm_src "${_dm_src}")
+if (NOT _dm_src MATCHES "afoMidiReady")
+    string(REPLACE "struct DeviceManager::MIDIDeviceList
+{"
+        "extern \"C\" bool afoMidiReady();
+
+struct DeviceManager::MIDIDeviceList
+{"
+        _dm_new "${_dm_src}")
+    string(REPLACE "    {
+        StopwatchTimer total;"
+        "    {
+        static juce::Array<juce::MidiDeviceInfo> afoIns, afoOuts;
+
+        if (! afoMidiReady())
+        {
+            midiIns = afoIns;
+            midiOuts = afoOuts;
+            return;
+        }
+
+        StopwatchTimer total;"
+        _dm_new "${_dm_new}")
+    string(REPLACE "        static bool hasReported = false;"
+        "        afoIns = midiIns;
+        afoOuts = midiOuts;
+        static bool hasReported = false;"
+        _dm_new "${_dm_new}")
+    string(REGEX MATCHALL "afo(MidiReady|Ins = midiIns|Outs = midiOuts)" _dm_hits "${_dm_new}")
+    list(LENGTH _dm_hits _dm_n)
+    if (NOT _dm_n EQUAL 4)
+        message(FATAL_ERROR "Tracktion ha cambiado: revisar el repaso MIDI en cmake/deps.cmake")
+    endif()
+    file(WRITE "${_dm}" "${_dm_new}")
+endif()
+
 # pybind11 desde el Python del proyecto
 find_package(Python 3.10 REQUIRED COMPONENTS Interpreter Development.Module)
 if (NOT pybind11_DIR)

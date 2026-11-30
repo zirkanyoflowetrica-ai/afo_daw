@@ -116,6 +116,14 @@ def listen(window):
     return server
 
 
+def fit_screen(window, area) -> None:
+    """La ventana inicial cabe entera en la pantalla (con su marco), centrada: en un portátil pequeño no se corta."""
+    w = max(window.minimumWidth(), min(window.width(), area.width() - 16))
+    h = max(window.minimumHeight(), min(window.height(), area.height() - 48))
+    window.resize(w, h)
+    window.setPosition(area.x() + max(0, (area.width() - w) // 2), area.y() + max(36, (area.height() - h + 32) // 2))
+
+
 def main(argv: list[str] | None = None) -> int:
     _source_packages()                          # antes de que nada importe librosa (EXE)
     parser = argparse.ArgumentParser(prog="AllForOne")
@@ -181,6 +189,7 @@ def main(argv: list[str] | None = None) -> int:
     from .native_ui import build_native_window
 
     qml_engine, window, _bridge = build_native_window(host)
+    fit_screen(window, window.screen().availableGeometry())
     window.show()
     server = listen(window)                     # noqa: F841  vivo mientras dure la ventana
     if doc:
