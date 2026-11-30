@@ -32,6 +32,7 @@ def track_key(t: dict) -> dict:
 def _glob(doc: dict, k: str):
     v = doc.get(k)
     if k == "ai" and isinstance(v, dict):       # lo que la mezcla va diciendo no es una edición
+        v = {x: y for x, y in v.items() if x not in ("runs", "abState", "masterAb")}
         return {**v, "tune": {x: y for x, y in (v.get("tune") or {}).items() if x not in ("confirmed", "status")}}
     return _clean_fx(v) if k == "master_fx" else v
 

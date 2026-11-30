@@ -1,6 +1,6 @@
 # Guía de diseño de interfaz de AllForOne
 
-Resumen de estudio (noviembre 2026) aplicado a un DAW modular. Cada regla dice de dónde sale y cómo se
+Resumen de estudio (noviembre 2026) aplicado a un DAW de zonas fijas. Cada regla dice de dónde sale y cómo se
 comprueba en AllForOne. Lo que se puede medir, se mide en `--selftest` (contraste y tamaño de los
 botones); lo demás se revisa con esta lista antes de dar un módulo por terminado.
 

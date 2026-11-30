@@ -144,7 +144,7 @@ Window {
     property int fxRev: 0                      // sube cada vez que cambia una cadena de efectos
     function fxCountChanged() { fxRev++ }
     property var fxBody: null
-    function refreshRacks() { if (fxBody) fxBody.reload() }
+    function refreshRacks() { if (fxBody) fxBody.reload(); mx.refreshLanes() }
     // Valor que muestra una tira según el modo elegido (dB de pico, LUFS a corto plazo o RMS)
     function stripValue(id) {
         var l = trackLoud[String(id)]
@@ -218,7 +218,7 @@ Window {
         case "clip.aiNotes": return engineOk && !!sq.active("inst") && !sq.active("inst").frozen && !sq.composing
         case "clip.pattern": return engineOk && !!sq.active("inst") && !sq.active("inst").frozen
         case "clip.aiNotesUndo": return !!sq.active("inst") && !!sq.active("inst").aiPrev && !sq.active("inst").frozen
-        case "transport.play": case "transport.stop": case "transport.metronome": case "transport.loop": case "transport.loopSection":
+        case "transport.play": case "transport.stop": case "transport.record": case "transport.metronome": case "transport.loop": case "transport.loopSection":
         case "transport.prevMarker": case "transport.nextMarker": return engineOk
         case "track.effects": return !!t && t.id > 0
         case "track.consolidate": return engineOk && !!t && t.id > 0 && !t.frozen && (t.aclips || []).length > 0
@@ -286,7 +286,8 @@ Window {
         "edit.toolMove": function () { arrange.tool = "move" },
         "edit.toolCut": function () { arrange.tool = "cut" },
         "transport.play": function () { var r = call("togglePlay"); if (!r.ok) toast(r.error) },
-        "transport.stop": function () { call("stop"); step = -1 },
+        "transport.record": function () { sq.toggleRecord() },
+        "transport.stop": function () { sq.stopRecording(); call("stop"); step = -1 },
         "transport.metronome": function () { setClick(!clickOn) },
         "track.midiKeys": function () { sq.midiArm(!sq.midiUid) },
         "clip.quantize": function () { sq.quantize() },
@@ -1523,7 +1524,16 @@ Window {
                                                 headGroups.width - endGroup.width - headGroups.gap - width) : 0
                 NeoButton {
                     text: "■"; tip: "Detener y volver al principio (Mayús+Espacio)"
-                    onClicked: { if (win.engineOk) win.call("stop"); win.step = -1 }
+                    onClicked: win.runAction("transport.stop")
+                }
+                NeoButton {
+                    objectName: "recordTransport"
+                    readonly property bool on: sq.recording || sq.midiRec
+                    text: "●"; tip: on ? "Parar y guardar la toma (R)" : "Grabar en la pista armada o en la elegida, desde el cursor (R)"
+                    enabled: win.engineOk
+                    pressedState: on
+                    color: on ? Theme.rec : Theme.button; textColor: on ? Theme.inkOnColor : Theme.rec
+                    onClicked: win.runAction("transport.record")
                 }
                 NeoButton {
                     objectName: "playBtn"
@@ -1790,7 +1800,7 @@ Window {
                 anchors.fill: parent
                 contentWidth: mixBody.width; contentHeight: mixBody.height
                 clip: true; boundsBehavior: Flickable.StopAtBounds
-                MixBody { id: mixBody; width: Math.max(mixFlick.width, 560); fitHeight: mixFlick.height; mixer: mx; studio: win }
+                MixBody { id: mixBody; objectName: "mixConsole"; width: Math.max(mixFlick.width, 560); fitHeight: mixFlick.height; mixer: mx; studio: win }
             }
         }
         DropArea {                                  // arrastrar audios desde el Explorador

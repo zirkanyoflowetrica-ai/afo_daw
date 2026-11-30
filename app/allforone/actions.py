@@ -35,6 +35,7 @@ _A = [
     # Transporte (G1)
     ("transport.play", "Reproducir o pausar", "Transporte", 1, "Espacio", "Reproduce desde el cursor o lo pausa"),
     ("transport.stop", "Detener y volver al principio", "Transporte", 1, "Mayús+Espacio", "Para y lleva el cursor a 0"),
+    ("transport.record", "Grabar o parar la toma", "Transporte", 1, "R", "Graba en la pista armada o, si no hay, en la elegida, desde el cursor"),
     ("transport.metronome", "Metrónomo", "Transporte", 2, "C", "Clic en cada tiempo, más fuerte en el primero del compás; suena por tu salida y no entra al exportar"),
     ("transport.loop", "Bucle", "Transporte", 3, "L", "Repite el tramo marcado en la regla (arrastra en la regla para marcarlo); sin tramo, toma la sección del cursor"),
     ("transport.loopSection", "Bucle en la sección del cursor", "Transporte", 3, "Ctrl+L", "Marca como bucle la sección donde está el cursor o, sin secciones, 4 compases desde su compás"),

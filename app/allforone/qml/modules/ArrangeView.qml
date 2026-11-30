@@ -25,7 +25,7 @@ Rectangle {
         color: Theme.veil(Theme.device)
     }
 
-    property var lanes: ({})                  // id de pista (0 = master) → {inserts, lanes}
+    readonly property var lanes: studio && studio.mixer ? studio.mixer.lanes : ({})                  // id de pista (0 = master) → {inserts, lanes}
     property var closed: ({})                 // uid → carriles de automatización plegados
     property real pps: 8                      // píxeles por segundo
     readonly property int headW: 260
@@ -62,15 +62,7 @@ Rectangle {
     readonly property var auxes: shown.filter(function (t) { return t.type === "aux" && t.id >= 0 })
 
     function refresh() {
-        if (!studio || !studio.engineOk || !visible) return
-        var ids = studio.tracks.filter(function (t) { return t.id >= 0 }).map(function (t) { return t.id })
-        ids.push(0)
-        var r = studio.call("dawLanes", JSON.stringify(ids))
-        if (!r.ok) return
-        var j = JSON.stringify(r.tracks)
-        if (j === lastLanes) return
-        lastLanes = j
-        lanes = r.tracks
+        if (studio && studio.mixer && visible) studio.mixer.refreshLanes()
     }
     function addAux() {
         var t = studio.seq.addTrack("aux")
@@ -165,7 +157,6 @@ Rectangle {
     Shortcut { sequence: "S"; enabled: root.keys && !!root.clipUid; onActivated: root.splitAt(root.clipUid, root.clipSel, root.studio.posSec) }
     Shortcut { sequences: [StandardKey.Delete, "Backspace"]; enabled: root.keys && !!root.selInfo; onActivated: root.removeSel() }
     Shortcut { sequence: "Ctrl+D"; enabled: root.keys && !!root.selInfo; onActivated: root.dupSel() }
-    property string lastLanes: ""
     function info(id) { return lanes[String(id)] || { inserts: [], lanes: [] } }
     function colorOf(t) { return studio.trackColor(t) }
     function kindOf(t) {
@@ -261,9 +252,7 @@ Rectangle {
     Component.onCompleted: refresh()
     Connections {
         target: root.studio
-        function onFxRevChanged() { root.refresh() }
         function onTracksChanged() { Qt.callLater(root.refresh) }
-        function onEngineOkChanged() { root.refresh() }
         function onAutoRevChanged() { if (!pendingRefresh.running) pendingRefresh.start() }
         function onPlayingChanged() { if (!root.studio.playing) Qt.callLater(root.refresh) }
     }

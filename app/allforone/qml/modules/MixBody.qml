@@ -16,14 +16,14 @@ Column {
     spacing: 0
 
     // ---------------- inserts y envíos (del motor) ----------------
-    property var lanes: ({})                    // id de pista (0 = master) → {inserts, sends}
+    readonly property var lanes: mixer ? mixer.lanes : ({})                    // id de pista (0 = master) → {inserts, sends}
     function barTexts() {                       // autoprueba (F6): lo que hay en la barra del Mezclador
         var o = []
         for (var i = 0; i < barRow.children.length; i++) { var c = barRow.children[i]; if (c.visible && c.text !== undefined) o.push(String(c.text)) }
         return o
     }
     // F6: Ctrl+Z en el Mezclador deshace la mezcla automática
-    property var sends: ({})                    // id de pista → [{aux, db, pre}]
+    readonly property var sends: { var s = {}; for (var k in lanes) s[k] = lanes[k].sends || []; return s }                    // id de pista → [{aux, db, pre}]
     // lo que se dibuja: mientras se abre o se vacía un proyecto no se rehace nada, solo al acabar
     property var shown: []
     function follow() { if (studio && !studio.project.loading) shown = studio.tracks }
@@ -42,20 +42,8 @@ Column {
     readonly property int insertsH: Math.round(Math.max(80, Math.min(insertNeed, room - 150)))
     readonly property real faderH: Math.max(90, Math.floor(room - insertsH))
     function refresh() {
-        if (!studio || !studio.engineOk) return
-        var ids = studio.tracks.filter(function (t) { return t.id >= 0 }).map(function (t) { return t.id })
-        ids.push(0)
-        var r = studio.call("dawLanes", JSON.stringify(ids))
-        if (!r.ok) return
-        var j = JSON.stringify(r.tracks)
-        if (j === lastLanes) return             // igual que estaba: no se rehace ninguna tira
-        lastLanes = j
-        lanes = r.tracks
-        var s = {}
-        for (var k in r.tracks) s[k] = r.tracks[k].sends || []
-        sends = s
+        if (mixer) mixer.refreshLanes()
     }
-    property string lastLanes: ""
     function info(id) { return lanes[String(id)] || { inserts: [], sends: [] } }
     // Envío de una pista a un bus: −∞ (db <= −100) lo quita
     function sendOf(tid, auxId) {
@@ -64,14 +52,11 @@ Column {
         return null
     }
     function setSend(tid, auxId, db, pre) {
-        var r = studio.call("sendSet", tid, auxId, db, pre)
-        if (!r.ok) { studio.toast(r.error); return }
-        var c = Object.assign({}, sends); c[String(tid)] = r.sends; sends = c
-        studio.markDirty()
+        return mixer.setSend(tid, auxId, db, pre)
     }
     // Posición 0..1 del nivel de envío ↔ dB (0 = apagado; resto de −48 a +6 dB)
-    function sendDb(pos) { return pos <= 0.02 ? -100 : -48 + 54 * pos }
-    function sendPos(db) { return db <= -99 ? 0 : Math.max(0.03, Math.min(1, (db + 48) / 54)) }
+    function sendDb(pos) { return mixer.sendDb(pos) }
+    function sendPos(db) { return mixer.sendPos(db) }
     function sendsTo(auxId) {
         var n = 0
         for (var k in sends) (sends[k] || []).forEach(function (e) { if (e.aux === auxId) n++ })
@@ -93,9 +78,7 @@ Column {
     Component.onCompleted: refresh()
     Connections {
         target: root.studio
-        function onFxRevChanged() { root.refresh() }
         function onTracksChanged() { Qt.callLater(root.refresh); Qt.callLater(root.studio.refreshVcas) }   // G6: miembros del motor
-        function onEngineOkChanged() { root.refresh() }
     }
     property bool watched: false                // el Inspector también lee de aquí
     Timer { interval: 2000; repeat: true; running: (root.visible || root.watched) && !!root.studio && root.studio.engineOk; onTriggered: root.refresh() }

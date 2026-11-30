@@ -2628,15 +2628,36 @@ class Bridge(QObject):
             return {"ok": False, "error": "No hay pistas de audio en el motor. Importa audio en Pistas o arrastra archivos aquí."}
         return {"ok": True, "stems": self.mixsvc.describe_paths(files)}
 
+    def _mx_current_sources(self, d):
+        """Las fichas de mezcla describen pistas; el motor decide qué toma suena.
+
+        Cambiar una toma no debe analizar ni mezclar el archivo anterior. Nunca deduplicar
+        por ruta: dos pistas con el mismo WAV pueden tener roles y efectos distintos.
+        """
+        stems, seen = [], set()
+        for item in d.get("stems", []):
+            tid = int(item.get("trackId", -1))
+            if tid < 0 or item.get("synth"):            # sin pista, o instrumento: su audio lo escribe el motor
+                stems.append(item)
+                continue
+            if tid in seen or tid not in self.host.tracks:
+                continue
+            path = self._playing_path(tid)
+            if path:
+                stems.append({**item, "path": path})
+                seen.add(tid)
+        return {**d, "stems": stems}
+
     def _mx_analyze(self, d):
-        return self.mixsvc.analyze_async(d)
+        return self.mixsvc.analyze_async(self._mx_current_sources(d))
 
     def _mx_confirm(self, d):
-        return self.mixsvc.confirm(d)
+        return self.mixsvc.confirm(self._mx_current_sources(d))
 
     def _mx_mix(self, d):
         if self.mixsvc.busy:
             return self.mixsvc.mix_async(d)           # el servicio dice qué está haciendo
+        d = self._mx_current_sources(d)
         d = dict(d, stems=[s for s in d.get("stems", []) if not s.get("synth") or self._synth_stem(s)])
         return self.mixsvc.mix_async(d)
 
