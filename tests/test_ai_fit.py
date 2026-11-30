@@ -1,5 +1,7 @@
 """H2: cómo se mide si una capa de IA encaja (ai_fit.py), sobre canciones enteras de todos los géneros: lo que está
 bien pasa, y lo desplazado, lo de otro tono, lo mudo y lo copiado se descubre."""
+from pathlib import Path
+
 import numpy as np
 import pytest
 import soundfile as sf
@@ -16,7 +18,7 @@ def song(request, tmp_path_factory):
     s = F.write_song(request.param, folder)
     g = s["genre"]
     audio = {p: sf.read(p)[0].mean(axis=1) for p in s["paths"]}
-    inst = next(p for p in s["paths"] if any(k.lower() in p.lower() for k in ("pad", "piano", "synth", "sint", "gtr", "guitar")))
+    inst = next(p for p in s["paths"] if any(k.lower() in Path(p).name.lower() for k in ("pad", "piano", "synth", "sint", "gtr", "guitar")))
     rest = folder / "resto.wav"
     sf.write(str(rest), sum(v for k, v in audio.items() if k != inst) * 0.5, F.SR)
     return {"g": g, "inst": inst, "rest": str(rest), "audio": audio, "folder": folder,
@@ -63,7 +65,7 @@ def test_llegar_tarde_se_corrige(tmp_path):
     for name in sorted(F.TODOS):
         s = F.write_song(name, tmp_path / name)
         g = s["genre"]
-        rhythm = [p for p in s["paths"] if any(k in p.lower() for k in ("drum", "kick", "snare", "clap", "hats"))]
+        rhythm = [p for p in s["paths"] if any(k in Path(p).name.lower() for k in ("drum", "kick", "snare", "clap", "hats"))]
         x = sum(sf.read(p)[0].mean(axis=1) for p in rhythm) * 0.5
         base, late = tmp_path / f"{name}_a.wav", tmp_path / f"{name}_b.wav"
         sf.write(str(base), x, F.SR)

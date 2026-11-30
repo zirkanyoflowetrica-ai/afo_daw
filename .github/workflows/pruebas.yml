@@ -25,7 +25,7 @@ jobs:
             if ($r -match "Failed to parse|syntax") { "$($_.FullName): $r" }
           }
           if ($malas) { $malas; exit 1 }
-      - run: python -X utf8 -m pytest tests -q --maxfail=20
+      - run: python -X utf8 -m pytest tests -q
         env:
           QT_QPA_PLATFORM: offscreen
           PYTHONPATH: app

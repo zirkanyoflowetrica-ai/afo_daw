@@ -52,7 +52,7 @@ le borran todos los clips podría volver con el audio entero, porque al abrir so
 | 17 | Firma digital del EXE y los instaladores | Sin firma: Windows avisa (SmartScreen). El certificado cuesta dinero |
 | 18 | Interfaz en inglés | Después del 1.0 |
 | 19 | Escalas 125 %, 150 % y 200 %, y dos monitores | **Hecho (ALFA-19)**: 100, 125, 150 y 200 % |
-| 20 | Pruebas continuas en GitHub | **Hecho (ALFA-20)**: corre al subir a GitHub |
+| 20 | Pruebas continuas en GitHub | **En curso (ALFA-20)**: corre al subir a GitHub; la primera vez falló, causa por ver |
 
 ## Puede esperar al 1.x
 

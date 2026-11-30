@@ -164,3 +164,9 @@ autoprueba de la ventana sin fallos.
 ## 30-11-2026 · Paquete con ALFA-06 corregido
 Paquete y Hub verificados, instalado en `E:\AFO` (114 archivos de datos antes y después). El programa instalado abre «Tu primera
 cancion» y cierra con 0; el primer arranque tras instalar tardó 18 s. Instalador `880e8240f65476a3…`.
+
+## 30-11-2026 · Primera ejecución en GitHub
+Subido a main (b131e4e). Las pruebas de GitHub fallaron (ejecución 46407013472) y el registro pide sesión: **causa aún sin saber**.
+Ensayo local con copia limpia, sin datos ni herramientas y otra carpeta temporal: 207 aprobadas, 343 omitidas, 0 fallos. De paso,
+`test_ai_fit.py` elegía el instrumento por la ruta entera y fallaba si la carpeta contenía «pad»: ahora mira el nombre del archivo.
+Cada fallo sale ya como aviso de la ejecución (`conftest.py`), para leerlo sin abrir el registro. ALFA-20 sigue abierto hasta verlas pasar.
