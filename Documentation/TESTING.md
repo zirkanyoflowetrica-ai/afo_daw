@@ -142,3 +142,7 @@ muestras, abrir 8,7–9,0 s, memoria estable en 2,4 GB. Falta: 1 h y 50 apertura
 **Autoprueba de la ventana:** 224 comprobaciones, ninguna falla. **Suite por partes**, 72 archivos, 538 aprobadas, 1 omitida, 0 fallos.
 **Sin comprobar aquí:** salida por pista sonando (solo hay 2 canales), perilla física (el camino del mensaje MIDI sí: se inyecta
 por el mismo sitio), latencia con UMC22, Windows limpio, escucha humana, pruebas en GitHub (corren al subir).
+
+## 30-11-2026 · Pruebas de GitHub (ALFA-20), ensayadas aquí
+Copia limpia del repositorio sin motor, modelos ni dependencias de compilación: 207 aprobadas; lo que necesita el motor o las
+fuentes de JUCE se omite (342). En GitHub correrán por primera vez al subir.

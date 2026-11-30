@@ -7,9 +7,12 @@ from pathlib import Path
 
 import pytest
 
+from allforone.engine_host import afo_audio
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@pytest.mark.skipif(afo_audio is None, reason="afo_audio no compilado")
 def test_selftest(tmp_path):
     env = dict(os.environ, PYTHONPATH=str(ROOT / "app"), AFO_DATA_DIR=str(tmp_path / "data"), PYTHONIOENCODING="utf-8")
     if sys.platform.startswith("linux") and not env.get("DISPLAY"):

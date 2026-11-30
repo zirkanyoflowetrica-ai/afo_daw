@@ -3,11 +3,14 @@ import importlib.metadata as meta
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import licencias                                                    # noqa: E402
 
 
+@pytest.mark.skipif(not (ROOT / ".deps" / "juce-src").is_dir(), reason="sin las fuentes de JUCE y Tracktion")
 def test_hay_texto_de_licencia_de_todo(tmp_path):
     assert licencias.write(tmp_path, "9.9.9") == []
     t = (tmp_path / "licencias" / "LEEME.md").read_text(encoding="utf-8")
