@@ -2279,10 +2279,13 @@ def _native_sequencer_checks(rep, app, host, window, prop) -> None:
     rep.check("quitar el Grabador desarma la pista (no graba)", not host.engine.record_state()["armed_track"])
     cmd("hide", "cinta", False)
 
+    flag = lambda: QMetaObject.invokeMethod(window, "toggleTrackFlag", Q_ARG("QVariant", voz["uid"]), Q_ARG("QVariant", "mute"))
+    flag()                                           # la toma real lleva el ruido de la habitación: no es lo que se mide
     cmd("hide", "drums", True)
     cmd("hide", "inst", True)
     _wait(app, lambda: False, 0.2, host)
     quiet = render_peak()
+    flag()
     rep.check("quitar Instrumentos y Batería desconecta sus pistas (no suenan)", quiet < -60, f"pico {quiet:.1f} dBFS")
     cmd("hide", "drums", False)
     cmd("hide", "inst", False)

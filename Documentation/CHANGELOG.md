@@ -102,3 +102,11 @@ sílabas tras el compresor y de lo que pide el género; antes era fija (6–10 %
 automática le pone la cola común. **Masters:** cada uno es un rack aparte (Spotify, Apple Music, YouTube, TIDAL, Amazon, Deezer, club,
 descarga y los de antes). Ninguno suena hasta elegirlo; con «Sin master» se oye solo la mezcla. Se exportan por separado o todos.
 **Arreglo:** cierre inesperado al mezclar (la biblioteca gráfica recogía un objeto muerto mientras el hilo de mezcla importaba módulos).
+
+## ABL-01 · NUB-01 · Ableton y Nube · 01-12-2026 · Claude
+**Ableton:** Abrir (menú, arrastrar o doble clic) lee proyectos de Live (.als): pistas, notas, audios, secciones, envíos, automatización,
+efectos con equivalente y plugins VST3 con su estado. «Exportar para Ableton…» escribe un .als con sus audios; las pistas con efectos sin
+equivalente van grabadas y, al lado y en silencio, la versión editable. Un informe dice qué entró igual, parecido o no entró.
+**Nube:** Archivo › Nube… y el botón de Inicio. Cada subida es una versión completa (.afoz) en OneDrive, Drive, Dropbox o la carpeta que se
+elija; no se pisa ninguna y avisa si otra persona subió antes. Abrir deja una copia en este equipo. También sube el formato de Ableton.
+**Autoprueba:** «quitar Instrumentos y Batería» ya no depende del ruido de la habitación que entra por el micrófono.

@@ -246,10 +246,12 @@ Rectangle {
                 NeoButton { objectName: "homeAudio"; text: "Audio"; Icon { name: "altavoz"; size: 16 } fontSize: 12; padY: 4
                             tip: "Tarjeta de sonido, frecuencia y búfer (Ctrl+,)"
                             onClicked: root.studio.openAudioSettings() }
+                NeoButton { objectName: "homeCloud"; text: "Nube"; fontSize: 12; padY: 4
+                            tip: "Proyectos compartidos en tu servicio de nube"; onClicked: root.studio.runAction("file.cloud") }
                 NeoButton { objectName: "homeTutorial"; text: "Tutorial"; fontSize: 12; padY: 4
                             tip: "De cero a una canción con voz, mezclada y masterizada, paso a paso (F1)"
                             onClicked: root.studio.runAction("help.tutorial") }
-                NeoButton { text: "Abrir .afo…"; fontSize: 12; padY: 4; tip: "Abrir un proyecto de cualquier carpeta (Ctrl+O)"
+                NeoButton { text: "Abrir…"; fontSize: 12; padY: 4; tip: "Abrir un proyecto de cualquier carpeta (Ctrl+O)"
                             onClicked: { if (root.pj.open("")) root.studio.view = "arrange" } }
                 NeoButton { text: "Proyecto suelto"; fontSize: 12; padY: 4
                             tip: "Empezar sin artista ni canción (se guarda donde elijas)"

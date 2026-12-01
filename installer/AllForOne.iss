@@ -67,6 +67,7 @@ Name: "{autodesktop}\AllForOne"; Filename: "{app}\AllForOne.exe"; WorkingDir: "{
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\.afo"; ValueType: string; ValueData: "AllForOne.Proyecto"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.afoz"; ValueType: string; ValueData: "AllForOne.Proyecto"; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Classes\AllForOne.Proyecto"; ValueType: string; ValueData: "Proyecto de AllForOne"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\AllForOne.Proyecto\DefaultIcon"; ValueType: string; ValueData: "{app}\AllForOne.exe,0"
 Root: HKCU; Subkey: "Software\Classes\AllForOne.Proyecto\shell\open\command"; ValueType: string; ValueData: """{app}\AllForOne.exe"" ""%1"""

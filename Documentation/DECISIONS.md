@@ -57,3 +57,10 @@ Sin modelo externo: los de género disponibles no permiten uso comercial. Con me
 ## 01-12-2026 · MAS-01 · El bus va primero y los masters no se suman
 El bus es una cadena más del motor (id 900000) delante de la del master. Cambiar de master sustituye el rack entero: nunca suenan dos.
 Los módulos que usa el hilo de mezcla se importan antes en el hilo principal; los niveles por plataforma salen de `MEZCLA_IA.md`.
+
+## 01-12-2026 · ABL-01 · Grabado y editable
+El .als original nunca se modifica: entra como proyecto nuevo. Al exportar, lo que Live no puede sonar igual se graba y la pista editable queda al
+lado en silencio. Los formatos salen de documentación pública; ningún código de terceros.
+## 01-12-2026 · NUB-01 · Sin servidor ni cuentas
+La nube es la que ya usa cada persona: el programa escribe paquetes en su carpeta sincronizada y el enlace se comparte con su servicio. Un paquete
+solo puede llevar el proyecto y audios, se comprueba cada archivo (SHA-256) y nada se ejecuta. Un servidor propio queda como decisión futura.

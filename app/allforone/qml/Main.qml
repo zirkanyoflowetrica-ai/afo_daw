@@ -256,7 +256,7 @@ Window {
         var t = selTrackObj, a = arrange
         switch (id) {
         case "file.exportLoop": return engineOk && loop.end - loop.start >= 0.05
-        case "file.import": case "file.export": case "track.newAudio": return engineOk
+        case "file.import": case "file.export": case "file.exportAls": case "track.newAudio": return engineOk
         case "edit.analyze": return engineOk && !songBusy
         case "script.folder": case "script.reload": return true
         case "edit.undo": return hist.canUndo
@@ -334,6 +334,8 @@ Window {
         "file.save": function () { pj.save(false) },
         "file.saveAs": function () { pj.save(true) },
         "file.pack": function () { pj.pack("") },
+        "file.cloud": function () { cloudBox.open() },
+        "file.exportAls": function () { pj.exportAls("") },
         "file.import": function () { importAudio() },
         "file.export": function () { exportMix() },
         "file.exportLoop": function () { exportMix(true) },
@@ -1372,7 +1374,7 @@ Window {
     Connections {
         target: afo
         function onAiEvent(s) {
-            try { var ev = JSON.parse(s); if (ev.type === "aiTempoKey") win.onTempoKey(ev); else if (ev.type === "aiSongAnalysis") win.onSongAnalysis(ev); else if (ev.type === "packDone") pj.onPack(ev); else if (ev.type === "aiUpdate") win.onUpdate(ev); else if (ev.type === "scriptDone") win.onScriptDone(ev); else if (!lb.onAiEvent(ev)) sq.onAiEvent(ev) } catch (e) { console.warn(e) }
+            try { var ev = JSON.parse(s); if (ev.type === "aiTempoKey") win.onTempoKey(ev); else if (ev.type === "aiSongAnalysis") win.onSongAnalysis(ev); else if (ev.type === "packDone") pj.onPack(ev); else if (ev.type === "alsDone") pj.onAls(ev); else if (String(ev.type).indexOf("cloud") === 0) cloudBox.onEvent(ev); else if (ev.type === "aiUpdate") win.onUpdate(ev); else if (ev.type === "scriptDone") win.onScriptDone(ev); else if (!lb.onAiEvent(ev)) sq.onAiEvent(ev) } catch (e) { console.warn(e) }
         }
         function onPluginScanEvent(s) { try { win.onScanEvent(JSON.parse(s)) } catch (e) { console.warn(e) } }
         function onStateChanged(s) {
@@ -1512,6 +1514,10 @@ Window {
     KeysBox { id: keysBox; objectName: "keysBox"; studio: win }
     MissingBox { id: missBox; objectName: "missingBox"; studio: win }
     readonly property var missingBox: missBox
+    CloudBox { id: cloudBox; objectName: "cloudBox"; studio: win }
+    readonly property var cloudView: cloudBox
+    AbletonBox { id: alsBox; objectName: "alsBox"; studio: win }
+    readonly property var abletonBox: alsBox
     AiClipBox { id: aiBox; objectName: "aiClipBox"; studio: win }
     // F5: Pista nueva (Audio, Instrumento, Batería, Voz, Intérprete IA, Generar con IA, Por piezas)
     NewTrackBox { id: newBox; objectName: "newTrackBox"; studio: win }
@@ -1922,6 +1928,7 @@ Window {
                     var u = d.urls[i].toString()
                     if (u.indexOf("file:///") === 0) paths.push(decodeURIComponent(u.slice(8)))
                 }
+                if (paths.length === 1 && /\.(als|afoz)$/i.test(paths[0])) { win.openFromOutside(paths[0]); return }
                 if (paths.length) {
                     if (win.engineOk) win.importPaths(paths); else win.toast("Motor nativo no disponible")
                 }

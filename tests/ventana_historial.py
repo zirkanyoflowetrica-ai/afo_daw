@@ -7,6 +7,8 @@
   atajos → cada tecla anunciada existe; cambiarlas, choques y volver a las de fábrica
   midi → perillas del controlador: aprender, sin saltos, efectos, órdenes, guardar y abrir; y la salida de una pista
   escala → la ventana a la escala de Windows de QT_SCALE_FACTOR, en pantallas completas (AFO_TAMANOS)
+  ableton → canción completa exportada para Ableton Live y abierta otra vez desde el .als: pistas y sonido
+  nube → canción completa subida como versión a una carpeta sincronizada y abierta desde ella
   recuperar → otra sesión: encuentra la copia, la recupera y la compara"""
 import json
 import os
@@ -92,7 +94,7 @@ def song():
     ev("applyTempo(92)")
     for k in ("bateria", "bajo", "acordes", "secciones"):
         ev(f"tutorial.doStep('{k}')")
-    F.write_song(sorted(F.GENRES)[0], folder / "stems")
+    F.write_song(sorted(F.GENRES)[int(os.environ.get("AFO_GENERO", "0"))], folder / "stems")
     stems = sorted((folder / "stems").rglob("*.wav"))[:4]
     for p in stems:
         ev(f"addTrack(call('addAudioPath', {json.dumps(str(p))}, {json.dumps(p.stem)}).track)")
@@ -312,6 +314,105 @@ def arrive():                            # otro proceso: el motor del primero te
     wait(0.8)
     out["quedan"], out["cerrado"] = ev("project.missingFiles.length"), not ev("missingBox.opened")
     out["original igual"] = diff(was, names(norm(doc())))[:8]
+
+
+def bands(path):
+    """Nivel (dB) de toda la mezcla y de sus graves, medios y agudos."""
+    import numpy as np
+    import soundfile as sf
+    y, sr = sf.read(str(path), always_2d=True)
+    p = np.abs(np.fft.rfft(y.mean(axis=1))) ** 2
+    f = np.fft.rfftfreq(len(y), 1 / sr)
+    return [round(10 * np.log10(p[(f >= a) & (f < b)].sum() / len(y) ** 2 + 1e-15), 2) for a, b in ((20, 20000), (20, 200), (200, 2000), (2000, 16000))]
+
+
+def ableton():
+    ids = song()
+    au = [i for i in ids if i[2] == "audio"]
+    inst = next(i for i in ids if i[2] == "inst")
+    ev(f"call('fxAdd', {au[1][1]}, 'delay', -1)")
+    ev(f"call('fxAdd', {au[2][1]}, 'bitcrusher', -1)")                      # sin equivalente: sale grabada
+    ev(f"call('fxAdd', {inst[1]}, 'gain', -1)")
+    ev("call('fxAdd', 0, 'eq', 0)")
+    ev(f"setTrackMixUid('{au[0][0]}', 55, 20)")
+    ev(f"call('trackAutoSet', {au[1][1]}, 'volume', JSON.stringify([[0, 0], [3, -12], [6, 0]]))")
+    c = ev(f"call('clipList', {au[0][1]}).clips[0]")
+    ev(f"call('clipEdit', {au[0][1]}, JSON.stringify({{op: 'split', clip: {c['id']}, at: 2.5}}))")
+    ev("setLoop(true, 2, 6, true)")
+    flush()
+    ev("project.name = 'Ida y vuelta'")
+    d0 = doc()
+    eng = host.engine
+    assert eng.render_to_wav(str(folder / "antes.wav"))
+    ev(f"project.exportAls({json.dumps(str(folder))})")
+    for _ in range(300):
+        wait(0.1)
+        if not ev("project.packing"):
+            break
+    r = ev("project.lastAls")
+    assert r["ok"], r
+    out["salida"] = {k: r[k] for k in ("files", "devices", "printed", "missing", "notes")}
+    out["informe de salida"] = ev("abletonBox.opened") and ev("abletonBox.rows.length")
+    wait(0.3)
+    window.grabWindow().save(str(folder / "salida.png"))
+    ev("abletonBox.close()")
+    out["sigue igual"] = diff(norm(d0), norm(doc()))[:5]
+    n0 = json.dumps([[t["name"], t["type"], t.get("mute"), [f["key"] for f in t.get("fx") or []]] for t in d0["tracks"]])
+    out["abre"] = ev(f"project.open({json.dumps(r['path'])})")
+    wait(1.2)
+    d1 = doc()
+    out["antes"], out["despues"] = json.loads(n0), [[t["name"], t["type"], t.get("mute"), [f["key"] for f in t.get("fx") or []]] for t in d1["tracks"]]
+    out["sin guardar"] = [ev("project.file"), ev("dirty"), ev("project.name"), ev("abletonBox.opened")]
+    out["bucle"], out["bpm"] = d1["loop"], d1["bpm"]
+    out["secciones"] = [[m["label"] for m in d["markers"]] for d in (d0, d1)]
+    out["notas"] = [sum(len(t.get("midi") or []) for t in d["tracks"] if t["type"] == "inst") for d in (d0, d1)]
+    out["envios"] = [sorted(round(s["db"], 1) for t in d["tracks"] if not t.get("mute") for s in t.get("sends") or []) for d in (d0, d1)]
+    wait(0.3)
+    window.grabWindow().save(str(folder / "entrada.png"))
+    ev("abletonBox.close()")
+    assert eng.render_to_wav(str(folder / "despues.wav"))
+    out["nivel"] = [bands(folder / "antes.wav"), bands(folder / "despues.wav")]
+    ev(f"projectCommand('save', {json.dumps(str(folder / 'vuelta.afo'))})")
+    out["guardado"] = (folder / "vuelta.afo").is_file()
+
+
+def cloud_trip():
+    song()
+    ev("project.name = 'Compartida'")
+    flush()
+    nube = folder / "Servicio"
+    nube.mkdir()
+    was = names(norm(doc()))
+    assert host.engine.render_to_wav(str(folder / "antes.wav"))
+    r = ev(f"call('cloudAddPlace', {json.dumps(str(nube))})")
+    assert r["ok"], r
+    ev("cloudView.open()")
+    wait(1)
+
+    def push(note):
+        assert ev(f"cloudView.push({json.dumps(note)})")
+        for _ in range(300):
+            wait(0.1)
+            if not ev("cloudView.busy"):
+                break
+        wait(1)
+        return ev("cloudView.projects")
+    ps = push("Primera versión completa")
+    out["subida"] = {"n": ps[0]["versions"][0]["n"], "missing": []}
+    ps = push("Otra")
+    out["segunda"], out["lista"] = ps[0]["versions"][0]["n"], [v["n"] for v in ps[0]["versions"]]
+    window.grabWindow().save(str(folder / "nube.png"))
+    ev("project.newLoose()")
+    ev(f"cloudView.get({json.dumps(ps[0]['versions'][1]['path'])})")
+    for _ in range(300):
+        wait(0.1)
+        if ev("project.file"):
+            break
+    wait(1)
+    out["igual"] = diff(was, names(norm(doc())))[:6]
+    assert host.engine.render_to_wav(str(folder / "despues.wav"))
+    out["nivel"] = [bands(folder / "antes.wav"), bands(folder / "despues.wav")]
+    out["origen"] = ev("project.cloud.rev") == ps[0]["versions"][1]["rev"]
 
 
 def lessons_all():
@@ -650,6 +751,10 @@ elif mode == "viajar":
     travel()
 elif mode == "llegar":
     arrive()
+elif mode == "nube":
+    cloud_trip()
+elif mode == "ableton":
+    ableton()
 elif mode == "lecciones":
     lessons_all()
 elif mode == "caer":

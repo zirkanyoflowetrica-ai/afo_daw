@@ -103,7 +103,7 @@ def listen(window):
 
         def read():
             path = bytes(sock.readAll()).decode("utf-8", "replace")
-            if path.lower().endswith(".afo") and os.path.isfile(path):
+            if path.lower().endswith((".afo", ".afoz", ".als")) and os.path.isfile(path):
                 window.show()
                 window.raise_()
                 window.requestActivate()
@@ -175,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName("AllForOne")
     app.setOrganizationName("AllForOne")
 
-    doc = os.path.abspath(args.proyecto) if args.proyecto and args.proyecto.lower().endswith(".afo") else ""
+    doc = os.path.abspath(args.proyecto) if args.proyecto and args.proyecto.lower().endswith((".afo", ".afoz", ".als")) else ""
     if doc and not args.selftest and hand_over(doc):
         return 0                                # ya hay una ventana: lo abre ella
 

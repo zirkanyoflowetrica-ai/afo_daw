@@ -427,3 +427,6 @@ leyes de Fitts y Hick, convenciones de los dispositivos de Ableton). Lo que se a
 
 **Bus de mezcla y masters (MAS-01).** La consola termina en dos tiras: Bus (une todo) y Master. Mezcla final lista los masters, cada uno
 con su rack; «Sin master» es el estado de partida. El rack que se edita es el del master que suena.
+
+**Ableton y Nube (ABL-01 · NUB-01).** Abrir admite .afo, .afoz y .als. El informe de Ableton es un cuadro con una línea por pista o efecto.
+Nube: servicios arriba, «Subir» con nombre y nota, y los proyectos con sus versiones (Abrir, Carpeta).

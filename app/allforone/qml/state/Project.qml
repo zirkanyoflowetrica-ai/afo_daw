@@ -17,6 +17,7 @@ QtObject {
     property var lost: []                       // pistas cuyo audio falta: se guardan tal cual hasta que aparezca
     property var opened: null                   // documento abierto al que le faltan archivos
     property bool packing: false
+    property var cloud: null                    // versión de la nube de la que viene: {project, rev}
     readonly property string title: where.artist ? where.artist + " · " + where.release + " · " + where.song
                                                  : (name ? name : "Proyecto suelto")
 
@@ -48,6 +49,7 @@ QtObject {
             master: { pos: s.masterPos, drive: s.masterDrive, tone: s.masterTone, limiter: s.limiter },
             masterVersions: mx.versions, versionSel: mx.versionSel, masterStats: mx.masterStats, masterBare: mx.bare, busPos: s.busPos,
             // G6: grupos VCA con sus miembros por uid
+            cloud: cloud || undefined,
             vcas: s.vcas.map(function (v) {
                 return { name: v.name, pos: v.pos, members: s.tracks.filter(function (t) { return v.members.indexOf(t.id) >= 0 })
                                                                 .map(function (t) { return t.uid }) } }),
@@ -92,13 +94,32 @@ QtObject {
         if (!r.ok) { if (!r.cancelled) studio.toast(r.error); return false }
         load(r.doc)
         file = r.path; name = r.name; where = r.where || ({}); songTarget = ""
-        studio.dirty = false
+        studio.dirty = !!r.report              // un proyecto de Ableton entra sin guardar
         studio.history.reset()
         studio.arrangeView.fitAll()            // el proyecto abierto se ve entero
         Qt.callLater(function () { studio.arrangeView.refresh(); studio.arrangeView.fitAll() })
         studio.toast("Proyecto abierto: " + r.name)
+        if (r.report) studio.abletonBox.show(r.report, true)
         askMissing(r.doc)
         return true
+    }
+    // Proyecto de Ableton Live con sus audios
+    function exportAls(dest) {
+        if (!studio.engineOk) { studio.toast("Motor no disponible: no se puede exportar"); return false }
+        if (packing) { studio.toast("Espera a que acabe la copia"); return false }
+        var d = JSON.stringify(snapshot()), n = name || "Proyecto"
+        var r = dest ? studio.call("exportAlsTo", d, n, dest) : studio.call("exportAls", d, n)
+        if (!r.ok) { if (!r.cancelled) studio.toast(r.error); return false }
+        packing = true
+        studio.toast("Escribiendo el proyecto de Ableton…")
+        return true
+    }
+    property var lastAls: null
+    function onAls(ev) {
+        packing = false; lastAls = ev
+        if (!ev.ok) { studio.toast(ev.error); return }
+        studio.toast("Proyecto de Ableton: " + ev.path)
+        studio.abletonBox.show(ev, false)
     }
     // Faltan archivos: se enseñan y se ofrece buscarlos
     function askMissing(doc) {
@@ -171,7 +192,7 @@ QtObject {
         s.vcas.forEach(function (v) { s.call("vcaRemove", v.id) })      // G6
         s.vcas = []
         s.midiMap.set([])
-        lost = []; missingFiles = []; opened = null
+        lost = []; missingFiles = []; opened = null; cloud = null
         s.rackTrack = -1                            // si no, los paneles del canal se rehacen con cada pista que se quita
         for (var i = s.tracks.length - 1; i >= 0; i--) s.removeTrackAt(i)
         s.call("fxRestore", 0, "[]")
@@ -284,6 +305,7 @@ QtObject {
         var idOf = {}                                      // uid guardado → id nuevo del motor (envíos a buses Aux)
         var uidOf = {}                                     // uid guardado → uid nuevo (carpetas, F4)
         missingFiles = doc.missingFiles || []
+        cloud = doc.cloud || null
         ;(doc.tracks || []).forEach(function (d) {
             if (d.lost) return
             var t = loadTrack(d)

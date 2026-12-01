@@ -19,7 +19,7 @@ from pathlib import Path
 from PySide6.QtCore import QCoreApplication, QObject, QTimer, Signal, Slot
 from PySide6.QtWidgets import QFileDialog, QWidget
 
-from . import actions, audio_import, fx_presets, library, midi_edit, paths, project, recovery, themes
+from . import actions, audio_import, cloud, fx_presets, library, midi_edit, paths, project, recovery, themes
 from .engine_host import EngineHost, fader_to_db
 from .history import History
 from .mixer_service import AUDIO_EXT, REF_LABEL, MixerService
@@ -1781,15 +1781,156 @@ class Bridge(QObject):
         """Lee un proyecto; la interfaz recrea la sesión con él (ver qml/state/Project.qml)."""
         if not path:
             path, _ = QFileDialog.getOpenFileName(self.parent_widget, "Abrir proyecto", self._project_dir(),
-                                                  "Proyecto AllForOne (*.afo)")
+                                                  "Proyectos (*.afo *.afoz *.als);;AllForOne (*.afo *.afoz);;Ableton Live (*.als)")
             if not path:
                 return _err("", cancelled=True)
+        if path.lower().endswith(".als"):
+            return self._open_als(path)
         try:
+            if path.lower().endswith(".afoz"):           # compartido: se abre una copia en este equipo
+                path = cloud.fetch(path, self._cloud_dir())["afo"]
             doc = project.load(path)
             library.touch(path)
             return _ok(doc=doc, path=doc["file"], name=Path(path).stem, where=library.where(path))
         except Exception as exc:
             return _err(f"No se pudo abrir el proyecto: {exc}")
+
+    # --- nube: paquetes .afoz en una carpeta sincronizada (cloud.py) ----------------------
+    def _cloud_dir(self) -> Path:
+        return Path(self._project_dir()) / "nube"
+
+    @Slot(result=str)
+    @_safe
+    def cloudInfo(self) -> str:
+        ps, s = cloud.places(), cloud.settings()
+        place = s.get("place") if any(p["path"] == s.get("place") for p in ps) else (ps[0]["path"] if ps else "")
+        return _ok(places=ps, place=place, who=str(s.get("who") or ""))
+
+    @Slot(str, result=str)
+    @_safe
+    def cloudSet(self, data: str) -> str:
+        d = json.loads(data)
+        cloud.set_settings(**{k: str(d[k])[:400] for k in ("place", "who") if k in d})
+        return _ok()
+
+    @Slot(str, result=str)
+    @_safe
+    def cloudAddPlace(self, folder: str) -> str:
+        if not folder:
+            folder = QFileDialog.getExistingDirectory(self.parent_widget, "Carpeta de la nube", str(Path.home()))
+            if not folder:
+                return _err("", cancelled=True)
+        return _ok(**cloud.add_place(folder))
+
+    def _cloud_work(self, kind: str, fn, **extra) -> str:
+        """Fuera del hilo de la interfaz: leer o escribir en la nube puede esperar a la red."""
+        def work():
+            try:
+                self.aiEvent.emit(_ok(type=kind, **extra, **fn()))
+            except Exception as exc:
+                log.exception("nube")
+                self.aiEvent.emit(_err(str(exc) if isinstance(exc, cloud.CloudError) else f"La nube no responde: {exc}", type=kind, **extra))
+        threading.Thread(target=work, daemon=True).start()
+        return _ok()
+
+    @Slot(str, result=str)
+    @_safe
+    def cloudList(self, place: str) -> str:
+        return self._cloud_work("cloudList", lambda: {"projects": cloud.versions(place)}, place=place)
+
+    @Slot(str, str, str, str, str, result=str)
+    @_safe
+    def cloudPublish(self, doc_json: str, name: str, place: str, who: str, note: str) -> str:
+        if (g := self._guard()):
+            return g
+        doc = self._collect(doc_json)
+        return self._cloud_work("cloudPush", lambda: cloud.publish(doc, name, place, who.strip(), note.strip()))
+
+    @Slot(str, result=str)
+    @_safe
+    def cloudFetch(self, path: str) -> str:
+        return self._cloud_work("cloudFetched", lambda: cloud.fetch(path, self._cloud_dir()))
+
+    @Slot(str, result=str)
+    @_safe
+    def cloudFolder(self, path: str) -> str:
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(path).parent)))
+        return _ok()
+
+    def _open_als(self, path: str) -> str:
+        """Proyecto de Ableton Live: entra como uno nuevo sin guardar; el .als no se toca."""
+        if (g := self._guard()):
+            return g
+        from . import ableton_in
+        try:
+            doc = ableton_in.load(path, self.host.effect_catalog(), paths.media_dir() / "ableton", self.host.engine.known_plugins())
+        except Exception as exc:
+            log.exception("abrir %s", path)
+            return _err(f"No se pudo leer el proyecto de Ableton: {exc}")
+        return _ok(doc=doc, path="", name=Path(path).stem, where={}, report=doc.pop("report"))
+
+    @Slot(str, str, result=str)
+    @_safe
+    def exportAls(self, doc_json: str, name: str) -> str:
+        """Proyecto de Ableton Live con sus audios, en la carpeta que se elija; avisa con el evento `alsDone`."""
+        if (g := self._guard()):
+            return g
+        dest = QFileDialog.getExistingDirectory(self.parent_widget, "Dónde guardar el proyecto de Ableton", self._project_dir())
+        if not dest:
+            return _err("", cancelled=True)
+        return self.exportAlsTo(doc_json, name, dest)
+
+    @Slot(str, str, str, result=str)
+    @_safe
+    def exportAlsTo(self, doc_json: str, name: str, dest: str) -> str:
+        if (g := self._guard()):
+            return g
+        from . import ableton_out
+        from .engine_host import afo_audio, step_pattern
+        doc = self._collect(doc_json)
+        folder = paths.media_dir() / "ableton" / "salida"
+        folder.mkdir(parents=True, exist_ok=True)
+        ids = {t["uid"]: int(t.get("id", -1)) for t in doc["tracks"]}
+        printed, bad = {}, []
+        for uid, mode in ableton_out.plan(doc).items():
+            out = folder / f"pista_{ids[uid]}.wav"
+            why = self._print_track(ids[uid], out, mode == "dry")
+            if why:
+                bad.append(f"«{next(t['name'] for t in doc['tracks'] if t['uid'] == uid)}»: no se pudo grabar ({why})")
+            else:
+                printed[uid] = str(out)
+
+        def work():
+            try:
+                r = ableton_out.write(doc, dest, name, printed, lambda t: [list(n) for n in afo_audio.expand_steps(**step_pattern(t))],
+                                      {d["key"]: d["name"] for d in self.host.effect_catalog()})
+                r["notes"] = bad + r["notes"]
+                self.aiEvent.emit(_ok(type="alsDone", **r))
+            except Exception as exc:
+                log.exception("exportar para Ableton")
+                self.aiEvent.emit(_err(f"No se pudo exportar para Ableton: {exc}", type="alsDone"))
+        threading.Thread(target=work, daemon=True).start()
+        return _ok()
+
+    def _print_track(self, tid: int, out: Path, dry: bool) -> str:
+        """Escribe el audio de una pista antes del fader, con sus efectos o (`dry`) sin ellos. Devuelve el error, o "" si fue bien."""
+        eng = self.host.engine
+        if tid not in self.host.tracks:
+            return "no está en el motor"
+        was = eng.track_frozen(tid)
+        off = [e["id"] for e in eng.effects(tid) if e["enabled"]] if dry and not was else []
+        for e in off:
+            eng.set_effect_enabled(e, False)
+        try:
+            err = "" if was else eng.freeze_track(tid, True)
+            return err or ("" if eng.export_frozen(tid, str(out)) else "no se pudo leer su audio")
+        finally:
+            if not was and eng.track_frozen(tid):
+                eng.freeze_track(tid, False)
+            for e in off:
+                eng.set_effect_enabled(e, True)
 
     @Slot(str, str, result=str)
     @_safe

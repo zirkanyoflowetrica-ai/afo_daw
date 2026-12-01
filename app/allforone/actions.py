@@ -15,13 +15,15 @@ MENUS = ("Archivo", "Editar", "Transporte", "Pista", "Clip", "Mezcla", "Scripts"
 _A = [
     # Archivo
     ("file.home", "Inicio: artistas y recientes", "Archivo", 1, "F4", "Vuelve a la pantalla de inicio con tus canciones"),
-    ("file.open", "Abrir proyecto…", "Archivo", 1, "Ctrl+O", "Abre un proyecto .afo"),
+    ("file.open", "Abrir proyecto…", "Archivo", 1, "Ctrl+O", "Abre un proyecto de AllForOne (.afo) o de Ableton Live (.als)"),
     ("file.save", "Guardar", "Archivo", 2, "Ctrl+S", "Guarda el proyecto"),
     ("file.saveAs", "Guardar como…", "Archivo", 2, "Ctrl+Shift+S", "Guarda el proyecto con otro nombre"),
     ("file.pack", "Guardar copia con todo…", "Archivo", 2, "", "Copia el proyecto y cada audio que usa en una carpeta, para llevarlo a otro equipo"),
+    ("file.cloud", "Nube…", "Archivo", 2, "", "Sube versiones del proyecto a tu servicio de nube y abre las compartidas"),
     ("file.import", "Importar audio…", "Archivo", 3, "", "Añade archivos de audio como pistas nuevas"),
     ("file.export", "Exportar mezcla…", "Archivo", 3, "", "Escribe la mezcla con el master: WAV, FLAC, MP3 u OGG"),
     ("file.exportLoop", "Exportar el tramo del bucle…", "Archivo", 3, "", "Solo lo marcado en la regla, con el master"),
+    ("file.exportAls", "Exportar para Ableton…", "Archivo", 3, "", "Proyecto de Ableton Live con pistas, notas, efectos y audios"),
     ("file.audio", "Ajustes de audio…", "Archivo", 4, "Ctrl+,", "Tarjeta de sonido, frecuencia y búfer"),
     # Editar
     ("edit.undo", "Deshacer", "Editar", 1, "Ctrl+Z", "Deshace lo último, sea lo que sea: pistas, clips, notas, efectos, mezcla, tempo…"),

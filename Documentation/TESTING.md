@@ -205,3 +205,11 @@ prueba ahora pide el foco y comprueba un caso o el otro.
 Motor recompilado sin fallos. Grupo de 16 archivos en verde y `test_engine` con las claves nuevas; `test_bus_masters` y `test_live_mix`
 dos pasadas seguidas (14 + 14) después del arreglo del cierre inesperado; autoprueba completa con código 0, también la exportación de
 todos los masters. Captura revisada: `data/logs/selftest_masters.png`. Sin probar: escucha humana de cada master.
+
+## ABL-01 · NUB-01 · 01-12-2026
+`test_ableton` 9, `test_nube` 5, `test_accesible` 1, `test_homologacion` 5, `test_project` 8, `test_historial` 7, en verde; antes, con Ableton,
+`native_ui`, `lecciones`, `tutorial` y `export_alineado` en verde. Autoprueba completa con código 0. Canción completa AFO → .als → AFO en la
+ventana real: 0,02–0,08 dB por banda. Canción completa a la nube y abierta desde ella: documento igual y 0,01–0,08 dB por banda. Estado de 3 plugins
+VST3 reales igual byte a byte. Captura revisada de la ventana Nube.
+**Sin probar:** abrir el .als exportado en Ableton Live (no hay ninguno en este equipo) y un .als de Live real; sincronizar de verdad con un
+servicio (las pruebas usan carpetas temporales, no se escribió en el OneDrive del usuario).
