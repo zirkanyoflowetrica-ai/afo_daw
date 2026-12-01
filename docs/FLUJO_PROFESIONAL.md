@@ -231,7 +231,7 @@ superficie; el nombre va en el texto del tema.
 - Se copian a la carpeta de usuario (`fondos/`); el programa no trae ni descarga imágenes.
 
 **Ajustes:** intensidad del movimiento (0 = quieto), oscurecer (0–80 %) y transparencia de las
-zonas (0–15 %). Hecho en F10: «oscurecer» es «Atenuar» (mezcla la imagen con el fondo del tema, así
+zonas (0–60 %; ASP-01). Hecho en F10: «oscurecer» es «Atenuar» (mezcla la imagen con el fondo del tema, así
 también vale en el tema Claro) y la transparencia de las zonas se queda en lo que deja el texto
 ≥ 4,5:1 con el píxel más oscuro y el más claro de la imagen.
 

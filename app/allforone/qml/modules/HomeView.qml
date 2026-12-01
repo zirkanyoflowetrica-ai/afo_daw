@@ -10,7 +10,7 @@ Rectangle {
     id: root
     property var studio
     readonly property var pj: studio ? studio.project : null
-    color: Theme.veil(Theme.canvas)            // F10: con fondo, deja ver un poco
+    color: Theme.surfaceAlpha >= 1 ? Theme.canvas : "transparent"   // con fondo, se ve entero entre las tarjetas
 
     property var tree: []
     property var recent: []
@@ -77,7 +77,7 @@ Rectangle {
         property bool single: false               // lanzamiento: elegir Álbum / Single al crearlo
         signal picked(var it)
         signal opened(var it)
-        color: Theme.panelBody; radius: Theme.radius
+        color: Theme.veil(Theme.panelBody); radius: Theme.radius
         border.width: 1; border.color: Theme.line
         property bool adding: false
         property string relType: "album"
@@ -235,12 +235,12 @@ Rectangle {
     // ---------- distribución ----------
     Column {
         x: 16; y: 12; width: parent.width - 32; spacing: 12
-        Item {
+        Rectangle {
             id: top
-            width: parent.width; height: 32
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "Inicio"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 22; font.weight: 700 }
+            width: parent.width; height: 40; radius: Theme.radius; color: Theme.veil(Theme.canvas)
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "Inicio"; color: Theme.ink; leftPadding: Theme.surfaceAlpha < 1 ? 12 : 0; font.family: Theme.font; font.pixelSize: 22; font.weight: 700 }
             Row {
-                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                anchors.right: parent.right; anchors.rightMargin: Theme.surfaceAlpha < 1 ? 6 : 0; anchors.verticalCenter: parent.verticalCenter; spacing: 8
                 NeoButton { visible: root.studio && root.studio.tracks.length > 0; text: "Volver al proyecto"; fontSize: 12; padY: 4
                             tip: "Seguir con el proyecto abierto (F5)"; onClicked: root.studio.view = "arrange" }
                 NeoButton { objectName: "homeAudio"; text: "Audio"; Icon { name: "altavoz"; size: 16 } fontSize: 12; padY: 4
@@ -262,7 +262,7 @@ Rectangle {
             id: lostBar
             objectName: "recoverBar"
             visible: root.lost.length > 0
-            width: parent.width; height: 48; color: Theme.panelBody; radius: Theme.radius; border.width: 2; border.color: Theme.accent
+            width: parent.width; height: 48; color: Theme.veil(Theme.panelBody); radius: Theme.radius; border.width: 2; border.color: Theme.accent
             Row {
                 x: 12; height: parent.height; spacing: 8
                 readonly property var it: root.lost.length ? root.lost[0] : ({ name: "", tracks: 0, time: 0, path: "", file: "" })
@@ -320,7 +320,7 @@ Rectangle {
             id: bottom
             visible: root.recent.length > 0
             width: parent.width; height: 72
-            color: Theme.panelBody; radius: Theme.radius; border.width: 1; border.color: Theme.line
+            color: Theme.veil(Theme.panelBody); radius: Theme.radius; border.width: 1; border.color: Theme.line
             Row {
                 x: 12; height: parent.height; spacing: 10; width: parent.width - 24; clip: true
                 Text { text: "Recientes"; anchors.verticalCenter: parent.verticalCenter; color: Theme.ink

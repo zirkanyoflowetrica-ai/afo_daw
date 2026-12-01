@@ -759,8 +759,52 @@ Window {
     function setTheme(name, quiet) {
         var r = call("themeLoad", name)
         if (!r.ok) { if (!quiet) toast(r.error); Theme.apply({}); return false }
-        Theme.apply(r.theme)
+        themeSpec = r.theme
+        if (r.theme.look) look = Object.assign({}, lookFactory, r.theme.look)
+        if (r.theme.backdrop) {                   // un tema guardado trae su fondo (o ninguno)
+            var rb = r.theme.backdrop
+            backdrop = rb.mode === "none" ? Object.assign({}, backdrop, { mode: "none", scene: "", layers: [], dir: "", name: "", dark: "", light: "", hues: [] })
+                                          : Object.assign({}, backdropFactory, rb, { reduce: backdrop.reduce })
+        }
+        applyLook()
+        repaintScene()
         if (!loading) saveLayout()
+        return true
+    }
+    // ASP-01: el color del tema. Con imagen, sus matices (`auto`) o el que se elija de ella; con una escena o sin
+    // fondo, un color y su complementario; hue −1 = los colores de fábrica.
+    readonly property var lookFactory: ({ hue: -1, auto: true })
+    property var look: lookFactory
+    property var themeSpec: ({})
+    readonly property bool ownImage: backdrop.mode !== "none" && !backdrop.scene
+    readonly property var imageHues: ownImage ? backdrop.hues || [] : []
+    readonly property var effLook: imageHues.length && look.auto ? { hue: imageHues[0], hues: imageHues }
+                                                                 : { hue: look.hue, hues: look.hue >= 0 ? imageHues : [] }
+    function applyLook() { Theme.apply(themeSpec, effLook) }
+    function setLook(ch) {
+        look = Object.assign({}, look, ch)
+        applyLook(); repaintScene()
+        if (!loading) saveLayout()
+    }
+    // La escena dibujada sigue al color y a la luz del tema
+    readonly property real sceneHue: look.hue >= 0 ? look.hue : 275
+    function repaintScene() {
+        if (!backdrop.scene || backdrop.mode === "none") return
+        var r = call("backdropScene", backdrop.scene, sceneHue, Theme.light)
+        if (r.ok && r.dir !== backdrop.dir) setBackdrop({ layers: r.layers, dir: r.dir, dark: r.dark, light: r.light })
+    }
+    function useScene(kind) {
+        var r = call("backdropScene", kind, sceneHue, Theme.light)
+        if (!r.ok) { toast(r.error); return false }
+        setBackdrop({ mode: r.mode, scene: r.scene, atten: 0, zoneAlpha: 40, layers: r.layers, dir: r.dir, name: r.name, dark: r.dark, light: r.light, hues: [] })
+        applyLook()
+        return true
+    }
+    function saveTheme(name) {
+        var r = call("themeSave", name, Theme.light, JSON.stringify({ hue: look.hue, auto: look.auto }), JSON.stringify(backdrop))
+        if (!r.ok) { toast(r.error); return false }
+        loadThemes(); setTheme(r.name)
+        toast("Tema «" + r.name + "» guardado en templates")
         return true
     }
     // Para la autoprueba y las comparaciones: estado del mezclador, mezclar y encuadrar un módulo a zoom 1
@@ -894,10 +938,13 @@ Window {
             arrange.scrollTo(a); return arrange.scrollProgress > 0 || a === 0 }
         if (what === "backdrop") {               // F10: poner (a = modo, b = ruta), ajustar y medir
             if (a === "set") setBackdrop(b)
+            else if (a === "look") setLook(b)
+            else if (a === "scene") useScene(b)
+            else if (a === "close") backdropBox.close()
             else if (a) chooseBackdrop(a, b)
             var zs = [["zona", Theme.panelColor("", Theme.sidebar)], ["Inicio", Theme.canvas], ["Arreglo", Theme.device],
                       ["Mezclador", Theme.panelColor("mezcla", Theme.pc.mezcla)]]
-            return { state: backdrop, on: backdropView.on, visible: backdropView.visible, alpha: Theme.surfaceAlpha, zoneAlpha: backdropZoneAlpha,
+            return { state: backdrop, look: effLook, accent: String(Theme.accent), light: Theme.light, on: backdropView.on, visible: backdropView.visible, alpha: Theme.surfaceAlpha, zoneAlpha: backdropZoneAlpha,
                      bg: String(Theme.bg), ink: String(Theme.ink), inkDim: String(Theme.inkDim),
                      surfaces: zs.map(function (z) { return [z[0], String(z[1]), Theme.veil(z[1]).a] }),
                      zoneColorA: navZ.color.a, emptyBelow: arrange.emptyBelow(), surfaceVisible: arrange.backdropOn,
@@ -1033,7 +1080,7 @@ Window {
     function setHidden(id, b) { var h = Object.assign({}, hidden); h[id] = !!b; hidden = h }
 
     // ---------------- F10: fondo opcional (FLUJO_PROFESIONAL §7), apagado de fábrica ----------------
-    readonly property var backdropFactory: ({ mode: "none", layers: [], dir: "", name: "", dark: "", light: "",
+    readonly property var backdropFactory: ({ mode: "none", scene: "", hues: [], layers: [], dir: "", name: "", dark: "", light: "",
                                               intensity: 50, atten: 50, zoneAlpha: 8, reduce: false })
     property var backdrop: backdropFactory
     Binding { target: Theme; property: "surfaceAlpha"; value: win.backdrop.mode === "none" ? 1 : 1 - win.backdropZoneAlpha / 100 }
@@ -1066,16 +1113,18 @@ Window {
     function setBackdrop(ch) {
         var b = Object.assign({}, backdrop, ch)
         b.intensity = Math.max(0, Math.min(100, b.intensity)); b.atten = Math.max(0, Math.min(80, b.atten))
-        b.zoneAlpha = Math.max(0, Math.min(15, b.zoneAlpha))
+        b.zoneAlpha = Math.max(0, Math.min(60, b.zoneAlpha))
         backdrop = b
         if (!loading) saveLayout()
     }
     // Ninguno / Imagen / Parallax: elegir el archivo o la carpeta (o, sin diálogo, `src` en la autoprueba)
     function chooseBackdrop(mode, src) {
-        if (mode === "none") { setBackdrop({ mode: "none", layers: [], dir: "", name: "", dark: "", light: "" }); toast("Sin fondo"); return true }
+        if (mode === "none") { setBackdrop({ mode: "none", scene: "", hues: [], layers: [], dir: "", name: "", dark: "", light: "" }); applyLook(); toast("Sin fondo"); return true }
         var r = src ? call("backdropUse", mode, src) : call("backdropPick", mode)
         if (!r.ok) { if (!r.cancelled) toast(r.error); return false }
-        setBackdrop({ mode: r.mode, layers: r.layers, dir: r.dir, name: r.name, dark: r.dark, light: r.light })
+        var fresh = backdrop.mode === "none" || !!backdrop.scene     // una imagen nueva empieza atenuada; otra conserva el ajuste
+        setBackdrop({ mode: r.mode, scene: "", hues: r.hues, atten: fresh ? 40 : backdrop.atten, zoneAlpha: fresh ? 20 : backdrop.zoneAlpha, layers: r.layers, dir: r.dir, name: r.name, dark: r.dark, light: r.light })
+        setLook({ hue: -1, auto: true })          // los colores del tema salen de la imagen
         toast("Fondo: «" + r.name + "» (" + r.layers.length + (r.layers.length === 1 ? " capa" : " capas") + "), copiado a datos/fondos")
         return true
     }
@@ -1084,7 +1133,7 @@ Window {
     function saveLayout() {
         layoutStore.save(JSON.stringify({ v: layoutVersion, theme: Theme.name, view: view === "home" ? "arrange" : view, look2: 3, tabFocus: tabFocus, keys: ownKeys, detailH: detailH,
                                           fold: { nav: navZ.folded, insp: inspZ.folded, detail: detZ.folded },
-                                          tab: { nav: navZ.current, insp: inspZ.current, detail: detZ.current }, backdrop: backdrop }))
+                                          tab: { nav: navZ.current, insp: inspZ.current, detail: detZ.current }, backdrop: backdrop, look: look }))
     }
     // Versión de la distribución: un diseño guardado de otra versión no se aplica; solo
     // se conserva el tema
@@ -1092,7 +1141,7 @@ Window {
     property var savedLayout: {
         var d
         try { d = JSON.parse(layoutStore.load()) } catch (e) { return {} }
-        return d.v === layoutVersion ? d : { theme: d.theme, look2: d.look2, backdrop: d.backdrop, keys: d.keys }
+        return d.v === layoutVersion ? d : { theme: d.theme, look2: d.look2, backdrop: d.backdrop, look: d.look, keys: d.keys }
     }
     function resetLayout() {
         navZ.folded = false; inspZ.folded = false; detZ.folded = false; detailH = 360
@@ -1479,7 +1528,7 @@ Window {
                 HoverHandler { id: ptH }
                 ToolTipLite { text: (pj.file || pj.songTarget || "Sin guardar") + (win.dirty ? " · cambios sin guardar" : ""); show: ptH.hovered }
             }
-            Row {                                   // selector de tema (carpetas de templates/)
+            Row {                                   // tema y aspecto (luz, color y fondo)
                 spacing: 3
                 anchors.verticalCenter: parent.verticalCenter
                 Select {
@@ -1490,12 +1539,9 @@ Window {
                     tip: "Tema · " + (win.themes.filter(function (t) { return t.name === Theme.name })[0] || { description: "" }).description
                     onPicked: function (v) { win.setTheme(v) }
                 }
-                NeoButton { text: "↻"; tip: "Volver a leer la carpeta de temas (templates)"; padX: 6; padY: 1; fontSize: 12; shadow: 0
+                NeoButton { objectName: "lookBtn"; text: "Aspecto"; tip: "Luz, color y fondo de la ventana"; padX: 8; padY: 1; fontSize: 12; shadow: 0
                             anchors.verticalCenter: parent.verticalCenter
-                            onClicked: { win.loadThemes(); win.toast(win.themes.length + " temas en templates") } }
-                NeoButton { text: "📁"; tip: "Abrir la carpeta de temas: copia aquí la carpeta de un tema para usarlo"; padX: 6; padY: 1; fontSize: 12; shadow: 0
-                            anchors.verticalCenter: parent.verticalCenter
-                            onClicked: win.call("themeFolder") }
+                            onClicked: backdropBox.open() }
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -1756,7 +1802,7 @@ Window {
                             x: 138 + index * 56; y: 0; width: 54
                             Text { width: parent.width; horizontalAlignment: Text.AlignRight
                                    text: win.playing && win.masterLoud[parent.modelData[1]] > -99 ? win.masterLoud[parent.modelData[1]].toFixed(1) : "—"
-                                   color: Theme.lcd; font.family: Theme.font; font.pixelSize: 16; font.weight: 700 }
+                                   color: Theme.ink; font.family: Theme.font; font.pixelSize: 16; font.weight: 700 }
                             Text { width: parent.width; horizontalAlignment: Text.AlignRight; text: parent.modelData[0]
                                    color: Theme.inkDim; font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
                         }
@@ -2104,9 +2150,15 @@ Window {
         var sb = savedLayout.backdrop                 // F10: el fondo guardado, si sus capas siguen ahí
         if (sb && sb.mode && sb.mode !== "none") {
             var ck = call("backdropCheck", JSON.stringify(sb.layers || []))
-            if (ck.ok && !ck.missing.length) backdrop = Object.assign({}, backdropFactory, sb)
+            if (ck.ok && !ck.missing.length) {
+                backdrop = Object.assign({}, backdropFactory, sb)
+                if (!sb.hues) backdrop = Object.assign({}, backdrop, { hues: call("backdropHues", JSON.stringify(sb.layers)).hues || [] })
+            }
             else Qt.callLater(function () { toast("El fondo guardado ya no está en datos/fondos: sin fondo") })
         }
+        if (savedLayout.look) look = Object.assign({}, lookFactory, savedLayout.look)
+        else if (sb && sb.mode && sb.mode !== "none") look = { hue: -1, auto: false }   // un fondo de antes conserva sus colores
+        applyLook()
 
         var info = call("hello")
         engineOk = !!info.engine

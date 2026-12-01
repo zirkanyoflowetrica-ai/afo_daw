@@ -110,3 +110,12 @@ equivalente van grabadas y, al lado y en silencio, la versión editable. Un info
 **Nube:** Archivo › Nube… y el botón de Inicio. Cada subida es una versión completa (.afoz) en OneDrive, Drive, Dropbox o la carpeta que se
 elija; no se pisa ninguna y avisa si otra persona subió antes. Abrir deja una copia en este equipo. También sube el formato de Ableton.
 **Autoprueba:** «quitar Instrumentos y Batería» ya no depende del ruido de la habitación que entra por el micrófono.
+
+## ASP-01 · Aspecto · 01-12-2026 · Claude
+**Temas:** un tema es luz (Oscuro, Grafito, Claro) + color + fondo; letra, forma y medidas no cambian. Con una imagen los colores salen de ella;
+con una escena (Montañas, Ciudad, Ondas, dibujadas con el color del tema) o sin fondo, se elige uno y su pareja es el complementario. Se guardan
+con nombre y se comparten copiando su carpeta.
+**Efectos y perillas:** pantalla a la izquierda y perillas en grupos con título, en el orden de la señal, iguales en todos los efectos. Las
+perillas nacen en el cero cuando suben y bajan; Mayús = fino, doble clic = fábrica, doble clic en el número = escribirlo.
+**Visuales:** las gráficas cambian de color con el tema; los botones elegidos se ven elegidos; retiradas las sombras duras que no se veían.
+**Curso:** `docs/GUIA_DISENO_INTERFAZ.md` §12 (color, agrupación, perillas y cómo revisar una pantalla).

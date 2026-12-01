@@ -183,6 +183,7 @@ Column {
                 width: parent.width; height: 250
                 color: Theme.screen; border.width: Theme.border; border.color: peFocusItem.activeFocus ? Theme.focus : Theme.screenLine; radius: Theme.radius
                 Canvas {
+                    property var themeNow: Theme.spec; onThemeNowChanged: requestPaint()   // repintar al cambiar el color
                     id: peCanvas
                     objectName: "pitchRoll"
                     anchors.fill: parent; anchors.margins: 4

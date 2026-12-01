@@ -52,6 +52,7 @@ Rectangle {
         contentWidth: Math.max(width, root.endBeat * root.beatW); contentHeight: 128 * root.rowH
         clip: true; boundsBehavior: Flickable.StopAtBounds
         Canvas {                                // filas y rejilla: solo lo que se ve
+            property var themeNow: Theme.spec; onThemeNowChanged: requestPaint()   // repintar al cambiar el color
             x: flick.contentX; y: flick.contentY; width: flick.width; height: flick.height
             property string k: [x, y, root.beatW, root.grid, root.meter, width, height].join()
             onKChanged: requestPaint()

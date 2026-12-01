@@ -126,6 +126,38 @@ Fuentes: [Logic Pro](https://support.apple.com/en-kg/guide/logicpro/lgcp9ede81be
 - Un instrumento tiene el mismo icono y color en Arreglo, Mezclador, Inspector y Pista nueva (`Main.qml · trackKind`).
 - El estado es forma + color (✓ · ! · ×), nunca solo color.
 
+## 12. Curso breve: color, agrupación y perillas (ASP-01, 01-12-2026) — se mide
+
+**Color.** Un tema es luz (Oscuro, Grafito, Claro) + color + fondo; letra, forma y medidas no cambian nunca.
+- Se trabaja en OKLCH: se gira el matiz y se conserva la claridad de cada color; así dos temas pesan igual a la vista
+  ([LogRocket](https://blog.logrocket.com/oklch-css-consistent-accessible-color-palettes),
+  [Evil Martians](https://evilmartians.com/chronicles/better-dynamic-themes-in-tailwind-with-oklch-color-magic)). OKLCH no
+  garantiza el contraste: se mide cada pareja de verdad y, si falta, se aclara u oscurece (`Harmony.js · readable`).
+- Fondo oscuro = menos saturación; el color fuerte, solo en lo que se toca o se mira (acento, pista elegida, perilla).
+- Armonía ([tipos de paleta](https://hexdocs.pm/color/palettes.md)): con imagen, sus matices dominantes (pesan por área y
+  saturación, separados ≥ 30°) y como pareja el más lejano; si todos se parecen, o sin imagen, el complementario.
+- Rojo = grabar o pico, amarillo = cuidado, verde = bien. Esos no los toca ningún tema. Una imagen gris deja los de fábrica.
+- El fondo se ve donde no hay texto (huecos de las pistas, entre tarjetas). Donde hay texto se limita con el píxel más claro y
+  el más oscuro de la imagen hasta 4,5:1.
+
+**Agrupación.** Lo que está junto se entiende junto, y pesa más que el color o la forma
+([NN/g](https://www.nngroup.com/articles/gestalt-proximity/), [IxDF](https://ixdf.org/literature/topics/law-of-proximity)).
+- Cada efecto: pantalla a la izquierda y perillas a la derecha en grupos con título corto, en el orden de la señal: lo propio
+  (o los filtros y bandas), Tiempo, Filtro, Estéreo y Salida al final. Mismo sitio en todos (`state/fxlayout.js`).
+- Dentro del grupo se lee por columnas: frecuencia sobre ganancia, ataque sobre liberación. Un efecto con pocas perillas lleva
+  un solo grupo. La etiqueta más larga manda el ancho: ninguna pisa a la de al lado.
+
+**Perillas.** Igual en todo el programa, como en los programas que ya conoce la gente
+([FabFilter](https://www.fabfilter.com/help/pro-l/using/knobs), [Soundtoys](https://support.soundtoys.com/article/91-soundtoys-shortcuts),
+[NI](https://native-instruments.com/ni-tech-manuals/crush-pack-manual/en/controls-in-the-user-interface)).
+- Arrastrar; con Mayús, diez veces más fino; doble clic o Ctrl+clic, valor de fábrica; doble clic en el número, escribirlo.
+- Lo que sube y baja (ganancia, paneo) nace en el cero: arco desde el centro y marca arriba.
+- Un botón elegido va con el color de elegido, no solo con un borde.
+
+**Cómo revisar una pantalla.** 1) Entorna los ojos: ¿qué se ve primero?, ¿es lo importante? 2) Cubre los títulos: ¿se entienden los
+grupos? 3) Quita el color: ¿se sigue sabiendo el estado? 4) Cambia a Claro y a un color opuesto. 5) Lee en voz alta los textos: si
+sobra una palabra, fuera.
+
 ## Lista de revisión de un módulo
 
 1. ¿Dice lo que pasa (estado, progreso, resultado)?
@@ -137,4 +169,4 @@ Fuentes: [Logic Pro](https://support.apple.com/en-kg/guide/logicpro/lgcp9ede81be
 7. ¿Respeta la rejilla de 4 px, tres tamaños de texto y la proximidad?
 8. ¿Contraste ≥ 4,5 : 1 y botones ≥ 24 px en los tres temas?
 9. ¿Cabe en un símbolo y 64 letras, y lo demás va en la ayuda?
-10. ¿Funciona igual en AllForOne, AllForOne Oscuro y Professional?
+10. ¿Funciona igual en Oscuro, Grafito y Claro, con otro color y con un fondo?

@@ -82,6 +82,7 @@ Column {
                 width: (root.width - 6) / 2; height: root.beside ? Math.max(90, root.boxH - abRow.height) : 150
                 color: Theme.screen; border.width: Theme.border; border.color: Theme.line
                 Canvas {
+                    property var themeNow: Theme.spec; onThemeNowChanged: requestPaint()   // repintar al cambiar el color
                     x: 3; y: 22; width: parent.width - 6; height: parent.height - 25
                     property var bands: root.scope ? root.scope[scr.modelData[1]] : []
                     onBandsChanged: requestPaint()

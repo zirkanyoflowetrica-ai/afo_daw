@@ -41,6 +41,7 @@ B.ComboBox {
         horizontalAlignment: root.centered ? Text.AlignHCenter : Text.AlignLeft
     }
     indicator: Canvas {
+        property var themeNow: Theme.spec; onThemeNowChanged: requestPaint()   // repintar al cambiar el color
         x: root.width - width - 6; y: (root.height - height) / 2
         width: 9; height: 6
         property color c: root.ink

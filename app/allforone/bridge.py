@@ -1377,6 +1377,26 @@ class Bridge(QObject):
         from . import backdrop
         return _json(backdrop.prepare(mode, src))
 
+    @Slot(str, float, str, result=str)
+    @_safe
+    def backdropScene(self, kind: str, hue: float, light: str) -> str:
+        """Pinta una escena con el color del tema (Montañas, Ciudad, Ondas)."""
+        from . import backdrop
+        return _json(backdrop.paint(kind, hue, light))
+
+    @Slot(str, result=str)
+    @_safe
+    def backdropHues(self, layers_json: str) -> str:
+        """Matices de un fondo guardado antes de que se midieran."""
+        from . import backdrop
+        return _ok(hues=backdrop.hues_of_files(json.loads(layers_json or "[]")))
+
+    @Slot(str, str, str, str, result=str)
+    @_safe
+    def themeSave(self, name: str, light: str, look_json: str, backdrop_json: str) -> str:
+        """Guarda luz, color y fondo como un tema de templates/ (copiar su carpeta = compartirlo)."""
+        return _json(themes.save(name, light, json.loads(look_json or "{}"), json.loads(backdrop_json or "{}")))
+
     @Slot(str, result=str)
     @_safe
     def backdropCheck(self, layers_json: str) -> str:

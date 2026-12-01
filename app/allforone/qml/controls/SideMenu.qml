@@ -182,7 +182,6 @@ Rectangle {
         signal clicked()
         width: content.width; height: compact ? 38 : 44
         opacity: enabled ? 1 : 0.5
-        Rectangle { x: 2; y: 2; width: parent.width - 2; height: parent.height - 2; color: Theme.shadowColor; visible: Theme.buttonShadow > 0 && (en.enabled) }
         Rectangle {
             width: parent.width - 2; height: parent.height - 2
             color: em.containsMouse && en.enabled ? Theme.pn2 : Theme.button

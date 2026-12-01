@@ -13,7 +13,10 @@ import "../state/mixdata.js" as MD
 Rectangle {
     id: root
     property var studio
-    // F10: con un fondo puesto, la imagen se ve entera bajo la última pista y un poco (las zonas) en lo ocupado
+    // Con un fondo puesto, la imagen se ve entera bajo la última pista y a medias en los huecos de las pistas; cabeceras,
+    // regla y clips llevan su superficie
+    readonly property real laneAlpha: backdropOn ? (studio.backdrop.scene ? 0.35 : 0.5) : 1
+    function lane(c) { var k = Qt.color(c); return Qt.rgba(k.r, k.g, k.b, laneAlpha) }
     readonly property bool backdropOn: !!studio && studio.backdrop.mode !== "none"
     readonly property real scrollProgress: flick.contentWidth > flick.width ? flick.contentX / (flick.contentWidth - flick.width) : 0
     color: backdropOn ? "transparent" : Theme.device
@@ -21,7 +24,7 @@ Rectangle {
         objectName: "arrangeSurface"
         visible: root.backdropOn
         width: parent.width
-        height: Math.min(parent.height, flick.y + Math.max(0, col.height - flick.contentY))
+        height: Math.min(parent.height, flick.y)
         color: Theme.veil(Theme.device)
     }
 
@@ -381,6 +384,7 @@ Rectangle {
             }
         }
         Canvas {
+            property var themeNow: Theme.spec; onThemeNowChanged: requestPaint()   // repintar al cambiar el color
             id: rulerCv
             x: root.headW; width: parent.width - root.headW; height: parent.height
             property real off: flick.contentX
@@ -527,7 +531,7 @@ Rectangle {
                         width: parent.width; height: trk.master ? 52 : root.rowH
                         Rectangle {                     // carril (fondo con compases)
                             x: root.headW; width: parent.width - root.headW; height: parent.height
-                            color: trk.index % 2 ? Theme.device : Qt.darker(Theme.device, Theme.dark ? 0.9 : 1.03)
+                            color: root.lane(trk.index % 2 ? Theme.device : Qt.darker(Theme.device, Theme.dark ? 0.9 : 1.03))
                             Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: Theme.deviceBorder; opacity: 0.4 }
                             Repeater {
                                 model: Math.ceil(root.songLen / root.barLen)
@@ -565,6 +569,7 @@ Rectangle {
                                                text: trk.t.name + (Math.abs(ac.v.gain_db || 0) > 0.05 ? "  " + root.dbTxt(ac.v.gain_db) : "")
                                                color: Theme.inkOnColor; font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
                                         Canvas {             // forma de onda del trozo que suena, con su volumen y fundidos
+                                            property var themeNow: Theme.spec; onThemeNowChanged: requestPaint()   // repintar al cambiar el color
                                             y: 16; width: parent.width; height: parent.height - 18
                                             property var peaks: trk.t.peaks || []
                                             property var cv: ac.v
@@ -700,6 +705,7 @@ Rectangle {
                                 color: Qt.darker(trk.c, trk.t.mute ? 2.2 : 1.0); border.width: Theme.buttonBorder; border.color: Theme.line; radius: 3
                                 clip: true
                                 Canvas {
+                                    property var themeNow: Theme.spec; onThemeNowChanged: requestPaint()   // repintar al cambiar el color
                                     anchors.fill: parent; anchors.margins: 3
                                     property var notes: trk.t.midi || []
                                     property real p: root.pps
@@ -849,9 +855,10 @@ Rectangle {
                             width: col.width; height: root.laneH
                             Rectangle {
                                 x: root.headW; width: parent.width - root.headW; height: parent.height
-                                color: Qt.tint(Theme.device, Qt.rgba(Qt.color(trk.c).r, Qt.color(trk.c).g, Qt.color(trk.c).b, 0.10))
+                                color: root.lane(Qt.tint(Theme.device, Qt.rgba(Qt.color(trk.c).r, Qt.color(trk.c).g, Qt.color(trk.c).b, 0.10)))
                                 Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: Theme.deviceBorder; opacity: 0.3 }
                                 Canvas {
+                                    property var themeNow: Theme.spec; onThemeNowChanged: requestPaint()   // repintar al cambiar el color
                                     id: curve
                                     anchors.fill: parent
                                     property var pts: ln.edit || ln.l.points

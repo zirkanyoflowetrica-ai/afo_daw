@@ -430,3 +430,6 @@ con su rack; «Sin master» es el estado de partida. El rack que se edita es el 
 
 **Ableton y Nube (ABL-01 · NUB-01).** Abrir admite .afo, .afoz y .als. El informe de Ableton es un cuadro con una línea por pista o efecto.
 Nube: servicios arriba, «Subir» con nombre y nota, y los proyectos con sus versiones (Abrir, Carpeta).
+
+**Aspecto (ASP-01).** Botón «Aspecto» de la cabecera: Luz, Fondo, Color, Ajuste y Tema (guardar y carpeta). Las tarjetas de efecto
+llevan la pantalla a la izquierda y las perillas por grupos (`state/fxlayout.js`); la paleta sale de `theme/Harmony.js` (OKLCH).

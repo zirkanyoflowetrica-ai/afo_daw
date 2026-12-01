@@ -2,11 +2,14 @@ import QtQuick
 import QtQuick.Shapes
 import "../theme"
 
-// .knob de la plantilla: 46 px, metal cónico, centro negro, indicador rojo; -135° a +135°.
-// Arrastrar en vertical (0,8 por píxel) o flechas del teclado (±5).
+// Perilla de arco, igual en todo el programa: -135° a +135°. Arrastrar en vertical (0,8 por píxel; con Mayús, diez veces más
+// fino), rueda del ratón o flechas (±5). Doble clic o Ctrl+clic: valor de fábrica. El arco sale de `origin`: del cero en los
+// controles de más y menos (ganancia, paneo), del principio en los demás. (ASP-01)
 Column {
     id: root
     property real value: 50                    // 0..100
+    property real origin: 0                    // de dónde sale el arco
+    property real factory: -1                  // valor de fábrica (-1: no hay)
     property string label: ""
     property string tip: ""
     property color labelColor: Theme.ink
@@ -19,6 +22,7 @@ Column {
         v = Math.max(0, Math.min(100, v))
         if (v !== value) { value = v; moved(v) }
     }
+    function reset() { if (factory >= 0) { setValue(factory); released() } }
 
     Item {
         id: dial
@@ -34,60 +38,60 @@ Column {
         Accessible.description: root.label ? root.tip : ""
         Accessible.onIncreaseAction: root.setValue(root.value + 5)
         Accessible.onDecreaseAction: root.setValue(root.value - 5)
-        Keys.onUpPressed: root.setValue(root.value + 5)
-        Keys.onRightPressed: root.setValue(root.value + 5)
-        Keys.onDownPressed: root.setValue(root.value - 5)
-        Keys.onLeftPressed: root.setValue(root.value - 5)
-        Rectangle { x: 3; y: 3; width: 46; height: 46; radius: 23; color: Theme.shadowColor; visible: Theme.buttonShadow > 0 && (Theme.knobStyle !== "arc") }
-        Shape {                                  // arco (temas tipo DAW): pista, valor y aguja
-            visible: Theme.knobStyle === "arc"
+        Keys.onUpPressed: function (e) { root.setValue(root.value + (e.modifiers & Qt.ShiftModifier ? 0.5 : 5)) }
+        Keys.onRightPressed: function (e) { root.setValue(root.value + (e.modifiers & Qt.ShiftModifier ? 0.5 : 5)) }
+        Keys.onDownPressed: function (e) { root.setValue(root.value - (e.modifiers & Qt.ShiftModifier ? 0.5 : 5)) }
+        Keys.onLeftPressed: function (e) { root.setValue(root.value - (e.modifiers & Qt.ShiftModifier ? 0.5 : 5)) }
+        Keys.onDeletePressed: root.reset()
+        Shape {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
             ShapePath { strokeColor: Theme.knobTrack; strokeWidth: 4; fillColor: "transparent"; capStyle: ShapePath.RoundCap
                         PathAngleArc { centerX: 23; centerY: 23; radiusX: 18; radiusY: 18; startAngle: 135; sweepAngle: 270 } }
             ShapePath { strokeColor: Theme.knobArc; strokeWidth: 4; fillColor: "transparent"; capStyle: ShapePath.RoundCap
-                        PathAngleArc { centerX: 23; centerY: 23; radiusX: 18; radiusY: 18; startAngle: 135; sweepAngle: Math.max(0.5, root.value * 2.7) } }
+                        PathAngleArc { centerX: 23; centerY: 23; radiusX: 18; radiusY: 18
+                                       startAngle: 135 + Math.min(root.value, root.origin) * 2.7
+                                       sweepAngle: Math.max(0.5, Math.abs(root.value - root.origin) * 2.7) } }
+        }
+        Rectangle {                              // cara: se aclara con el ratón encima
+            anchors.centerIn: parent; width: 28; height: 28; radius: 14
+            color: drag.containsMouse || drag.pressed ? Theme.pn2 : Theme.s3
         }
         Rectangle {
-            visible: Theme.knobStyle === "arc"
-            x: 22; y: 9; width: 2; height: 13; radius: 1; color: Theme.knobValue
-            transform: Rotation { origin.x: 1; origin.y: 14; angle: -135 + root.value * 2.7 }
+            x: 22; y: 10; width: 2; height: 11; radius: 1; color: Theme.knobValue
+            transform: Rotation { origin.x: 1; origin.y: 13; angle: -135 + root.value * 2.7 }
         }
-        Item {
-            visible: Theme.knobStyle !== "arc"
-            anchors.fill: parent
-            rotation: -135 + root.value * 2.7
-            Shape {
-                anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
-                ShapePath {
-                    strokeColor: Theme.line; strokeWidth: 3
-                    fillGradient: ConicalGradient {
-                        centerX: 23; centerY: 23; angle: 90
-                        GradientStop { position: 0.0; color: Theme.metalDark }
-                        GradientStop { position: 0.25; color: Theme.metalLight }
-                        GradientStop { position: 0.5; color: Theme.metalDark }
-                        GradientStop { position: 0.75; color: Theme.metalLight }
-                        GradientStop { position: 1.0; color: Theme.metalDark }
-                    }
-                    PathAngleArc { centerX: 23; centerY: 23; radiusX: 21.5; radiusY: 21.5; startAngle: 0; sweepAngle: 360 }
-                }
-            }
-            Rectangle { x: 12; y: 12; width: 22; height: 22; radius: 11; color: Theme.knobTrack; border.width: Theme.buttonBorder; border.color: Theme.line }
-            Rectangle { x: 20.5; y: 5; width: 5; height: 13; radius: 2; color: Theme.accent; border.width: 1; border.color: Theme.line }
+        Rectangle {                              // marca del cero en los controles de más y menos
+            visible: root.origin > 0
+            x: 22; y: -1; width: 2; height: 4; color: Theme.inkDim
+            transform: Rotation { origin.x: 1; origin.y: 24; angle: -135 + root.origin * 2.7 }
         }
         Rectangle { anchors.fill: parent; anchors.margins: -5; radius: 28; color: "transparent"
-                    border.width: Theme.border; border.color: Theme.focus; visible: dial.activeFocus }
+                    border.width: 2; border.color: Theme.focus; visible: dial.activeFocus }
         MouseArea {
             id: drag
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.SizeVerCursor
-            property real y0
-            property real v0
-            onPressed: function (m) { y0 = mapToGlobal(m.x, m.y).y; v0 = root.value; dial.forceActiveFocus() }
-            onPositionChanged: function (m) { if (pressed) root.setValue(v0 + (y0 - mapToGlobal(m.x, m.y).y) * 0.8) }
+            preventStealing: true
+            property real last
+            property real v
+            onPressed: function (m) {
+                if (m.modifiers & Qt.ControlModifier) { root.reset(); m.accepted = false; return }
+                last = mapToGlobal(m.x, m.y).y; v = root.value; dial.forceActiveFocus()
+            }
+            onPositionChanged: function (m) {
+                if (!pressed) return
+                var y = mapToGlobal(m.x, m.y).y
+                v = Math.max(0, Math.min(100, v + (last - y) * (m.modifiers & Qt.ShiftModifier ? 0.08 : 0.8))); last = y
+                root.setValue(v)
+            }
             onReleased: root.released()
+            onDoubleClicked: root.reset()
+            onWheel: function (w) {
+                if (!dial.activeFocus) { w.accepted = false; return }    // sin foco, la rueda desplaza la página
+                root.setValue(root.value + (w.angleDelta.y > 0 ? 1 : -1) * (w.modifiers & Qt.ShiftModifier ? 0.2 : 2)); root.released()
+            }
         }
         ToolTipLite { text: root.tip; show: drag.containsMouse && !drag.pressed && root.tip.length > 0 }
     }

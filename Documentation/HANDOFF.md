@@ -87,3 +87,6 @@ Siguiente: ABL-01 (Ableton: abrir y exportar; módulos `ableton_*.py` escritos, 
 ## 01-12-2026 · Claude · ABL-01 y NUB-01 cerrados
 Siguiente: ASP-01 (aspecto). Después la página web y, lo último, limpiar el PC e instalar de cero con confirmación. Pendiente de alguien con Ableton
 Live: abrir un proyecto exportado.
+
+## 01-12-2026 · Claude · ASP-01 cerrado
+Siguiente: WEB-01 (página web, penúltimo; publicar necesita el visto bueno). Lo último, limpiar el PC e instalar de cero con confirmación.

@@ -1,9 +1,11 @@
 pragma Singleton
 import QtQuick
+import "Harmony.js" as Harmony
 
 // Tema de la interfaz. Los temas viven en la carpeta `templates/` del programa: cada carpeta con un
 // `theme.json` es un tema (copiar la carpeta a otro AllForOne = compartirlo). `apply(json)` lo carga;
-// lo que el tema no dice toma el valor de la familia (Oscuro).
+// lo que el tema no dice toma el valor de la familia (Oscuro). Un tema es solo color (ASP-01): la letra y la
+// forma son siempre las mismas. `look` cambia el matiz (Harmony.js): el del fondo o un color y su complementario.
 QtObject {
     id: th
 
@@ -55,7 +57,12 @@ QtObject {
         for (var j in b) o[j] = (b[j] && typeof b[j] === "object" && !Array.isArray(b[j]) && a[j] && typeof a[j] === "object") ? merge(a[j], b[j]) : b[j]
         return o
     }
-    function apply(t) { spec = merge(base, t || {}) }
+    function apply(t, look) {
+        var c = {}
+        ;["name", "light", "dark", "description", "colors", "tracks", "modules"].forEach(function (k) { if (t && t[k] !== undefined) c[k] = t[k] })
+        spec = Harmony.recolor(merge(base, c), look)
+    }
+    readonly property string light: spec.light || spec.name      // luz de la familia de la que sale
 
     readonly property var cl: spec.colors
     readonly property var st: spec.style
@@ -158,7 +165,7 @@ QtObject {
         var k = Qt.color(c)
         return Qt.tint(cl.panelBody, Qt.rgba(k.r, k.g, k.b, st.bodyTint))
     }
-    // F10: con un fondo puesto, las superficies de las zonas dejan ver un poco (0–15 %) de la imagen.
+    // F10: con un fondo puesto, las superficies de las zonas dejan ver (0–60 %, lo que permita el contraste) la imagen.
     // Los controles, clips, tiras y textos no usan esto: siguen opacos.
     property real surfaceAlpha: 1
     function veil(c) { var k = Qt.color(c); return surfaceAlpha >= 1 ? k : Qt.rgba(k.r, k.g, k.b, surfaceAlpha) }

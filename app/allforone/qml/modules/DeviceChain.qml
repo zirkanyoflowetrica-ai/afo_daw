@@ -2,6 +2,7 @@ import QtQuick
 import "../theme"
 import "../controls"
 import "../state/fxgraph.js" as FG
+import "../state/fxlayout.js" as FX
 
 // Cadena de dispositivos del panel de detalle (DISENO_DAW §2): los efectos de la pista elegida en fila,
 // en orden de señal, todos con el mismo marco: encendido, nombre (arrastrar para reordenar, doble clic
@@ -71,15 +72,16 @@ Rectangle {
                     required property int index
                     readonly property var desc: rk.typeOf(modelData.key)
                     readonly property bool picked: modelData.id === rk.sel
-                    readonly property var knobs: desc ? desc.params.filter(function (p) { return !p.choices.length }) : []
+                    readonly property var groups: desc ? FX.groups(desc) : []       // perillas por grupos, en el orden de la señal
                     readonly property var picks: desc ? desc.params.filter(function (p) { return p.choices.length > 0 }) : []
-                    readonly property int cols: Math.max(1, Math.ceil(knobs.length / 2))
+                    readonly property int cols: FX.columns(groups)
+                    readonly property int knobsW: FX.width(groups)
                     readonly property bool isFolded: !!rk.folded[modelData.id]
                     readonly property bool labPart: rk.isLabPart(modelData.key)
                     readonly property bool isTune: modelData.key === "tune"   // Afinador: pantalla ancha y botón «IA»
                     readonly property int bodyW: isTune ? 320 : 154
                     readonly property var lab: modelData.lab || null   // FX Lab: start | A | split | B | end
-                    width: isFolded ? 36 : labPart ? 150 : modelData.key === "vst3" ? 200 : bodyW + 16 + 16 + (knobs.length ? cols * 64 + 4 : 0)
+                    width: isFolded ? 36 : labPart ? 150 : modelData.key === "vst3" ? 200 : bodyW + 16 + 16 + knobsW
                     readonly property int needH: isFolded ? 0 : devHead.height + 6 + Math.max(26 + 56 + (pickFlow.implicitHeight > 0 ? pickFlow.implicitHeight + 6 : 0), knobGrid.implicitHeight) + 10
                     onNeedHChanged: if (needH > rk.cardNeed) rk.cardNeed = needH
                     clip: true
@@ -195,7 +197,7 @@ Rectangle {
                     Column {
                         id: cardBody
                         visible: !card.isFolded
-                        x: 8; y: devHead.height + 6; width: card.knobs.length ? card.bodyW : parent.width - 16; spacing: 6
+                        x: 8; y: devHead.height + 6; width: card.cols ? card.bodyW : parent.width - 16; spacing: 6
                         opacity: card.modelData.enabled ? 1 : 0.55
                         Rectangle {                  // FX Lab: a qué rama pertenece este efecto
                             visible: !!card.lab && (card.lab.role === "A" || card.lab.role === "B")
@@ -240,6 +242,7 @@ Rectangle {
                         }
                         }
                         Canvas {                     // pantalla del dispositivo: lo que hará con estos valores
+                            property var themeNow: Theme.spec; onThemeNowChanged: requestPaint()   // repintar al cambiar el color
                             visible: !!card.desc
                             width: parent.width
                             height: visible ? Math.max(56, card.height - devHead.height - 16 - 26 - (pickFlow.implicitHeight > 0 ? pickFlow.implicitHeight + 6 : 0) - (card.lab && (card.lab.role === "A" || card.lab.role === "B") ? 26 : 0)) : 0
@@ -289,32 +292,84 @@ Rectangle {
                             }
                         }
                     }
-                    Grid {                       // perillas en dos filas, a la derecha de la pantalla
+                    Row {                        // perillas por grupos, a la derecha de la pantalla
                         id: knobGrid
+                        objectName: "knobGroups"
                         visible: !card.isFolded
                         x: 8 + card.bodyW + 8; y: devHead.height + 6; opacity: card.modelData.enabled ? 1 : 0.55
-                        columns: card.cols; columnSpacing: 4; rowSpacing: 2
+                        spacing: 0
                         Repeater {
-                            model: card.knobs
-                            Column {
-                                id: kc
+                            model: card.groups
+                            Row {
+                                id: kg
                                 required property var modelData
-                                readonly property int pi: rk.paramIndex(card.desc, modelData.id)
-                                readonly property real v: card.modelData.values[pi] !== undefined ? card.modelData.values[pi] : modelData.def
-                                readonly property bool auto: (card.modelData.automated || []).indexOf(modelData.id) >= 0
-                                width: 60; spacing: 0
-                                Knob {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    value: rk.toPos(kc.modelData, kc.v)
-                                    label: kc.modelData.name + (kc.auto ? " ∿" : "")
-                                    labelColor: kc.auto ? Theme.knobArc : Theme.deviceInk
-                                    tip: kc.modelData.help
-                                    onMoved: function (pos) { rk.setParamOf(card.modelData, kc.pi, rk.fromPos(kc.modelData, pos)) }
-                                    onReleased: rk.studio.autoRelease("fx", card.modelData.id, kc.modelData.id, kc.v)
+                                required property int index
+                                Item {               // separador fino entre grupos
+                                    visible: kg.index > 0
+                                    width: 11; height: kgc.height
+                                    Rectangle { x: 5; y: 18; width: 1; height: parent.height - 22; color: Theme.deviceBorder }
                                 }
-                                Text { anchors.horizontalCenter: parent.horizontalCenter
-                                       text: rk.fmtVal(kc.modelData, kc.v); color: Theme.deviceInk
-                                       font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
+                                Column {
+                                    id: kgc
+                                    spacing: 2
+                                    Text {
+                                        x: 2; width: Math.max(60, kgg.width - 4); height: 16; elide: Text.ElideRight
+                                        text: kg.modelData.title; color: Theme.inkDim
+                                        font.family: Theme.font; font.pixelSize: 11; font.weight: 700
+                                    }
+                                    Grid {
+                                        id: kgg
+                                        rows: 2; flow: Grid.TopToBottom
+                                        columns: FX.cols(kg.modelData); columnSpacing: 4; rowSpacing: 2
+                                        Repeater {
+                                            model: kg.modelData.params
+                                            Column {
+                                                id: kc
+                                                required property var modelData
+                                                readonly property int pi: rk.paramIndex(card.desc, modelData.id)
+                                                readonly property real v: card.modelData.values[pi] !== undefined ? card.modelData.values[pi] : modelData.def
+                                                readonly property bool auto: (card.modelData.automated || []).indexOf(modelData.id) >= 0
+                                                width: FX.knobW(kg.modelData); spacing: 0
+                                                Knob {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    value: rk.toPos(kc.modelData, kc.v)
+                                                    origin: kc.modelData.min < 0 && kc.modelData.max > 0 ? rk.toPos(kc.modelData, 0) : 0
+                                                    factory: rk.toPos(kc.modelData, kc.modelData.def)
+                                                    label: kc.modelData.name + (kc.auto ? " ∿" : "")
+                                                    labelColor: kc.auto ? Theme.knobArc : Theme.deviceInk
+                                                    tip: kc.modelData.help
+                                                    onMoved: function (pos) { rk.setParamOf(card.modelData, kc.pi, rk.fromPos(kc.modelData, pos)) }
+                                                    onReleased: rk.studio.autoRelease("fx", card.modelData.id, kc.modelData.id, kc.v)
+                                                }
+                                                Item {           // valor: doble clic para escribirlo
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    width: 60; height: 14
+                                                    Text { anchors.centerIn: parent; visible: !typed.visible
+                                                           text: rk.fmtVal(kc.modelData, kc.v); color: Theme.deviceInk
+                                                           font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
+                                                    MouseArea { id: valM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.IBeamCursor
+                                                                onDoubleClicked: { typed.text = String(Math.round(kc.v * 100) / 100); typed.visible = true; typed.forceActiveFocus(); typed.selectAll() } }
+                                                    ToolTipLite { text: "Doble clic: escribir el valor"; show: valM.containsMouse && !typed.visible }
+                                                    Rectangle { anchors.fill: typed; visible: typed.visible; color: Theme.input; border.width: 1; border.color: Theme.focus }
+                                                    TextInput {
+                                                        id: typed
+                                                        visible: false; anchors.fill: parent
+                                                        horizontalAlignment: TextInput.AlignHCenter; selectByMouse: true; clip: true
+                                                        color: Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 700
+                                                        Accessible.name: kc.modelData.name
+                                                        onAccepted: {
+                                                            var x = rk.parseVal(kc.modelData, text)
+                                                            visible = false
+                                                            if (x !== null) { rk.setParamOf(card.modelData, kc.pi, x); rk.studio.autoRelease("fx", card.modelData.id, kc.modelData.id, x) }
+                                                        }
+                                                        onActiveFocusChanged: if (!activeFocus) visible = false
+                                                        Keys.onEscapePressed: visible = false
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

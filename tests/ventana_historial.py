@@ -9,6 +9,7 @@
   escala → la ventana a la escala de Windows de QT_SCALE_FACTOR, en pantallas completas (AFO_TAMANOS)
   ableton → canción completa exportada para Ableton Live y abierta otra vez desde el .als: pistas y sonido
   nube → canción completa subida como versión a una carpeta sincronizada y abierta desde ella
+  aspecto → luz, color y fondo: matices de la imagen, escenas, tema guardado y cargado; perillas por grupos
   recuperar → otra sesión: encuentra la copia, la recupera y la compara"""
 import json
 import os
@@ -737,6 +738,95 @@ def shortcuts():
 
 
 wait(1.0)
+def aspecto():
+    """ASP-01 con un proyecto completo: cada combinación de luz, color y fondo se lee; los colores salen del fondo."""
+    import numpy as np
+    from PySide6.QtGui import QImage
+    from allforone import paths, themes
+    paths.app_root = lambda: folder                # los temas guardados van a la carpeta de la prueba
+    import shutil
+    for n in themes.FAMILY:
+        shutil.copytree(Path(__file__).resolve().parents[1] / "templates" / n, folder / "templates" / n, dirs_exist_ok=True)
+    window.resize(1600, 900)
+    ids = song()
+    au = next(i for i in ids if i[2] == "audio")
+    q = json.dumps
+
+    def shot(name):
+        wait(0.5)
+        window.grabWindow().save(str(folder / f"{name}.png"))
+
+    def lum(c):
+        v = [int(c[-6:][k:k + 2], 16) / 255 for k in (0, 2, 4)]
+        v = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in v]
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]
+
+    def low():
+        out = []
+        for what, a, b in ev("layoutCommand('contrast', null, null)"):
+            x, y = lum(a), lum(b)
+            if (max(x, y) + 0.05) / (min(x, y) + 0.05) < 4.5:
+                out.append([what, a, b])
+        return out
+    a = np.zeros((900, 1600, 4), np.uint8)
+    a[..., 3] = 255
+    a[:, :1100, :3] = (190, 70, 30)                # naranja con una franja turquesa
+    a[:, 1100:, :3] = (20, 130, 140)
+    QImage(a.tobytes(), 1600, 900, 6400, QImage.Format.Format_RGBA8888).copy().save(str(folder / "atardecer.png"))
+    ev(f"layoutCommand('select', tracks.findIndex(t => t.id === {au[1]}), null)")
+    ev("layoutCommand('goto', 'fx', null)")
+    shot("fabrica")
+    res = {"low": {}}
+    ev("layoutCommand('backdrop', 'none', null)")
+    ev("layoutCommand('backdrop', 'look', {hue: -1, auto: false})")
+    fab = ev("String(Theme.accent)")
+    for light in themes.FAMILY:
+        ev(f"setTheme('{light}')")
+        for hue in (30, 150, 260):
+            ev(f"layoutCommand('backdrop', 'look', {{hue: {hue}, auto: false}})")
+            res["low"][f"{light}{hue}"] = low()
+        shot(f"color_{light}")
+    ev("setTheme('Oscuro')")
+    res["scenes"] = {}
+    for kind in ("montanas", "ciudad", "ondas"):
+        s = ev(f"layoutCommand('backdrop', 'scene', '{kind}')")
+        res["scenes"][kind] = [len(s["state"]["layers"]), s["visible"], s["state"]["scene"], low()]
+        shot(f"escena_{kind}")
+    d0 = ev("backdrop.dir")
+    ev("layoutCommand('backdrop', 'look', {hue: 150, auto: false})")
+    res["repaint"] = d0 != ev("backdrop.dir")
+    ev("layoutCommand('view', 'home', null)")
+    shot("escena_inicio")
+    ev("layoutCommand('view', 'arrange', null)")
+    im = ev(f"layoutCommand('backdrop', 'image', {q(str(folder / 'atardecer.png'))})")
+    res["image"] = [im["state"]["hues"], im["look"], im["accent"], fab, low()]
+    ev("setBackdrop({atten: 30})")
+    shot("imagen")
+    ev("layoutCommand('run', 'view.backdrop', null)")
+    shot("cuadro")
+    ev("layoutCommand('backdrop', 'close', null)")
+    for light in ("Grafito", "Claro"):
+        ev(f"setTheme('{light}')")
+        res["low"]["imagen" + light] = low()
+        shot(f"imagen_{light}")
+    acc = ev("String(Theme.accent)")
+    res["saved"] = ev("saveTheme('Atardecer')")
+    res["again"] = ev("saveTheme('Atardecer')")
+    ev("layoutCommand('backdrop', 'none', null)")
+    ev("setTheme('Oscuro')")
+    ev("layoutCommand('backdrop', 'look', {hue: -1, auto: false})")
+    res["factory"] = ev("String(Theme.accent)") == fab
+    ev("setTheme('Atardecer')")
+    res["loaded"] = [ev("String(Theme.accent)") == acc, ev("backdrop.dir"), ev("Theme.light"), ev("Theme.name")]
+    res["themes"] = ev("themes.map(t => t.name)")
+    ev("layoutCommand('backdrop', 'none', null)")
+    ev("setTheme('Oscuro')")
+    ev("layoutCommand('backdrop', 'look', {hue: -1, auto: false})")
+    ev(f"layoutCommand('select', tracks.findIndex(t => t.id === {au[1]}), null)")
+    # cada tarjeta de efecto con sus perillas por grupos, en la ventana
+    out["r"] = res
+
+
 if mode == "atajos":
     shortcuts()
 elif mode == "escala":
@@ -751,6 +841,8 @@ elif mode == "viajar":
     travel()
 elif mode == "llegar":
     arrive()
+elif mode == "aspecto":
+    aspecto()
 elif mode == "nube":
     cloud_trip()
 elif mode == "ableton":

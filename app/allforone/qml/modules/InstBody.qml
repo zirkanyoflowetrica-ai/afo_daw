@@ -84,7 +84,6 @@ Column {
                 required property int index
                 readonly property bool on: !!root.t && root.t.cfg.v === index
                 width: grid.cw; height: col.height + 12 + 4
-                Rectangle { x: 3; y: 3; width: parent.width; height: parent.height; color: Theme.shadowColor; visible: Theme.buttonShadow > 0 && (!cm.pressed) }
                 Rectangle {
                     x: cm.pressed ? 3 : 0; y: cm.pressed ? 3 : 0
                     width: parent.width; height: parent.height

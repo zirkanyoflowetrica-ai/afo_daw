@@ -7,7 +7,6 @@ Item {
     id: root
     property real vu: 0                        // VU del motor (0..100)
     width: 260; height: vuBox.height + 16
-    Rectangle { x: 5; y: 5; width: vuBox.width; height: vuBox.height; color: Theme.shadowColor; visible: Theme.buttonShadow > 0 }
     Rectangle {
         id: vuBox
         width: parent.width; height: Math.round((width - 6) * 115 / 200) + 6

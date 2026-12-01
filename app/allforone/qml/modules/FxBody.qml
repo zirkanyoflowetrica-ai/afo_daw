@@ -264,6 +264,13 @@ Column {
         var a = Math.abs(v), s = a >= 1000 ? (v / 1000).toFixed(a >= 10000 ? 1 : 2) + " k" : a >= 100 ? v.toFixed(0) + " " : a >= 10 ? v.toFixed(1) + " " : v.toFixed(2) + " "
         return (s + p.unit).trim()
     }
+    // «2,5k», «-3 dB», «300» → el valor, dentro de los límites; null si no es un número
+    function parseVal(p, t) {
+        var m = String(t).trim().replace(",", ".").match(/^([-+−]?\d*\.?\d+)\s*(k)?/i)
+        if (!m) return null
+        var x = Number(m[1].replace("−", "-")) * (m[2] ? 1000 : 1)
+        return isNaN(x) ? null : Math.max(p.min, Math.min(p.max, x))
+    }
     function db(v) { return v <= -99 ? "−∞" : v.toFixed(1) }
 
     // Los que se dibujan solo con sus valores (curvas): no hace falta leer el motor
@@ -517,6 +524,7 @@ Column {
                                 tip: "El parámetro vuelve a su valor fijo"; onClicked: root.setAuto([]) }
                 }
                 Canvas {
+                    property var themeNow: Theme.spec; onThemeNowChanged: requestPaint()   // repintar al cambiar el color
                     id: lane
                     width: ed.width; height: 84
                     property int drag: -1
@@ -570,6 +578,7 @@ Column {
                 }
             }
             Canvas {                            // curva real del EQ o espectro del Analizador
+                property var themeNow: Theme.spec; onThemeNowChanged: requestPaint()   // repintar al cambiar el color
                 id: plot
                 readonly property bool eq: !!root.cur && (root.cur.key === "eq")
                 readonly property bool an: !!root.cur && root.cur.key === "analyzer"

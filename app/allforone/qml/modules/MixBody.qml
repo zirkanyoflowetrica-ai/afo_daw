@@ -176,7 +176,6 @@ Column {
                 objectName: "masterStrip"
                     readonly property bool racked: root.studio.rackTrack === 0
                     width: Math.max(112, Math.min(132, root.stripW)); height: stripH
-                    Rectangle { x: 3; y: 3; width: parent.width; height: parent.height; color: Theme.shadowColor; visible: Theme.buttonShadow > 0 }
                     Rectangle {
                         anchors.fill: parent
                         color: ms.racked ? Theme.pn2 : Theme.device
@@ -269,7 +268,6 @@ Column {
             SequentialAnimation on opacity { running: strip.working; loops: Animation.Infinite
                 NumberAnimation { from: 1; to: 0.45; duration: 700 } NumberAnimation { from: 0.45; to: 1; duration: 700 } }
         }
-        Rectangle { x: 3; y: 3; width: parent.width; height: parent.height; color: Theme.shadowColor; visible: Theme.buttonShadow > 0 }
         Rectangle {
             anchors.fill: parent
             color: strip.racked ? Theme.pn2 : Theme.device
@@ -363,7 +361,6 @@ Column {
         readonly property var candidates: root.studio.tracks.filter(function (t) { return t.id >= 0 && t.type !== "aux" && vs.vca.members.indexOf(t.id) < 0 })
         objectName: "vcaStrip"
         width: root.stripW; height: root.stripH
-        Rectangle { x: 3; y: 3; width: parent.width; height: parent.height; color: Theme.shadowColor; visible: Theme.buttonShadow > 0 }
         Rectangle {
             anchors.fill: parent
             color: Theme.device; border.width: 2; border.color: Theme.line
@@ -442,7 +439,6 @@ Column {
         readonly property int tid: root.mixer.busId
         readonly property bool racked: root.studio.rackTrack === tid
         width: Math.max(112, Math.min(132, root.stripW)); height: root.stripH
-        Rectangle { x: 3; y: 3; width: parent.width; height: parent.height; color: Theme.shadowColor; visible: Theme.buttonShadow > 0 }
         Rectangle {
             anchors.fill: parent
             color: bs.racked ? Theme.pn2 : Theme.device

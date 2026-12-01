@@ -64,3 +64,7 @@ lado en silencio. Los formatos salen de documentación pública; ningún código
 ## 01-12-2026 · NUB-01 · Sin servidor ni cuentas
 La nube es la que ya usa cada persona: el programa escribe paquetes en su carpeta sincronizada y el enlace se comparte con su servicio. Un paquete
 solo puede llevar el proyecto y audios, se comprueba cada archivo (SHA-256) y nada se ejecuta. Un servidor propio queda como decisión futura.
+
+## 01-12-2026 · ASP-01 · El tema no cambia formas
+Rojo, amarillo y verde conservan su significado en todos los temas. El fondo solo se ve donde no hay texto; donde lo hay, se limita hasta 4,5:1.
+Una imagen gris deja los colores de fábrica. Las escenas se dibujan en el equipo: no se descarga ninguna imagen.

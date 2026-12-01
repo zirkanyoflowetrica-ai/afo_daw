@@ -379,6 +379,7 @@ Item {
             id: holder
             width: 96; height: 96
             Canvas {
+                property var themeNow: Theme.spec; onThemeNowChanged: requestPaint()   // repintar al cambiar el color
                 id: cv
                 anchors.fill: parent
                 readonly property var d: dk.variant.disc || ({ env: [], bands: [] })

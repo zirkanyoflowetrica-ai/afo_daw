@@ -24,7 +24,7 @@ automatización y consola con los inserts y los **envíos a buses Aux** de cada 
 compartida: «+ Aux», y en cada tira el nivel del envío y PRE), como en Studio One o Ableton. La
 **automatización se escribe en vivo** con los modos Read / Touch / Latch / Write de cada pista (botón
 R/T/L/W) y sus puntos se editan en el carril. **Módulos** (F6)
-muestra el lienzo con los aparatos y sus cables; «Tema» cambia a AllForOne (claro) o Professional.
+muestra el lienzo con los aparatos y sus cables; «Aspecto» cambia la luz, el color y el fondo.
 
 1. Arrastra tus audios al módulo **Audios**. Cada uno crea **su pista** y, con ella, **su tira en
    la consola**. Si el motor no sabe leer el formato (p. ej. WAV de 64 bits), se convierte una
@@ -46,8 +46,8 @@ muestra el lienzo con los aparatos y sus cables; «Tema» cambia a AllForOne (cl
    sesión en el motor, sin archivos, y pone la cadena) → **Rebobinado**, donde quedan las versiones
    de master (automáticas y las que guardas con «Guardar versión»): eliges una y exportas.
    Las tiras de Mezcla miden en **dB, LUFS o RMS** (a elegir).
-   **Temas:** el selector «Tema» de la cabecera cambia el aspecto (AllForOne, AllForOne Oscuro,
-   Professional). Cada tema es una carpeta de `templates/` con un `theme.json`; para compartir uno,
+   **Temas:** el botón «Aspecto» de la cabecera elige la luz (Oscuro, Grafito, Claro), el color y el fondo
+   (escena, imagen o capas parallax; con una imagen los colores salen de ella). Cada tema es una carpeta de `templates/` con un `theme.json`; para compartir uno,
    copia su carpeta en la carpeta `templates` de tu amigo (📁 la abre) y pulsa ↻.
 
 6. **Grabar voz:** «+ Voz» en Pistas y, en el **Grabador de cintas**, elige la entrada y pulsa
@@ -90,7 +90,7 @@ automatización), y Abrir / Guardar proyecto
 Mapa completo de carpetas y documentos: [docs/MAPA.md](docs/MAPA.md).
 
 ```
-templates/<Tema>/theme.json  temas (AllForOne, AllForOne Oscuro, Professional; copiar = compartir)
+templates/<Tema>/theme.json  temas (luz + color + fondo; copiar = compartir)
 templates/AllForOne/PLANTILLA_DAW.html  interfaz original (referencia visual, no se edita)
 CMakeLists.txt, cmake/      motor nativo y dependencias fijadas
 native/src/                 AfoEngine (fachada sobre Tracktion Engine) y AfoSynth (sintetizador)

@@ -5,8 +5,8 @@ import "../theme"
 Item {
     id: root
     property string text: ""
-    property color color: Theme.button
-    property color textColor: Theme.ink
+    property color color: pressedState ? Theme.pressedBg : Theme.button
+    property color textColor: pressedState && Qt.colorEqual(color, Theme.pressedBg) ? Theme.pressedInk : Theme.ink
     property color hoverColor: Theme.pn2
     property bool pressedState: false          // aria-pressed
     property int fontSize: 14
