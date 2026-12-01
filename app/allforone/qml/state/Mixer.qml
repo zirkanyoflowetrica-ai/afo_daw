@@ -14,7 +14,8 @@ QtObject {
     property var items: []                      // {uid, path, name, kind, role, auto_kind, auto_role, trackId, note}
     property int uid: 0
     property var reference: null
-    property string profile: "trap_oscuro"
+    property string profile: "auto"           // "auto" = la IA escucha el género y elige el estilo
+    property var genre: null                    // {key, name, confidence, sure, style, why}: lo último que oyó
     property string mode: MD.D.modes[0]
     property real stepKnob: 40                  // 5..10 dB → 0..100 (7 dB = 40)
     property real spaceKnob: 45
@@ -164,7 +165,7 @@ QtObject {
     }
     function resetSession() {
         clear(); lanes = {}; lastLanes = ""; reference = null; runs = 0; lastTuned = false
-        masterStats = null; versions = []; versionSel = -1; undoSnap = null
+        masterStats = null; versions = []; versionSel = -1; undoSnap = null; genre = null
         abState = "B"; masterAb = "B"
     }
     function removeItem(i) { var out = items.slice(); out.splice(i, 1); items = out; unconfirm() }
@@ -206,11 +207,17 @@ QtObject {
             stems: items.map(function (s) { return { path: s.path, name: s.name, kind: s.kind, role: s.role, auto_kind: s.auto_kind,
                                                      auto_role: s.auto_role, trackId: s.trackId } }).concat(audioOnly ? [] : synthStems),
             reference: reference, profile: profile, mode: mode, profile_name: p ? p[1] : "",
-            step_db: stepDb(), space: spaceKnob,
+            step_db: stepDb(), space: spaceKnob, bpm: studio.bpm, made_as: madeAs(),
             tune: { mode: tune.mode, key: tune.key, scale: tune.scale, bpm: tune.bpm, prefer: tune.prefer,
                     strength: tuneStrength, voices: tune.voices, method: tune.method || "live", song: songTone() }
         }
     }
+    // Estilo con que se creó la base con IA, si se dijo (manda sobre lo que se oye)
+    function madeAs() {
+        var t = studio.tracks.filter(function (x) { return x.gen && (x.gen.cfg || {}).style && x.gen.cfg.style !== "Libre" })[0]
+        return t ? t.gen.cfg.style : ""
+    }
+    readonly property string genreText: genre ? (genre.sure ? "Oigo: " : "Creo que es: ") + genre.name.split(" · ")[0] + " (" + Math.round(100 * genre.confidence) + " %)" : ""
     // Tonalidad con la que afinar: la del proyecto (cabecera) o la confirmada en un proyecto antiguo
     function songTone() {
         if (studio.songKey.key) return { key: studio.songKey.key, scale: studio.songKey.scale, bpm: studio.bpm }
@@ -364,6 +371,9 @@ QtObject {
             if (ev.key && tune.mode !== "Manual") { t.key = ev.key; t.scale = ev.scale || tune.scale }
             if (ev.bpm && tune.mode !== "Manual") t.bpm = Math.round(ev.bpm * 10) / 10
             setTune(t)
+        } else if (ev.type === "genre") {          // la IA oyó el género de la canción
+            genre = { key: ev.key, name: ev.name, confidence: ev.confidence, sure: ev.sure, style: ev.style, why: ev.why, ranked: ev.ranked }
+            if (!ev.sure) studio.toast("Género poco claro: si no es " + ev.name.split(" · ")[0] + ", elige el estilo")
         } else if (ev.type === "bus") {            // bus Aux de reverb compartida creado por la mezcla
             if (!studio.tracks.some(function (x) { return x.id === ev.track.id })) {
                 var b = studio.seq.mk("aux", ev.track.name)

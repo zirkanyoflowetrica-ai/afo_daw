@@ -56,6 +56,8 @@ def load():
         import scale_tuner
         import track_tools
         import music_confirmation
+        from . import genre
+        genre.install(tpl.PROFILES, tpl.STYLE_ROLE_NOTES)
         _loaded = type("Mixer", (), dict(np=np, pyln=pyln, eng=eng, tpl=tpl, tuner=scale_tuner,
                                          tracks=track_tools, confirm=music_confirmation))
         return _loaded
@@ -119,7 +121,8 @@ def voice_range(path: str) -> int:
 
 # Cuánto afina la IA según el estilo: en el rap hablado no se toca la voz; en el trap la afinación es el sonido
 AI_STRENGTH = {"boom_bap": 0.0, "rap_moderno": 0.0, "drill": 0.0, "trap_melodico": 100.0, "trap_oscuro": 95.0,
-               "rage_hypertrap": 100.0, "guitar_trap": 85.0, "trap_latino": 85.0, "minimal_trap": 85.0}
+               "rage_hypertrap": 100.0, "guitar_trap": 85.0, "trap_latino": 85.0, "minimal_trap": 85.0,
+               "pop": 85.0, "rnb": 85.0, "reggaeton": 90.0, "electronica": 90.0, "rock": 40.0, "balada": 60.0}
 NOTE_ES = dict(zip(("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"),
                    ("Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si")))
 SCALE_ES = {"Cromatica": "cromática", "Mayor": "mayor", "Menor natural": "menor", "Menor armonica": "menor armónica",
@@ -153,6 +156,7 @@ class MixerService:
         self.analysis: dict | None = None
         self.analysis_signature: str | None = None
         self.approval: dict | None = None
+        self.genre: dict = {}                    # el último género que se oyó (lo usan mezcla, Afinador y master)
         self.busy = False
         self._lock = threading.Lock()
 
@@ -163,7 +167,8 @@ class MixerService:
         except Exception:
             return {"ok": False, "error": f"La mezcla automática no está disponible: {_load_error}"}
         return {"ok": True, "version": VERSION,
-                "profiles": [[k, v["name"], v.get("tag", "")] for k, v in m.tpl.PROFILES.items()],
+                "profiles": [["auto", "La IA decide (escucha el género)", ""]]
+                + [[k, v["name"], v.get("tag", "")] for k, v in m.tpl.PROFILES.items()],
                 "modes": list(m.tpl.GUIDE_MODES), "keys": list(m.tuner.KEYS), "scales": list(m.tuner.SCALES),
                 "masters": list(m.eng.MASTERS), "types": list(m.eng.TYPES), "max_tracks": m.eng.MAX_TRACKS,
                 "step_default": m.eng.BACKING_STEP_DEFAULT_DB}
@@ -254,6 +259,29 @@ class MixerService:
                 return {"key": a["key"], "scale": a.get("scale") or "Cromatica", "bpm": float(a.get("bpm") or bpm or 0), "sure": ok}
         return None
 
+    def resolve_profile(self, payload: dict, stems: list[dict]) -> str:
+        """El estilo elegido o, con «La IA decide», el género que se oye. Lo dice con su confianza."""
+        m = load()
+        profile = payload.get("profile") or "auto"
+        if profile != "auto":
+            return profile if profile in m.tpl.PROFILES else m.tpl.DEFAULT_TEMPLATE
+        from . import genre
+        self.emit({"type": "progress", "panel": "mezcla", "p": 2, "desc": "Escuchando el género…"})
+        try:
+            r = genre.identify(stems, float(payload.get("bpm") or 0), str(payload.get("made_as") or ""))
+        except Exception:
+            log.exception("género")
+            r = {"key": "", "confidence": 0.0}
+        if not r["key"]:
+            return m.tpl.DEFAULT_TEMPLATE
+        r["name"] = m.tpl.PROFILES[r["key"]]["name"]
+        r["sure"] = r["confidence"] >= genre.SURE
+        r["style"] = genre.to_style(r["key"])
+        r["ranked"] = [[k, m.tpl.PROFILES[k]["name"], c] for k, c in r["ranked"]]
+        self.genre = r
+        self.emit({"type": "genre", **{k: r[k] for k in ("key", "name", "confidence", "sure", "style", "ranked", "why")}})
+        return r["key"]
+
     def tune_async(self, payload: dict) -> dict:
         """Botón «IA» del Afinador: decide los valores en un hilo; el puente los pone en el efecto."""
         return self._start("tune", self._tune, payload)
@@ -269,7 +297,10 @@ class MixerService:
                 tone = {"key": key, "scale": scale, "bpm": float(payload.get("bpm") or 0), "sure": False} if key else None
             if tone is None:
                 raise ValueError("no oigo la tonalidad; elígela en la cabecera (Tono)")
-            strength = AI_STRENGTH.get(payload.get("profile"), 85.0) or 60.0
+            profile = payload.get("profile")
+            if profile in ("auto", None):
+                profile = self.genre.get("key")
+            strength = AI_STRENGTH.get(profile, 85.0) or 60.0
             fx = tune_fx({"kind": payload.get("kind") or "Voz principal", "path": path},
                          {"key": tone["key"], "scale": tone["scale"], "strength": strength}, tone["bpm"] or 100.0)
             ev["values"] = fx["values"]
@@ -322,7 +353,7 @@ class MixerService:
         stems = payload["stems"][: eng.MAX_TRACKS]
         tune = payload.get("tune", {})
         strength = float(tune.get("strength", 0))
-        profile = payload.get("profile") or tpl.DEFAULT_TEMPLATE
+        profile = self.resolve_profile(payload, stems)
         by_ai = strength < 0                     # «La IA decide»: según el estilo
         if by_ai:
             strength = AI_STRENGTH.get(profile, 85.0)

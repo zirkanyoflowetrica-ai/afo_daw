@@ -77,3 +77,6 @@ web; y después, limpiar el PC e instalar desde cero (borrar solo con su sí exp
 ## 01-12-2026 · Claude · INI-01 y COL-01 cerrados; lote de mezcla con IA en marcha
 Análisis en `MEZCLA_IA.md`. Siguiente: GEN-01 género, PAR-01 paralela, MAS-01 bus y masters, Ableton, nube, diseño final (temas = color
 y parallax), web (penúltimo) y limpieza con instalación desde cero (último, con confirmación).
+
+## 01-12-2026 · Claude · GEN-01 y PAR-01 cerrados
+Siguiente: MAS-01 (bus de mezcla en el motor, id de cadena 900000, y masters por plataforma).

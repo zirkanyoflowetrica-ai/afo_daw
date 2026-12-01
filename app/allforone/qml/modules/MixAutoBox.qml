@@ -50,6 +50,10 @@ B.Popup {
                 Select { objectName: "mixAutoProfile"; width: parent.width; options: root.mixer.data.profiles; current: root.mixer.profile
                          tip: "Plantilla artística de la mezcla"
                          onPicked: function (v) { root.mixer.profile = v } }
+                Hint { objectName: "mixAutoGenre"; width: parent.width; visible: root.mixer.profile === "auto" && !!root.mixer.genre
+                       icon: "nivel"; color: Theme.inkDim; text: root.mixer.genreText
+                       more: root.mixer.genre ? "Por " + (root.mixer.genre.why || "el conjunto") + ". Otras: "
+                             + (root.mixer.genre.ranked || []).slice(1, 3).map(function (x) { return x[1].split(" · ")[0] + " " + Math.round(100 * x[2]) + " %" }).join(", ") : "" }
             }
             Column {
                 width: (parent.width - 8) / 2; spacing: 4

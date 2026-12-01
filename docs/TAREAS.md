@@ -162,3 +162,6 @@ Hecho también: C10 sampler nativo: los pads de Batería suenan con golpes graba
 | AFI-01 | C | ✓ | `DeviceChain.qml`, `fxgraph.js`, `FxBody.qml`, `MixAutoBox.qml`, `mixer_service.py`, `bridge.py`, `live_mix.py`, `tests/test_afinador_ia.py` | El Afinador es un efecto más de la cadena y la IA lo pone y lo ajusta |
 | INI-01 | C | ✓ | `Main.qml`, `HomeView.qml`, `StatusBar.qml`, `CommandPalette.qml`, `native_ui.py` | Inicio solo navega: sin barra de control ni menús de edición; con Audio |
 | COL-01 | C | ✓ | `library.py`, `HomeView.qml`, `native_ui.py`, `tests/test_colaboraciones.py` | Colaboraciones: perfil propio que sale en el de cada artista |
+| GEN-01 | C | ✓ | `genre.py`, `mixer_service.py`, `Mixer.qml`, `Project.qml`, `MixAutoBox.qml`, `Sequencer.qml`, `tests/test_genero.py` | La mezcla automática escucha el género y elige el estilo (15 géneros, dice cuánto confía) |
+| PAR-01 | C | ✓ | `live_mix.py`, `tests/test_paralela.py` | Compresión paralela de voz con dosis medida; ninguna si la voz ya es densa |
+| MAS-01 | C | en curso | `AfoLoudness.h`, `AfoEngine.*`, `live_mix.py`, `masters.py`, `Mixer.qml`, `MixBody.qml`, `FxBody.qml` | Bus de mezcla y masters por plataforma en racks aparte; ninguno suena si no se elige |

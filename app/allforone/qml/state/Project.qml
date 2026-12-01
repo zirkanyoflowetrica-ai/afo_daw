@@ -52,7 +52,7 @@ QtObject {
                 return { name: v.name, pos: v.pos, members: s.tracks.filter(function (t) { return v.members.indexOf(t.id) >= 0 })
                                                                 .map(function (t) { return t.uid }) } }),
             // Ajustes de la mezcla automática y del Afinador (la tonalidad confirmada vuelve confirmada)
-            ai: { profile: mx.profile, mode: mx.mode, stepKnob: mx.stepKnob, space: mx.spaceKnob, masterSel: mx.masterSel,
+            ai: { profile: mx.profile, genre: mx.genre, mode: mx.mode, stepKnob: mx.stepKnob, space: mx.spaceKnob, masterSel: mx.masterSel,
                   tuneStrength: mx.tuneStrength, runs: mx.runs, abState: mx.abState, masterAb: mx.masterAb,
                   tune: { mode: mx.tune.mode, key: mx.tune.key, scale: mx.tune.scale, bpm: mx.tune.bpm, method: mx.tune.method,
                           voices: mx.tune.voices, confirmed: mx.tune.confirmed, status: mx.tune.status } },
@@ -244,6 +244,7 @@ QtObject {
             mx.abState = ai.abState || "B"
             mx.masterAb = ai.masterAb || "B"
             if (ai.profile) mx.profile = ai.profile
+            mx.genre = ai.genre || null
             if (ai.mode) mx.mode = ai.mode
             if (ai.stepKnob !== undefined) mx.stepKnob = ai.stepKnob
             if (ai.space !== undefined) mx.spaceKnob = ai.space

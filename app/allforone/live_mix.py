@@ -26,7 +26,7 @@ POSITION_PAN = {"Izquierda": -1.0, "Derecha": 1.0, "50% izquierda": -0.5, "50% d
 SPACE_ROLE = {"Voz principal": "principal", "Voz doble": "dobles", "Coros": "coros",
               "Voz de apoyo (_B)": "apoyo", "Voz lateral (_L/_R)": "laterales"}
 NOT_LIVE = ("ducking del bajo con el bombo", "enmascaramiento dinámico de guitarras y teclados",
-            "balance por secciones", "EQ dinámica de cuerpo y dureza de la voz", "compresión paralela por bus")
+            "balance por secciones", "EQ dinámica de cuerpo y dureza de la voz")
 
 
 def _fx(key, label, **values):
@@ -83,6 +83,80 @@ def _vocal_space(role, amount, bpm):
                    feedback=12, pingpong=0, hp=max(prof.hp, 410), lp=min(prof.lp, 5600),
                    ducking=min(100, prof.duck_db * 20), mix=min(100, prof.delay * scale * 74)))
     return out
+
+
+# ----------------------------------------------------------------------------------------
+# PAR-01 · Compresión paralela de la voz: la justa
+# Cuánto puede variar la voz (dB entre lo flojo y lo fuerte mientras canta) según el estilo
+VOICE_SPREAD = {"trap_oscuro": 6.5, "trap_melodico": 6.5, "trap_latino": 6.5, "rage_hypertrap": 6.0, "drill": 6.0, "rap_moderno": 6.5,
+                "boom_bap": 7.5, "guitar_trap": 7.0, "minimal_trap": 7.0, "pop": 7.0, "rnb": 8.0, "reggaeton": 6.5, "electronica": 7.0,
+                "rock": 8.0, "balada": 10.0}
+PARALLEL = {"ratio": 10.0, "attack": 5.0, "release": 100.0}
+PARALLEL_LIFT = 4.5                  # dB que puede subir lo más flojo (respiraciones y ruido suben con ello)
+PARALLEL_MAX = 0.45
+
+
+def _gain_curve(peaks, v: dict):
+    """Ganancia (dB) del compresor AF-13 en bloques de 1 ms, con los picos de cada bloque en dB."""
+    import numpy as np
+    over = np.maximum(peaks - v["threshold"], 0.0) * (1.0 - 1.0 / max(v["ratio"], 1.0))
+    att, rel = 1 - math.exp(-1.0 / max(v["attack"], .1)), 1 - math.exp(-1.0 / max(v["release"], 1.0))
+    out, g = np.zeros(len(peaks)), 0.0
+    for i, t in enumerate((-over).tolist()):
+        g += (att if t < g else rel) * (t - g)
+        out[i] = g
+    return out
+
+
+def _spread(power, hop: int, on):
+    """dB entre lo flojo (percentil 15) y lo fuerte (90) de los tramos de 80 ms en que canta (sílabas; las frases ya las iguala el ride)."""
+    import numpy as np
+    p = power[: len(power) // hop * hop].reshape(-1, hop).mean(1)[on]
+    lv = 10 * np.log10(np.maximum(p, 1e-12))
+    return float(np.percentile(lv, 90) - np.percentile(lv, 15)) if lv.size >= 8 else 0.0
+
+
+def parallel_dose(x, sr: int, comp: dict | None, target: float, ride=None) -> dict:
+    """La compresión paralela que necesita la voz, medida después de su compresor (y de su ride): la menor mezcla
+    que deja la voz dentro de `target` dB. {mix 0 = no hace falta, before, after, values, level (dB que cambia)}."""
+    import numpy as np
+    k = max(1, sr // 1000)
+    n = min(x.shape[-1], 120 * sr) // k
+    if n < 4000:
+        return {"mix": 0.0, "before": 0.0, "after": 0.0}
+    b = np.abs(x[..., : n * k]).reshape(x.shape[0], n, k)
+    power, peaks = (b ** 2).mean((0, 2)), 20 * np.log10(np.maximum(b.max((0, 2)), 1e-9))
+    if ride:
+        g = np.interp(np.arange(n) / 1000.0, [t for t, _ in ride], [v for _, v in ride])
+        power, peaks = power * 10 ** (g / 10), peaks + g
+    if comp:
+        g = _gain_curve(peaks, comp)
+        power, peaks = power * 10 ** (g / 10), peaks + g
+    hop = 80
+    fr = 10 * np.log10(np.maximum(power[: n // hop * hop].reshape(-1, hop).mean(1), 1e-12))
+    on = fr > max(float(np.percentile(fr, 95)) - 22.0, -60.0)
+    before = _spread(power, hop, on)
+    if on.sum() < 8 or before <= target:
+        return {"mix": 0.0, "before": round(before, 1), "after": round(before, 1)}
+    sung = np.repeat(on, hop)
+    cur = peaks[: len(sung)][sung]
+    thr = float(np.clip(np.percentile(cur, 25), -50, -6))      # casi todo lo cantado queda por encima: copia densa
+    v = dict(PARALLEL, threshold=thr)
+    g = _gain_curve(peaks, v)
+    makeup = float(np.clip(-np.mean(g[: len(sung)][sung]), 0, 18))
+    lin = 10 ** ((g + makeup) / 20)
+    top = min(PARALLEL_MAX, (10 ** (PARALLEL_LIFT / 20) - 1) / max(10 ** (makeup / 20) - 1, 1e-6))
+    mix, after = 0.0, before
+    for c in np.arange(.04, top + 1e-9, .02) if top >= .04 else [top]:
+        mix, after = float(c), _spread(power * ((1 - c) + c * lin) ** 2, hop, on)
+        if after <= target:
+            break
+    if before - after < .3:                                    # no se notaría
+        return {"mix": 0.0, "before": round(before, 1), "after": round(before, 1)}
+    total = power * ((1 - mix) + mix * lin) ** 2
+    level = 10 * math.log10(float(total[: len(sung)][sung].mean() / max(power[: len(sung)][sung].mean(), 1e-15)))
+    return {"mix": round(mix, 2), "before": round(before, 1), "after": round(after, 1), "level": round(level, 2),
+            "values": dict(v, makeup=round(makeup, 1), knee=6, detector=0, mix=round(mix * 100))}
 
 
 def plan_track(m, stem: dict, opts: dict, lead: dict | None = None) -> dict:
@@ -177,11 +251,18 @@ def plan_track(m, stem: dict, opts: dict, lead: dict | None = None) -> dict:
         chain.append(comp)
         notes.append(f"compresión {comp['values']['ratio']:.1f}:1 desde {comp['values']['threshold']:.0f} dB")
     if kind in VOCALS:
-        wet = .10 if kind == "Voz principal" else .06
-        rms_db = _db(a.rms)
-        if a.crest_db >= 9:
-            chain.append(_fx("compressor", "Compresión paralela (auto)", threshold=float(np.clip(rms_db + 3, -36, -10)), ratio=3,
-                             attack=18, release=100, knee=0, detector=0, makeup=3, mix=wet * 100))
+        ride = None
+        if kind == "Voz principal" and opts.get("automation", True):
+            lv, segs = vocal_activity(x, eng.SR)
+            ride = ride_curve(lv, segs)
+        par = parallel_dose(x, eng.SR, comp and comp["values"], VOICE_SPREAD.get(opts.get("profile"), 7.0), ride)
+        if par["mix"] > 0:
+            chain.append(_fx("compressor", "Compresión paralela (auto)", **par["values"]))
+            delta -= par["level"]                    # la voz no sube por ello: solo gana cuerpo
+            level += par["level"]
+            notes.append(f"compresión paralela al {par['values']['mix']:.0f} %: la voz variaba {par['before']:.1f} dB y queda en {par['after']:.1f}")
+        else:
+            notes.append(f"sin compresión paralela: la voz ya es estable ({par['before']:.1f} dB)")
         chain.append(_fx("saturator", "Saturación (auto)", drive=6, character=1, tone=0, bias=0,
                          mix=(8 if kind == "Voz principal" else 4.5), output=0))
         if kind in SPACE_ROLE:

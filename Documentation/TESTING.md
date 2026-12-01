@@ -195,3 +195,8 @@ archivos: 13 en verde y `test_afinador_ia.py` con un fallo de orden de la propia
 `test_colaboraciones` y `test_library`: 5 pasan. Autoprueba completa con código 0; captura `data/logs/selftest_inicio.png` revisada.
 Una pasada anterior falló en el parallax porque la ventana no estaba delante (entonces el fondo se queda quieto a propósito): la
 prueba ahora pide el foco y comprueba un caso o el otro.
+
+## GEN-01 · PAR-01 · 01-12-2026
+`test_genero` 13, `test_paralela` 5, `test_live_mix` 3, `test_live_automation` 3, `test_afinador_ia` 3, `test_productor` 22 y
+`test_homologacion` 5: pasan. Autoprueba con código 0. Audio real: CM-Z → boom bap 0,40 (dudoso), Boom bap de ejemplo → rap moderno
+0,73, Tu primera canción → balada 0,56. Sin probar: escucha humana y canciones reales de los demás géneros.

@@ -772,6 +772,8 @@ QtObject {
     property string genUid: ""          // pista que recibe la próxima generación como toma ("" = pista nueva)
     property string genKind: "song"     // song | part
     property var songCfg: ({})          // con qué ajustes se pidió la canción que se está generando
+    // Estilo de la canción: el que oyó la mezcla automática, si está segura
+    function songStyle() { var g = studio.mixer.genre; return g && g.sure && g.style ? g.style : "Libre" }
     function regenerate(uid) {
         var t = trackOf(uid)
         if (!t || !t.gen) { studio.toast("Esa pista no salió de «Generar con IA»"); return false }
@@ -1000,7 +1002,7 @@ QtObject {
         var key = p.key ? word(p.key, p.scale) : !empty && studio.songKey.key ? word(studio.songKey.key, studio.songKey.scale) : draftIa.key
         layerLog = []
         producer = { step: "compose", parent: "", sections: [], stems: [], empty: empty, text: "", recipe: p }
-        generate({ prompt: p.prompt, style: p.style || "Libre", inst: true, lyrics: "", key: key, bpm: !empty ? studio.bpm : p.bpm || (draftIa.bpmSync ? studio.bpm : 0),
+        generate({ prompt: p.prompt, style: p.style || songStyle(), inst: true, lyrics: "", key: key, bpm: !empty ? studio.bpm : p.bpm || (draftIa.bpmSync ? studio.bpm : 0),
                    dur: p.seconds || draftIa.dur, seed: seed === undefined ? -1 : seed })
         if (!generating) { producerStep("bad", aiMsg); return false }
         return true

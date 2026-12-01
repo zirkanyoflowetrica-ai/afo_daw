@@ -247,8 +247,8 @@ ventana. La autoprueba abre la ventana, la captura (`logs/selftest_doble_flujo.p
   una cadena de la Biblioteca con sus valores. El puente (`Bridge._apply_plan`, hilo principal)
   la pone en el motor, sustituyendo solo los efectos que puso la mezcla anterior, y la consola
   coloca faders y paneos. Lo que la mezcla automática hace sobre el audio y una cadena no reproduce (ducking
-  bombo→bajo, enmascaramiento dinámico, balance por secciones, EQ dinámica de la voz, compresión
-  paralela por bus) se informa en el estado, no se finge. Solo se escribe audio
+  bombo→bajo, enmascaramiento dinámico, balance por secciones, EQ dinámica de la voz)
+  se informa en el estado, no se finge. Solo se escribe audio
   con la afinación «Precisa» (PSOLA): una copia afinada por voz elegida, que sustituye al audio de
   su pista; «En vivo» pone el AF-63 el primero de su cadena y no escribe nada.
 - **Automatizaciones de la mezcla** (`live_mix.automate`, tras decidir las cadenas): se analiza la voz

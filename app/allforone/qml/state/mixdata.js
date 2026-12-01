@@ -3,7 +3,7 @@
 // (plantillas, tipos, masters) llegan de Python con mixer('info'); estos son los de arranque.
 
 var D = {
-    profiles: [["trap_oscuro", "Trap oscuro · contundente"], ["trap_melodico", "Trap melódico · atmosférico"], ["trap_latino", "Trap latino · urbano"],
+    profiles: [["auto", "La IA decide (escucha el género)"], ["trap_oscuro", "Trap oscuro · contundente"], ["trap_melodico", "Trap melódico · atmosférico"], ["trap_latino", "Trap latino · urbano"],
                ["rage_hypertrap", "Rage / hypertrap · energético"], ["drill", "Drill · tenso y rítmico"], ["rap_moderno", "Rap moderno · voz dominante"],
                ["boom_bap", "Boom bap · orgánico"], ["guitar_trap", "Guitar trap · emo rap"], ["minimal_trap", "Trap minimalista · espacio y silencio"]],
     modes: ["Solo guía (audio sin cambios)", "Guía + balance muy sutil"],

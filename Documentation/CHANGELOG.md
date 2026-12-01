@@ -91,3 +91,8 @@ con la que escucha y solo si está segura. No hay confirmación previa. La voz p
 **Inicio (pedido del usuario):** sin barra de control ni herramientas de edición; menús Archivo, Ver y Ayuda; botón Audio. Entrar en
 Inicio pausa; Espacio, Shift+Espacio y F8 no hacen nada allí. **Colaboraciones:** al crear un lanzamiento se eligen artistas en «Con
 (colaboración)»: se crea el perfil conjunto y el lanzamiento sale también en el de cada miembro, con la marca «con X».
+
+## GEN-01 · PAR-01 · Género y compresión paralela medidos · 01-12-2026 · Claude
+**Género:** el estilo «La IA decide» mide batería, graves, instrumentos y voz, elige entre 15 géneros (seis estilos de mezcla nuevos) y
+dice cuánto confía; si no está seguro, lo avisa. Manda lo que se dijo al crear la base. **Paralela:** la dosis sale de cuánto varían las
+sílabas tras el compresor y de lo que pide el género; antes era fija (6–10 %). El nivel de la voz no cambia.

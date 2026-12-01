@@ -50,3 +50,6 @@ enseñan como compartido (no se copia y no se quita desde allí).
 
 ## 01-12-2026 · IA · El modelo propio, primero en el PC del usuario
 Ver `MEZCLA_IA.md`: se aprenden valores de efectos, no audio; nada sale del PC sin consentimiento aparte.
+
+## 01-12-2026 · GEN-01 · Género por medidas propias
+Sin modelo externo: los de género disponibles no permiten uso comercial. Con menos de 0,55 de confianza se avisa.
