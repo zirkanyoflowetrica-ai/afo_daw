@@ -50,10 +50,10 @@ Column {
     property real viewStart: 0                // segundos del archivo
     property real viewLen: 8
     onPeChanged: { if (!peHere) sel = []; else sel = sel.filter(function (i) { return i < pe.notes.length }) }
-    // Tonalidad del editor: la del afinador si está puesto; si no, la confirmada; si no, cromática
+    // Tonalidad del editor: la del afinador si está puesto; si no, la del proyecto; si no, cromática
     function peScale() {
         if (fx) return { key: Math.round(pv("key")), scale: Math.round(pv("scale")) }
-        var c = tn ? tn.confirmed : null
+        var c = mixer ? mixer.songTone() : null
         if (c) {
             var k = mixer.keys.indexOf(c.key)
             var sc = ({ "Cromatica": 0, "Mayor": 1, "Menor natural": 2, "Menor armonica": 3, "Pentatonica mayor": 4, "Pentatonica menor": 5 })[c.scale]

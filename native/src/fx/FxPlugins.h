@@ -661,7 +661,7 @@ inline const FxDesc& deesserDesc()
 
 inline const FxDesc& tuneDesc()
 {
-    static const FxDesc d { "tune", "AF-63", "AFO Pitch Correct", "Voz profesional",
+    static const FxDesc d { "tune", "AF-63", "AFO Afinador", "Voz profesional",
         "Afinación en tiempo real: detecta la nota que se canta (YIN) y la lleva a la escala elegida con la velocidad que marques.",
         { { "key", "Tónica", 0, 11, 0, "", 0, "Do|Do#|Re|Re#|Mi|Fa|Fa#|Sol|Sol#|La|La#|Si", "Nota base de la escala de la canción" },
           { "scale", "Escala", 0, 5, 1, "", 0, "Cromática|Mayor|Menor|Menor armónica|Pentatónica mayor|Pentatónica menor", "Notas permitidas (Cromática = las 12)" },

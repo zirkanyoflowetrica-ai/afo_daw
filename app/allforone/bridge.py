@@ -156,6 +156,9 @@ class Bridge(QObject):
             if str(ev.get("type", "")).startswith(("ai", "stems", "lab", "script", "producer")):   # IA local y scripts (F8)
                 self.aiEvent.emit(_json(ev))
                 continue
+            if ev.get("type") == "_tune":           # interno: la IA del Afinador decidió sus valores
+                self._apply_tune(ev)
+                continue
             if ev.get("type") == "_plan":           # interno: la mezcla decidida se aplica en el motor aquí
                 self._apply_plan(ev["plan"])
                 continue
@@ -2801,6 +2804,29 @@ class Bridge(QObject):
         d = dict(d, stems=[s for s in d.get("stems", []) if not s.get("synth") or self._synth_stem(s)])
         return self.mixsvc.mix_async(d)
 
+    def _mx_tuneai(self, d):
+        """Botón «IA» del Afinador: la canción y la voz de esa pista, al servicio."""
+        if not self.host.ok:
+            return {"ok": False, "error": self.host.error}
+        tid = int(d.get("trackId", -1))
+        path = self._playing_path(tid) if tid in self.host.tracks else ""
+        if not path:
+            return {"ok": False, "error": "La IA necesita una pista con audio"}
+        return self.mixsvc.tune_async(dict(self._mx_current_sources(d), path=path))
+
+    def _apply_tune(self, ev: dict) -> None:
+        """Hilo principal: los valores que decidió la IA pasan al Afinador (si sigue en la pista)."""
+        if not ev.get("error"):
+            eid, tid = int(ev["effect"]), int(ev["trackId"])
+            if not any(e["id"] == eid and e["key"] == "tune" for e in self.host.engine.effects(tid)):
+                ev = {"error": "El Afinador ya no está en la pista"}
+            else:
+                for k, v in ev["values"].items():
+                    self.host.engine.set_effect_param(eid, k, float(v))
+                if eid not in self._auto.get(tid, []):
+                    self._fx_labels[eid] = "Afinador (IA)"
+        self._mixer_events.put({**ev, "type": "tune"})
+
     def _synth_stem(self, s: dict) -> bool:
         """Instrumento o batería para la mezcla automática: el motor escribe su audio (instrumento y efectos
         del usuario, sin los de la mezcla anterior, antes del fader) y la pista sigue siendo MIDI."""
@@ -2928,7 +2954,11 @@ class Bridge(QObject):
                     start = float(self.host.tracks[tid].get("start_seconds", 0.0))
                     info = dict(eng.set_track_audio(tid, t["tuned_path"], start))
                     self.host.tracks[tid] = {**self.host.tracks[tid], **info}
-                ids = live_mix.apply_chain(eng, tid, t["chain"], self._auto.get(tid, []),
+                mine = self._auto.get(tid, [])
+                if t["chain"] and t["chain"][0]["key"] == "tune" and any(
+                        e["key"] == "tune" and e["id"] not in mine for e in eng.effects(tid)):
+                    t["chain"] = t["chain"][1:]      # ya tiene un Afinador suyo: ese manda, no se afina dos veces
+                ids = live_mix.apply_chain(eng, tid, t["chain"], mine,
                                            start=float(self.host.tracks[tid].get("start_seconds", 0.0) or 0.0))
                 for old in self._auto.get(tid, []):
                     self._fx_labels.pop(old, None)
@@ -2952,7 +2982,8 @@ class Bridge(QObject):
         self._mixer_events.put({"type": "done", "live": True, "applied": applied, "seconds": plan["seconds"],
                                 "profile": plan.get("profile_name", ""), "skipped": plan["skipped"],
                                 "reference_lufs": plan.get("reference_lufs"), "master": plan.get("master"),
-                                "automation": plan.get("automation") or {}, "template_note": plan.get("template_note", "")})
+                                "automation": plan.get("automation") or {}, "template_note": plan.get("template_note", ""),
+                                "tune_note": plan.get("tune_note", "")})
 
     def _master_target(self, preset: str):
         """El preset elegido; «Según referencia» = Comercial con el objetivo de la referencia (como la mezcla automática)."""

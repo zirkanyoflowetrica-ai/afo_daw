@@ -69,3 +69,7 @@ Abrir 64 pistas baja de 14 a 5 s: las fichas de mezcla se avisan una vez al acab
 ## 30-11-2026 · Claude · PKG-04: Windows limpio cerrado
 Bloqueo 5 de ALFA_1_0 hecho. Versión 27a736b instalada en E:\AFO, 114 archivos de datos intactos, abre y cierra bien. Si JUCE cambia,
 `cmake/deps.cmake` para la configuración y avisa. Quedan 3 (escucha humana, al final), 4 (UMC22 y MPK mini físicos) y 8 (etiqueta).
+
+## 01-12-2026 · Claude · AFI-01 cerrado
+Afinador como efecto de la cadena. Siguiente, pedido por el usuario: género, compresión paralela, masters por plataforma, Ableton, nube,
+web; y después, limpiar el PC e instalar desde cero (borrar solo con su sí explícito).

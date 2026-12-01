@@ -248,7 +248,7 @@ QtObject {
             if (ai.stepKnob !== undefined) mx.stepKnob = ai.stepKnob
             if (ai.space !== undefined) mx.spaceKnob = ai.space
             if (ai.masterSel !== undefined) mx.masterSel = ai.masterSel
-            mx.tuneStrength = ai.tuneStrength || 0
+            mx.tuneStrength = ai.tuneStrength === undefined ? -1 : ai.tuneStrength
             if (ai.tune) {
                 var c = ai.tune.confirmed
                 mx.setTune(ai.tune)

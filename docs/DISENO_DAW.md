@@ -19,7 +19,7 @@ ideas comunes son de interacción, no de aspecto: no se copia la apariencia de n
    tienen pestañas: cada página es una sección plegable (la abierta ocupa el sitio y las demás quedan
    como títulos con su «?»). El editor de abajo (F3) tampoco tiene pestañas fijas: dice qué edita
    («EDITOR · Voz») y ofrece solo los modos de lo elegido: instrumento → notas, sonido y efectos;
-   batería → patrón y efectos; audio y voz → efectos, tono (AF-64) y afinador (AF-63); master → efectos. La cabecera lleva solo vistas, transporte, tempo, tono y audio; abrir,
+   batería → patrón y efectos; audio y voz → efectos (el Afinador es uno más) y tono (AF-64); master → efectos. La cabecera lleva solo vistas, transporte, tempo, tono y audio; abrir,
    guardar, Inicio y Crear IA están en los menús Archivo y Ver. Las zonas se pliegan, pero no se cambian de sitio: la memoria espacial es lo que
    hace rápido el uso diario.
    El reparto se ajusta a la pantalla (F12, noviembre 2026), sin huecos:
@@ -107,7 +107,7 @@ la pista recién creada es la elegida. Reglas y fuentes en `docs/GUIA_DISENO_INT
 | Arreglo (`ArrangeView`) | Vista principal |
 | Mezcla (`MixBody`) | Vista Mezclador (Tab) |
 | Efectos (`FxBody`) | Panel de detalle: cadena de la pista elegida y editor del efecto elegido |
-| Afinador (`TuneBody`) | **Editor del efecto nativo AF-63** dentro del panel de detalle (sale al elegir AF-63 en la cadena). La parte de la mezcla automática (voces e intensidad) va en la orden «Mezcla automática» (F6) |
+| Afinador (AF-63) | Una tarjeta más de la cadena de efectos, con su botón «IA: afinar». La afinación de la mezcla automática va en «Mezcla automática…» |
 | Master (`MasterBody`, `MasteringBody`), Master automático (`AutoMasterBox`), Antes/Después (`ReviewBody`) | Tira MASTER del Mezclador, Inspector › Master y, en Efectos › Master, el dispositivo Master automático y el Antes / Después (F6) |
 | Instrumentos, Batería, Piano (`InstBody`, `DrumsBody`, `PianoBody`) | Panel de detalle al elegir una pista de instrumento o un clip MIDI |
 | Cinta (`CintaBody`) | Grabación desde la cabecera de pista (armar ● y R); la cinta queda como medidor de entrada en el Inspector |
@@ -152,8 +152,8 @@ Todos salen del catálogo del motor C++ (`afo_audio.effect_catalog()`). El naveg
    panel de detalle y barra de estado. Se quitan el lienzo modular y el menú de módulos. Cada zona se
    pliega con un botón y su atajo.
 2. **Panel de detalle de efectos** (X15): la cadena de la pista seleccionada como fila de
-   dispositivos con el mismo marco; al elegir uno se abre su editor. El editor del AF-63 es el
-   `TuneBody` actual, sin la parte de la mezcla automática.
+   dispositivos con el mismo marco; al elegir uno se abre su editor (el AF-63, como los demás; antes era el
+   `TuneBody`).
 3. **Navegador** (X16): efectos por categoría (tabla de arriba), VST3, IA, Archivos e Inicio; doble
    clic añade a la pista elegida.
 4. **Inspector** (X17; F6 quitó el Asistente IA): ajustes de la pista, envíos, master y grabación;

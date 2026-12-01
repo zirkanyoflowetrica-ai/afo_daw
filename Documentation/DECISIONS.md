@@ -39,3 +39,7 @@ La firma digital depende de comprar un certificado.
 Ninguna consulta de winmm se hace en el programa con el servicio `midisrv` parado: colgada en un hilo cualquiera bloquea DirectSound.
 Se parchea JUCE en `cmake/deps.cmake` con un puntero (`juce::afoMidiGate`) y no Tracktion: es el único punto común, y Cantoria, que
 compila el mismo JUCE, lo deja nulo.
+
+## 01-12-2026 · AFI-01 · La IA afina sin confirmar, pero solo si sabe la tonalidad
+Orden: tonalidad de la cabecera; si no hay, análisis de los instrumentos con confianza ≥ 0,60; si no, no afina y lo dice. Una
+confirmación de otro proyecto no vale. Un Afinador puesto por la persona manda sobre el de la mezcla.

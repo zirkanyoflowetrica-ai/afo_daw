@@ -145,8 +145,77 @@ function compCurve(thr, ratio, knee, makeup) {
     }
 }
 
+var NOTES = ["Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"]
+var MASKS = [0xFFF, 0xAB5, 0x5AD, 0x9AD, 0x295, 0x4A9]          // escalas del AF-63 (los mismos 12 bits que el motor)
+function noteName(m) { if (!(m > 0)) return "—"; var n = Math.round(m); return NOTES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1) }
+
+// Afinador (AF-63): nota cantada → destino, desafinación, línea de tono y teclado de la escala
+function drawTune(ctx, w, h, fx, d, live) {
+    var det = live && live[2] > 0 ? live[2] : 0, tgt = live && live[3] > 0 ? live[3] : 0, corr = live && live[4] ? live[4] : 0
+    var hist = live && live[5] ? live[5] : [], on = !!(live && live[6]) && det > 0
+    var key = Math.round(v(fx, d, "key")), mask = MASKS[Math.round(v(fx, d, "scale"))] || 0xFFF
+    function inScale(pc) { return (mask >> ((((pc - key) % 12) + 12) % 12)) & 1 }
+    frame(ctx, w, h, [], [])
+    var kh = 18, side = 64, top = 4, gh = h - kh - 4                // alto del teclado, ancho de las notas
+    // teclado: las 12 notas; las de la escala, encendidas
+    var cw = w / 12
+    for (var i = 0; i < 12; i++) {
+        var sung = on && ((Math.round(det) % 12) + 12) % 12 === i, want = on && ((Math.round(tgt) % 12) + 12) % 12 === i
+        ctx.fillStyle = want ? pal.curve : sung ? pal.peak : inScale(i) ? alpha(pal.lcd, 0.28) : "rgba(255,255,255,0.05)"
+        ctx.fillRect(i * cw + 1, h - kh, cw - 2, kh - 1)
+        if (inScale(i) || sung) {
+            ctx.fillStyle = want || sung ? pal.bg : pal.lcd
+            ctx.font = (i === key ? "bold " : "") + "11px sans-serif"; ctx.textAlign = "center"
+            ctx.fillText(NOTES[i], i * cw + cw / 2, h - 5)
+        }
+    }
+    // izquierda: lo que se canta; derecha: a dónde va
+    function note(x, title, big, small, color) {
+        ctx.textAlign = "center"; ctx.fillStyle = pal.soft; ctx.font = "11px sans-serif"
+        ctx.fillText(title, x, top + 11)
+        ctx.fillStyle = color; ctx.font = "bold 22px sans-serif"
+        ctx.fillText(big, x, top + 35)
+        ctx.fillStyle = pal.soft; ctx.font = "11px sans-serif"
+        ctx.fillText(small, x, top + 51)
+    }
+    var off = on ? Math.round((det - tgt) * 100) : 0
+    note(side / 2, "Nota", on ? noteName(det) : "—", on ? (off > 0 ? "+" : "") + off + " c" : "", on ? (Math.abs(off) > 25 ? pal.peak : pal.lcd) : pal.soft)
+    note(w - side / 2, "Destino", on ? noteName(tgt) : "—", on ? (corr > 0 ? "+" : "") + Math.round(corr) + " c" : "", on ? pal.curve : pal.soft)
+    // centro: línea de tono (lo cantado y el destino) sobre las notas de la escala
+    var x0 = side, x1 = w - side, gw = x1 - x0, g0 = top, g1 = gh
+    var lo = 1e9, hi = -1e9, k
+    for (k = 0; k < hist.length; k++) if (hist[k][0] > 0) {
+        lo = Math.min(lo, hist[k][0], hist[k][1] || hist[k][0]); hi = Math.max(hi, hist[k][0], hist[k][1] || 0)
+    }
+    if (hi < 0) { lo = 60 + key - 4; hi = 60 + key + 4 }
+    var mid = Math.round((lo + hi) / 2), span = Math.max(8, Math.ceil(hi - lo) + 2), t1 = mid + span / 2
+    function Y(m) { return g0 + (g1 - g0) * (t1 - m) / span }
+    for (var n = Math.ceil(t1 - span); n <= t1; n++) if (inScale(((n % 12) + 12) % 12)) {
+        ctx.fillStyle = "rgba(255,255,255,0.10)"; ctx.fillRect(x0, Y(n) - 0.5, gw, 1)
+    }
+    function line(idx, color, lw) {
+        ctx.beginPath(); var pen = false
+        for (var q = 0; q < hist.length; q++) {
+            var val = hist[q][idx]
+            if (!(val > 0)) { pen = false; continue }
+            var px = x1 - (hist.length - 1 - q) * gw / 79, py = Y(val)
+            if (pen) ctx.lineTo(px, py); else ctx.moveTo(px, py)
+            pen = true
+        }
+        ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.stroke()
+    }
+    line(1, pal.curve, 3)
+    line(0, pal.lcd, 1.5)
+    if (!hist.length) {
+        ctx.textAlign = "center"; ctx.fillStyle = pal.soft; ctx.font = "12px sans-serif"
+        ctx.fillText("Dale a reproducir", x0 + gw / 2, (g0 + g1) / 2 + 4)
+    }
+    ctx.textAlign = "left"
+}
+
 function draw(ctx, w, h, fx, d, live) {
     var key = fx.key
+    if (key === "tune") return drawTune(ctx, w, h, fx, d, live)
     if (key === "eq") return response(ctx, w, h, eqFilters(fx, d), 18, pal.soft)
     if (key === "strip") return response(ctx, w, h, stripFilters(fx, d), 18, pal.soft)
     if (key === "deesser") {

@@ -915,9 +915,9 @@ def _native_daw_checks(rep, app, host, window, bridge, track_id) -> None:
               and zf["navegador"]["w"] < 40 and lay("overlaps") == [], {"antes": z0["principal"], "después": zd["principal"]})
     for k in ("nav", "insp", "detail"):
         lay("fold", k, False)
-    g = lay("goto", "afina")
-    rep.check("ir a un módulo abre su zona y su pestaña (Afinador → detalle)",
-              g["currentId"] == "afina" and g["zone"] == "Detalle" and g["page"] == "afina" and not g["folded"], g)
+    g = lay("goto", "tono")
+    rep.check("ir a un módulo abre su zona y su pestaña (Tono → detalle)",
+              g["currentId"] == "tono" and g["zone"] == "Detalle" and g["page"] == "tono" and not g["folded"], g)
     g = lay("goto", "mezcla")
     rep.check("Mezcla es la vista Mezclador (Tab)", g["view"] == "mixer", g)
     lay("view", "arrange")
@@ -1045,7 +1045,7 @@ def _native_daw_checks(rep, app, host, window, bridge, track_id) -> None:
                   for z in ("nav", "insp") for r in sx[z]["rows"])
     rep.check("Inspector a la izquierda y Navegador a la derecha, con secciones plegables (sin pestañas)",
               zz["inspector"]["x"] < zz["principal"]["x"] < zz["navegador"]["x"] and stacked
-              and {r["id"] for r in rows} == set(pages) - {"piano", "inst", "drums", "fx", "tono", "afina"},
+              and {r["id"] for r in rows} == set(pages) - {"piano", "inst", "drums", "fx", "tono"},
               {"x": {k: zz[k]["x"] for k in ("inspector", "principal", "navegador")},
                "secciones": [r["id"] for r in rows], "sin solaparse": stacked})
     tracks = call("mixerSnapshot")["tracks"]
@@ -1062,7 +1062,7 @@ def _native_daw_checks(rep, app, host, window, bridge, track_id) -> None:
     by_type = {}
     for t in tracks:
         by_type.setdefault(t["type"], t["id"])
-    want = {"inst": ["piano", "inst", "fx"], "drum": ["drums", "fx"], "audio": ["fx", "tono", "afina"]}
+    want = {"inst": ["piano", "inst", "fx"], "drum": ["drums", "fx"], "audio": ["fx", "tono"]}
     got = {k: lay("modes", by_type[k]) for k in want if k in by_type}
     got["master"] = lay("modes", 0)
     lay("goto", "piano")
@@ -1360,7 +1360,7 @@ def run_native_selftest(app, host, report_path: str | None, screenshot_path: str
     ids = sorted((pv.toVariant() if hasattr(pv, "toVariant") else pv) or [])
     rep.check("cada módulo tiene su sitio: páginas en las zonas y la consola como vista Mezclador",
               ids == sorted(["add", "fxlist", "audios", "recent", "learn", "pista", "master", "cinta", "piano",
-                             "inst", "drums", "fx", "tono", "afina"]), ids)
+                             "inst", "drums", "fx", "tono"]), ids)
     rep.check("motor conectado desde QML", bool(prop("engineOk")))
     _native_home_checks(rep, app, host, window, bridge, startup=True)   # lo demás de Inicio, al final: deja el proyecto vacío
 
@@ -1550,7 +1550,7 @@ def _h2_checks(rep, app, host, window, ev, walk, named) -> None:
         _wait(app, lambda: False, 0.4, host)
         scan(view)
     window.setProperty("view", "arrange")
-    for zone in ("inst", "drum", "piano", "fx", "tono", "afina"):
+    for zone in ("inst", "drum", "piano", "fx", "tono"):
         try:
             ev(f"goTo('{zone}')")
         except RuntimeError:
@@ -1829,34 +1829,48 @@ def _native_mixer_checks(rep, app, host, window, bridge, prop) -> None:
     call("setTuneStrength", 60)
     _wait(app, lambda: False, 0.3, host)
     tuned = snap()["tuned"]
-    rep.check("el Afinador marca la voz que afina", len(tuned) >= 1, tuned)
+    rep.check("la mezcla automática dice qué voces va a afinar", len(tuned) >= 1, tuned)
     call("tuneCommand", "mode", "Manual")
     call("tuneCommand", "confirm", "")
     tune = snap()["tune"]
     rep.check("confirmar tonalidad y BPM (modo manual)", bool(tune.get("confirmed")), tune.get("status"))
-    # Afinador en tiempo real (efecto nativo AF-63): el módulo lo inserta en la voz, lleva la tonalidad
-    # analizada a sus parámetros y lo quita
+    # Afinador (AF-63): una tarjeta más de la cadena, la primera; al ponerlo, la IA escucha la canción y la voz
+    # y lo ajusta; la perilla cambia el motor y se quita como cualquier efecto
     def _items(it):
         yield it
         for c in it.childItems():
             yield from _items(c)
-    tb = next((i for i in _items(window.contentItem()) if i.property("histLen") == 240 and i.objectName() != "fxTune"), None)
-    tfx, tvals = None, None
-    if tb is not None:
-        tb.setProperty("trackId", voz)
-        QMetaObject.invokeMethod(tb, "insert")
-        _wait(app, lambda: False, 0.2, host)
-        chain = json.loads(bridge.fxList(voz)).get("chain", [])
-        tfx = chain[0] if chain and chain[0]["key"] == "tune" else None
-        if tfx:
-            QMetaObject.invokeMethod(tb, "setP", Q_ARG("QVariant", "key"), Q_ARG("QVariant", 9))
-            tvals = json.loads(bridge.fxList(voz))["chain"][0]["values"]
-            QMetaObject.invokeMethod(tb, "remove")
-            _wait(app, lambda: False, 0.2, host)
+
+    def fxc(what, a=None, b=None):
+        v = QMetaObject.invokeMethod(window, "fxCommand", Q_RETURN_ARG("QVariant"),
+                                     Q_ARG("QVariant", what), Q_ARG("QVariant", a), Q_ARG("QVariant", b))
+        return v.toVariant() if hasattr(v, "toVariant") else v
+    fxc("target", voz)
+    fxc("add", "tune")
+    started = bool(fxc("noop")["tuneBusy"])
+    ended = _wait(app, lambda: not fxc("noop")["tuneBusy"], 90, host)
+    _wait(app, lambda: False, 0.3, host)
+    chain = json.loads(bridge.fxList(voz)).get("chain", [])
+    tfx = chain[0] if chain and chain[0]["key"] == "tune" else None
+    btn = next((i for i in _items(window.contentItem()) if i.objectName() == "tuneAi" and i.isVisible()), None)
+    rep.check("Afinador: tarjeta de la cadena, la primera de la voz, y la IA lo ajusta al ponerlo",
+              started and ended and tfx is not None and tfx["label"] == "Afinador (IA)" and btn is not None
+              and tfx["values"][2] != 25.0, {"efecto": tfx, "botón": btn is not None, "empezó": started, "acabó": ended})
+    bridge.togglePlay()
+    heard = _wait(app, lambda: (fxc("noop")["meters"] or [0] * 5)[2] > 0, 12, host)
+    _wait(app, lambda: False, 2.5, host)
+    if btn is not None:
+        window.grabWindow().save(str(paths.logs_dir() / "selftest_afinador.png"))
+    bridge.togglePlay()
+    rep.check("Afinador: al reproducir, su pantalla recibe del motor la nota que se canta", heard, fxc("noop")["meters"])
+    if tfx:
+        fxc("param", 0, 9)
+    tvals = json.loads(bridge.fxList(voz))["chain"][0]["values"] if tfx else [-1]
+    fxc("pick", "tune")
+    fxc("remove")
     left = [e["key"] for e in json.loads(bridge.fxList(voz)).get("chain", [])]
-    rep.check("Afinador en tiempo real: se inserta el primero en la voz, cambia la tónica y se quita",
-              tfx is not None and tvals is not None and round(tvals[0]) == 9 and "tune" not in left,
-              {"módulo": tb is not None, "efecto": tfx and tfx["key"], "valores": tvals, "queda": left})
+    rep.check("Afinador: la tónica se cambia desde su tarjeta y se quita como cualquier efecto",
+              round(tvals[0]) == 9 and "tune" not in left, {"valores": tvals, "queda": left})
     # Editor de tono (AF-64), modo «Tono» del editor de abajo (F3): analizar la voz, subir una nota,
     # aplicar y volver a la toma
     tb = next((i for i in _items(window.contentItem()) if i.objectName() == "pitchEditor"), None)
@@ -1886,21 +1900,6 @@ def _native_mixer_checks(rep, app, host, window, bridge, prop) -> None:
         pe_info = {"controles": [c is not None for c in ctrls], "notas": nn, "copia": edited and Path(edited).name,
                    "vuelve": back == src0}
     rep.check("Editor de tono: analiza la voz, aplica una nota subida como copia y vuelve a la toma", pe_ok, pe_info)
-    # Panel de detalle de efectos (X15): elegir la voz y en su cadena el AF-63 → sale el editor del Afinador
-    def fxc(what, a=None, b=None):
-        v = QMetaObject.invokeMethod(window, "fxCommand", Q_RETURN_ARG("QVariant"),
-                                     Q_ARG("QVariant", what), Q_ARG("QVariant", a), Q_ARG("QVariant", b))
-        return v.toVariant() if hasattr(v, "toVariant") else v
-    fxc("target", voz)
-    fxc("add", "tune")
-    st = fxc("pick", "tune")
-    _wait(app, lambda: False, 0.2, host)
-    st = fxc("noop")
-    ed = next((i for i in _items(window.contentItem()) if i.objectName() == "fxTune"), None)
-    rep.check("Efectos: elegir el AF-63 de la voz muestra el editor del Afinador",
-              bool(st["tuneEditor"]) and ed is not None and ed.property("trackId") == voz and ed.isVisible(),
-              {"editor": st["tuneEditor"], "pista": ed and ed.property("trackId"), "voz": voz})
-    fxc("remove")
     call("mixNow", True)                          # REMEZCLAR con afinación al 60 %
     done = _wait(app, lambda: (snap()["runs"] >= 2 and not snap()["mastering"]) or "Error" in snap()["status"], 240, host)
     st = snap()

@@ -80,21 +80,14 @@ no muestra (fase 3).
 
 ## Fase 2: cómo se hizo
 
-- `TuneBody.qml` (Afinador, rehecho el 23-11-2026 como plugin de afinación): maneja el efecto nativo
-  **AF-63 «tune»** de la pista elegida (lo inserta el primero de su cadena, lo puentea o lo quita con
-  confirmación en el sitio). Pantalla con la **nota que se canta**, aguja de **±50 cents** frente a la
-  nota destino y barra de **corrección aplicada**; **gráfica de tono** de los últimos 8 s (blanco: lo
-  que se canta; color: la nota de la escala, filas claras = notas de la escala); **teclado** de 12 notas
-  que marca la escala y enciende la nota destino (clic = tónica); Tónica, Escala, Voz (rango) y las
-  perillas Velocidad, Naturalidad, Intensidad y Mezcla (automatizables en Touch / Latch / Write).
-  «Detectar tonalidad» analiza la música y «Usar …» lleva la tonalidad analizada al efecto (al
-  insertarlo se aplica sola si ya estaba confirmada). Los medidores salen de `fxMeters` (~30 Hz solo
-  mientras suena). Abajo queda la afinación de la mezcla automática (voces P / L / R / _B e intensidad) con
-  dos modos: **Efecto nativo (AF-63)**, por defecto desde noviembre de 2026 (lo pidió el usuario: el
-  afinador es un efecto más de la cadena), el mismo afinador en la cadena de la voz, velocidad según el tempo y rango según el
-  tono medido de la voz. `tests/test_proyectos_completos.py` mide los dos en trap, balada, rock y
-  reguetón (sin afinar ≈ 30 cents; PSOLA 2,5–7,5; AF-63 7,5–12,5); **Copia precisa (PSOLA)** queda como opción porque afina algo más exacto, pero escribe una copia `_afinada`. Con intensidad > 0 % sale **un cable a la tira
-  exacta** de cada voz con ese rol.
+- **Afinador (AF-63)**, rehecho el 01-12-2026: es **una tarjeta más de la cadena** de efectos (`TuneBody.qml` y la
+  pestaña «Afinador» ya no existen). Al añadirlo entra el primero. Su pantalla (`fxgraph.drawTune`) enseña la nota
+  cantada, el destino, la corrección, la línea de tono de los últimos 6 s y las notas de la escala. Al ponerlo en una
+  pista con audio, y con su botón **«IA: afinar»**, la IA usa la tonalidad del proyecto o la que escucha en los
+  instrumentos, mide el rango de esa voz y pone tónica, escala, velocidad e intensidad (`MixerService._tune`); si no
+  está segura lo dice. La mezcla automática lo pone sola en las voces («La IA decide»: según el estilo; en rap
+  hablado no afina) y no afina dos veces si la pista ya tiene el suyo. Opciones en «Mezcla automática…»: intensidad,
+  voces y **Copia precisa (PSOLA)**, algo más exacta pero que escribe una copia `_afinada`.
 - `MasteringBody.qml` (Master automático) y `ReviewBody.qml` (Antes / Después) se rehicieron para la
   mezcla en vivo: ver «Mezcla y master en vivo» más abajo (ya no hay WAVs, ZIP ni escucha de archivos).
 - `Mixer.qml` añade el estado del afinador (la confirmación se anula si cambian los audios, los

@@ -76,8 +76,10 @@ Rectangle {
                     readonly property int cols: Math.max(1, Math.ceil(knobs.length / 2))
                     readonly property bool isFolded: !!rk.folded[modelData.id]
                     readonly property bool labPart: rk.isLabPart(modelData.key)
+                    readonly property bool isTune: modelData.key === "tune"   // Afinador: pantalla ancha y botón «IA»
+                    readonly property int bodyW: isTune ? 320 : 154
                     readonly property var lab: modelData.lab || null   // FX Lab: start | A | split | B | end
-                    width: isFolded ? 36 : labPart ? 150 : modelData.key === "vst3" ? 200 : 170 + 16 + (knobs.length ? cols * 64 + 4 : 0)
+                    width: isFolded ? 36 : labPart ? 150 : modelData.key === "vst3" ? 200 : bodyW + 16 + 16 + (knobs.length ? cols * 64 + 4 : 0)
                     readonly property int needH: isFolded ? 0 : devHead.height + 6 + Math.max(26 + 56 + (pickFlow.implicitHeight > 0 ? pickFlow.implicitHeight + 6 : 0), knobGrid.implicitHeight) + 10
                     onNeedHChanged: if (needH > rk.cardNeed) rk.cardNeed = needH
                     clip: true
@@ -193,7 +195,7 @@ Rectangle {
                     Column {
                         id: cardBody
                         visible: !card.isFolded
-                        x: 8; y: devHead.height + 6; width: card.knobs.length ? 154 : parent.width - 16; spacing: 6
+                        x: 8; y: devHead.height + 6; width: card.knobs.length ? card.bodyW : parent.width - 16; spacing: 6
                         opacity: card.modelData.enabled ? 1 : 0.55
                         Rectangle {                  // FX Lab: a qué rama pertenece este efecto
                             visible: !!card.lab && (card.lab.role === "A" || card.lab.role === "B")
@@ -215,14 +217,27 @@ Rectangle {
                                         tip: "VST3 externo: abre su ventana (controles y presets). Su estado se guarda con el proyecto"
                                         onClicked: { var r = rk.studio.call("fxPluginEditor", card.modelData.id); if (!r.ok) rk.studio.toast(r.error) } }
                         }
-                        Select {
+                        Row {
                             visible: card.modelData.key !== "vst3" && !card.labPart
-                            width: parent.width; fontSize: 10; padX: 4; padY: 2
+                            width: parent.width; spacing: 6
+                        NeoButton {
+                            id: aiBtn
+                            objectName: "tuneAi"
+                            visible: card.isTune
+                            text: rk.tuneBusy ? "IA: escuchando…" : "IA: afinar"; enabled: !rk.tuneBusy
+                            fontSize: 11; padX: 8; padY: 2; shadow: 2
+                            color: Theme.accent; textColor: Theme.inkOnAccent
+                            tip: "La IA escucha la canción y esta voz, y pone tónica, escala, voz y velocidad"
+                            onClicked: rk.tuneAi(card.modelData.id)
+                        }
+                        Select {
+                            width: parent.width - (aiBtn.visible ? aiBtn.width + 6 : 0); fontSize: card.isTune ? 11 : 10; padX: 4; padY: 2
                             fill: Theme.deviceHead; ink: Theme.deviceInk
                             options: [["", "Preset…"]].concat((rk.presetCache[card.modelData.key] || []).map(function (p) { return [p.name, p.name + (p.factory ? "" : " ★")] }))
                             current: ""
                             tip: "Presets de fábrica y los tuyos (★)"
                             onPicked: function (v) { if (v) rk.applyPresetTo(card.modelData, v) }
+                        }
                         }
                         Canvas {                     // pantalla del dispositivo: lo que hará con estos valores
                             visible: !!card.desc
@@ -249,7 +264,8 @@ Rectangle {
                                     spacing: 1
                                     Text { text: pcol.modelData.name; color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 11; font.weight: 600 }
                                     Select {
-                                        width: 74; fontSize: 10; padY: 2; padX: 4
+                                        width: ({ key: 70, scale: 134, range: 104 })[card.isTune ? pcol.modelData.id : ""] || 74
+                                        fontSize: card.isTune ? 12 : 10; padY: 2; padX: 4
                                         fill: Theme.deviceHead; ink: Theme.deviceInk
                                         options: pcol.modelData.choices.map(function (c, i) { return [String(i), c] })
                                         current: String(Math.round(pcol.v))
@@ -276,7 +292,7 @@ Rectangle {
                     Grid {                       // perillas en dos filas, a la derecha de la pantalla
                         id: knobGrid
                         visible: !card.isFolded
-                        x: 8 + 154 + 8; y: devHead.height + 6; opacity: card.modelData.enabled ? 1 : 0.55
+                        x: 8 + card.bodyW + 8; y: devHead.height + 6; opacity: card.modelData.enabled ? 1 : 0.55
                         columns: card.cols; columnSpacing: 4; rowSpacing: 2
                         Repeater {
                             model: card.knobs

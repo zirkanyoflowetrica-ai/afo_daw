@@ -437,13 +437,16 @@ def sweep_points(segs, bpm: float, top_hz: float = 650.0) -> list:
 def automate(m, tracks: list[dict], opts: dict) -> dict:
     """Escribe en las cadenas del plan las curvas de automatización a partir de la voz principal.
     Cada efecto automatizado lleva `auto = {parámetro: [(segundos, valor), …]}` en tiempo del audio."""
-    lead = next((t for t in tracks if t.get("kind") == "Voz principal"), None)
-    if lead is None:
+    leads = [t for t in tracks if t.get("kind") == "Voz principal"]
+    if not leads:
         return {"note": "sin voz principal: no hay rides, lanzamientos ni ducking que escribir"}
     eng = m.eng
-    x = eng.load_stem(lead["path"])
-    length = x.shape[-1] / eng.SR
-    lv, segs = vocal_activity(x, eng.SR)
+    for lead in leads:                           # la primera que canta (una toma en silencio no manda)
+        x = eng.load_stem(lead["path"])
+        length = x.shape[-1] / eng.SR
+        lv, segs = vocal_activity(x, eng.SR)
+        if segs:
+            break
     if not segs:
         return {"note": "la voz principal no tiene frases claras"}
     bpm = float(opts.get("bpm") or 0.0)

@@ -65,12 +65,12 @@ QtObject {
         function onLoadingChanged() { if (!mx.studio.project.loading) { mx.touch(); mx.refreshLanes() } }
     }
     property int workingTrack: -1
-    // Afinación de la mezcla automática: tonalidad y BPM confirmados antes de afinar; method "live" (por defecto: el
-    // afinador nativo AF-63 en la cadena, editable) o "psola" (copia afinada sin conexión)
+    // Afinación de la mezcla automática: con la tonalidad del proyecto o, si no la hay, la que escucha la IA cuando
+    // está segura; method "live" (el Afinador AF-63 en la cadena, editable) o "psola" (copia afinada sin conexión)
     property var tune: ({ mode: "Automático", key: "F", scale: "Menor natural", bpm: 91, prefer: true, method: "live",
-                          voices: { lead: true, l: false, r: false, b: false }, analysis: null, confirmed: null,
-                          status: "Pendiente: analiza y confirma antes de afinar." })
-    property real tuneStrength: 0               // intensidad 0..100 (0 = sin afinación)
+                          voices: { lead: true, l: true, r: true, b: true }, analysis: null, confirmed: null, status: "" })
+    property bool tuneBusy: false               // la IA está ajustando un Afinador
+    property real tuneStrength: -1              // intensidad 0..100 (0 = sin afinación; -1 = la IA decide por el estilo)
     property var keys: ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
     property var scales: ["Cromatica", "Mayor", "Menor natural", "Menor armonica", "Pentatonica mayor", "Pentatonica menor"]
     // Master automático en vivo
@@ -208,8 +208,22 @@ QtObject {
             reference: reference, profile: profile, mode: mode, profile_name: p ? p[1] : "",
             step_db: stepDb(), space: spaceKnob,
             tune: { mode: tune.mode, key: tune.key, scale: tune.scale, bpm: tune.bpm, prefer: tune.prefer,
-                    strength: tuneStrength, voices: tune.voices, method: tune.method || "live" }
+                    strength: tuneStrength, voices: tune.voices, method: tune.method || "live", song: songTone() }
         }
+    }
+    // Tonalidad con la que afinar: la del proyecto (cabecera) o la confirmada en un proyecto antiguo
+    function songTone() {
+        if (studio.songKey.key) return { key: studio.songKey.key, scale: studio.songKey.scale, bpm: studio.bpm }
+        return tune.confirmed || null
+    }
+    // Botón «IA» del Afinador: escucha la canción y la voz y ajusta ese efecto
+    function tuneAi(effectId, trackId, quiet) {
+        if (tuneBusy) return
+        var it = itemOfTrack(trackId), d = request(true)
+        d.effect = effectId; d.trackId = trackId; d.kind = it ? it.kind : ""; d.bpm = studio.bpm
+        var r = call("tuneai", d)
+        if (r.ok) tuneBusy = true
+        else if (!quiet) studio.toast(r.error)
     }
     function mix(remix) {
         if (!mixable) { studio.toast("No hay nada que mezclar: añade pistas con audio, notas o un patrón"); return }
@@ -338,8 +352,15 @@ QtObject {
         } else if (ev.type === "progress") {
             if (ev.panel === "afina") setTune({ status: ev.desc })
             else { status = ev.desc || "Trabajando…"; if (ev.p !== undefined) progress = ev.p }
+        } else if (ev.type === "tune") {           // la IA ajustó un Afinador
+            tuneBusy = false
+            if (ev.error) { studio.toast(ev.error); return }
+            studio.refreshRacks()
+            studio.markDirty()
+            studio.history.flush("Afinador: la IA lo ajusta")
+            studio.toast(ev.text)
         } else if (ev.type === "analysis") {
-            var t = { analysis: ev, status: ev.summary + "\n\nRevisa la propuesta y pulsa «Confirmar»." }
+            var t = { analysis: ev, status: ev.summary }
             if (ev.key && tune.mode !== "Manual") { t.key = ev.key; t.scale = ev.scale || tune.scale }
             if (ev.bpm && tune.mode !== "Manual") t.bpm = Math.round(ev.bpm * 10) / 10
             setTune(t)
@@ -355,7 +376,7 @@ QtObject {
             lastTuned = Object.keys(live).some(function (k) { return live[k].tuned })
             studio.refreshRacks()
             status = "Mezcla en vivo #" + runs + " (" + ev.profile + ") aplicada a " + ev.applied + " pistas en " + ev.seconds + " s" +
-                     (lastTuned ? " · voces afinadas" : "") + ". " + autoText(ev.automation || {}) +
+                     (lastTuned ? " · voces afinadas" : ev.tune_note ? " · " + ev.tune_note : "") + ". " + autoText(ev.automation || {}) +
                      " No se reproduce en vivo: " + ev.skipped.join(", ") + "." +
                      (ev.template_note ? " " + ev.template_note + "." : "")
             studio.markDirty()

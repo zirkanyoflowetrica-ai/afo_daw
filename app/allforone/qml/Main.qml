@@ -177,7 +177,7 @@ Window {
         else if (what === "macro") fxBody.setMacro(a, b.fx, b.param, b.amount)
         else if (what === "key") fxBody.setKey(fxBody.sel, a)                 // G4: cadena lateral
         return { key: fxBody.cur ? fxBody.cur.sidechain || 0 : 0, canKey: !!(fxBody.cur && fxBody.cur.can_sidechain),
-                 keySources: fxBody.keySources, lab: fxBody.labInfo ? fxBody.labInfo.linked : null, macros: fxBody.labMacros.length, tuneEditor: fxBody.tuneShown, ab: fxBody.cur && fxBody.ab[fxBody.cur.id] ? fxBody.ab[fxBody.cur.id].side : "",
+                 keySources: fxBody.keySources, lab: fxBody.labInfo ? fxBody.labInfo.linked : null, macros: fxBody.labMacros.length, tuneBusy: mx.tuneBusy, ab: fxBody.cur && fxBody.ab[fxBody.cur.id] ? fxBody.ab[fxBody.cur.id].side : "",
                  target: fxBody.target, chain: fxBody.chain.map(function (e) { return { id: e.id, key: e.key, enabled: e.enabled, values: e.values, automated: e.automated || [] } }),
                  sel: fxBody.sel, meters: fxBody.meters, spectrum: fxBody.spectrum, catalog: fxBody.catalog.length,
                  presets: fxBody.presets.length, autoPts: fxBody.autoPts }
@@ -704,7 +704,7 @@ Window {
     }
     // F3 (FLUJO_PROFESIONAL §2): el editor de abajo no tiene pestañas fijas; muestra los modos de lo
     // elegido (la tira o pista de rackTrack): instrumento → notas, sonido y efectos; batería → patrón
-    // y efectos; audio y voz → efectos, tono (AF-64) y afinador (AF-63); master → efectos.
+    // y efectos; audio y voz → efectos (el Afinador es uno más) y tono (AF-64); master → efectos.
     readonly property var detTrack: { for (var i = 0; i < tracks.length; i++) if (tracks[i].id === rackTrack) return tracks[i]; return null }
     property var selPicked: ({ id: -2, type: "" })
     // se calcula al momento: onRackTrackChanged llega antes de que se actualicen las propiedades enlazadas
@@ -719,11 +719,10 @@ Window {
                                      inst: ["Sonido", "El instrumento de la pista: sintetizador del motor o VST3"],
                                      drums: ["Patrón", "Pads y patrón de 16 pasos de la batería"],
                                      fx: ["Efectos", "La cadena de efectos de lo elegido y el editor del efecto elegido"],
-                                     tono: ["Tono", "Editor de tono (AF-64): las notas de la toma, una a una"],
-                                     afina: ["Afinador", "Afinador en tiempo real AF-63 de la pista"] })
+                                     tono: ["Tono", "Editor de tono (AF-64): las notas de la toma, una a una"] })
     function detModesFor(kind) {
-        return ({ inst: ["piano", "inst", "fx"], drum: ["drums", "fx"], audio: ["fx", "tono", "afina"],
-                  voz: ["fx", "tono", "afina"], ia: ["fx", "tono", "afina"] })[kind] || ["fx"]
+        return ({ inst: ["piano", "inst", "fx"], drum: ["drums", "fx"], audio: ["fx", "tono"],
+                  voz: ["fx", "tono"], ia: ["fx", "tono"] })[kind] || ["fx"]
     }
     readonly property var detModes: {
         var ids = detModesFor(detKind).slice()
@@ -734,7 +733,7 @@ Window {
         if (loading) return
         var k = kindOf(rackTrack, selPicked, tracks), ids = detModesFor(k)
         if (ids.indexOf(detZ.current) < 0) detZ.current = ids[0]
-        if (["audio", "voz", "ia"].indexOf(k) >= 0) { tuneBody.trackId = rackTrack; pitchEd.trackId = rackTrack }
+        if (["audio", "voz", "ia"].indexOf(k) >= 0) pitchEd.trackId = rackTrack
     }
     onRackTrackChanged: fitDetail()
     readonly property real bar16: 16 * 4 * 60 / Math.max(40, bpm)
@@ -753,7 +752,7 @@ Window {
     // Para la autoprueba y las comparaciones: estado del mezclador, mezclar y encuadrar un módulo a zoom 1
     function mixerSnapshot() {
         return { items: mx.items, runs: mx.runs, busy: mx.busy, status: mx.status, live: mx.live,
-                 tune: mx.tune, tuned: (mx.tuneStrength > 0 ? mx.tunedStrips() : []).map(function (k) { return k.name }),
+                 tune: mx.tune, tuned: (mx.tuneStrength !== 0 ? mx.tunedStrips() : []).map(function (k) { return k.name }),
                  lastTuned: mx.lastTuned, master: mx.masterStats, mastering: mx.mastering, rackTrack: rackTrack,
                  versions: mx.versions.map(function (v) { return { name: v.name, kind: v.kind, fx: v.chain.length, lufs: v.lufs } }),
                  versionSel: mx.versionSel,
@@ -1090,17 +1089,18 @@ Window {
     readonly property var pageZone: ({ audios: "nav", add: "nav", fxlist: "nav", recent: "nav", learn: "nav",
                                        pista: "insp", master: "insp", cinta: "insp",
                                        inst: "detail", piano: "detail", drums: "detail",
-                                       fx: "detail", tono: "detail", afina: "detail" })
+                                       fx: "detail", tono: "detail" })
     function zoneOf(id) { return ({ nav: navZ, insp: inspZ, detail: detZ })[pageZone[id]] || null }
     function titleOf(id) {
         return ({ audios: "Archivos", add: "Añadir", fxlist: "Efectos", recent: "Inicio", learn: "Tutorial", pista: "Pista",
                   master: "Master", cinta: "Grabar", pistas: "Arreglo", inst: "Instrumento", piano: "Piano roll",
-                  drums: "Batería", fx: "Efectos", tono: "Tono", afina: "Afinador", mezcla: "Mezclador" })[id] || id
+                  drums: "Batería", fx: "Efectos", tono: "Tono", mezcla: "Mezclador" })[id] || id
     }
     function goTo(id) {
         if (id === "mastia") id = "fxm"                         // F6: Master automático es un dispositivo del master (Efectos)
         if (id === "antes") id = "fx"                           // F6: Antes / Después va bajo el rack en Efectos
         if (id === "fxm") { rackTrack = 0; id = "fx" }          // el master es un canal más de Efectos
+        if (id === "afina") id = "fx"                           // el Afinador es un efecto más de la cadena
         if (id === "ia" || id === "lab") { newTrack(id === "ia" ? "gen" : "lab"); return }   // F5: en «Pista nueva»
         currentId = id
         if (id === "mezcla") { if (!dualWindow) view = "mixer"; return }
@@ -1120,7 +1120,8 @@ Window {
     // Módulos de la biblioteca que no son un efecto: un sonido del Instrumento o su página
     function openModule(place, what) {
         if (typeof place === "number") { addInstrument(place); return }
-        if (place === "afina" || place === "vocal") { view = "arrange"; toast(what); return }
+        if (place === "afina") { view = "arrange"; goTo("tono"); toast(what); return }
+        if (place === "vocal") { view = "arrange"; toast(what); return }
         goTo(place); toast(what)
     }
     function addInstrument(voice) {
@@ -1198,7 +1199,6 @@ Window {
         var t = tracks.slice(), gone = t.splice(i, 1)[0]
         if (gone.id >= 0) {                             // nadie se queda mirando una pista que ya no está
             if (rackTrack === gone.id) rackTrack = (t.length ? t[Math.min(Math.max(0, selected), t.length - 1)].id : -1)
-            if (tuneBody.trackId === gone.id) tuneBody.trackId = rackTrack
             if (pitchEd.trackId === gone.id) pitchEd.trackId = rackTrack
         }
         if (gone.type === "audio") call("removeTrack", gone.id)
@@ -1927,8 +1927,7 @@ Window {
             inst: ["Instrumento", "El instrumento se carga una sola vez y cada pista guarda solo su preset. Velocidad, Brillo y Reverb son del sintetizador interno; un VST3 se ajusta en su propio editor."],
             drums: ["Batería", "Pads y patrón de 16 pasos de la pista de batería: cada paso encendido suena en ese tiempo del compás."],
             fx: ["Efectos", "La cadena de efectos de la pista elegida o del master, en el orden de la señal. Arrastra una tarjeta para cambiar el orden; A/B compara dos ajustes; el «?» de cada efecto explica qué hace. Los efectos se añaden desde Navegador › Efectos."],
-            tono: ["Tono", "<b>Editor de tono (AF-64)</b>: las notas de la toma, una a una. Muévelas en semitonos o cents, enderézalas (quita vibrato y deriva) o llévalas a la escala; «Aplicar» escribe una copia que la pista usa con los mismos clips (Ctrl+Z vuelve). El tiempo no cambia. Clic derecho en un clip › Editar tono lo abre aquí."],
-            afina: ["Afinador", "Afinador AF-63: corrige la afinación de la voz mientras suena y al exportar. Es un efecto de la cadena (también se ajusta en Efectos). Debajo, cómo afina la mezcla automática."]
+            tono: ["Tono", "<b>Editor de tono (AF-64)</b>: las notas de la toma, una a una. Muévelas en semitonos o cents, enderézalas (quita vibrato y deriva) o llévalas a la escala; «Aplicar» escribe una copia que la pista usa con los mismos clips (Ctrl+Z vuelve). El tiempo no cambia. Clic derecho en un clip › Editar tono lo abre aquí."]
         })
         onFoldedChanged: if (!win.loading) win.saveLayout()
         onPicked: if (!win.loading) win.saveLayout()
@@ -1966,7 +1965,6 @@ Window {
             }
         }
         ZonePage { zid: "tono"; tint: "afina"; minWidth: 620; PitchEditor { id: pitchEd; mixer: mx } }
-        ZonePage { zid: "afina"; tint: "afina"; minWidth: 620; TuneBody { id: tuneBody; mixer: mx } }
     }
 
     // ---------------- ventana aparte: Arreglo (doble flujo) ----------------

@@ -81,3 +81,8 @@ En Windows Sandbox el servicio MIDI no arranca y cada consulta espera unos 20 mi
 el estado del servicio (`MidiGate.cpp`) y, si está parado, lo despierta otro proceso que muere con el programa. La comprobación va
 en la consulta de JUCE, así que cubre también el dispositivo de audio guardado. La ventana inicial cabe en la pantalla. Plugins,
 scripts y reinicio usan el .exe real. El script de stems incluye las pistas de instrumento.
+
+## AFI-01 · El Afinador es un efecto más y la IA lo ajusta · 01-12-2026 · Claude
+Pedido del usuario: no le gustaba el panel. Se quita la pestaña «Afinador» y su panel; AF-63 es una tarjeta de la cadena con su
+pantalla, sus perillas y «IA: afinar». La mezcla automática afina sola («La IA decide») con la tonalidad del proyecto o, si no la hay,
+con la que escucha y solo si está segura. No hay confirmación previa. La voz principal de la automatización es la que canta.

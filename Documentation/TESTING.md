@@ -185,3 +185,8 @@ impedía reinstalar. Local: 64 pruebas de motor, MIDI y grabación y autoprueba 
 Búsqueda VST3 con el EXE: 104 plugins; Fender se colgó, quedó en la lista negra y al relanzar terminó.
 Sin probar: aviso de SmartScreen (sin firma), sonido oído, descarga de modelos, GPU sin controlador, actualizar desde otra versión.
 Los accesos inválidos de `cierre.log` dentro del Sandbox desaparecen con dibujo por software: los atribuimos a su gráfica virtual AMD.
+
+## AFI-01 · 01-12-2026
+Autoprueba completa con código 0 (añade: tarjeta la primera, la IA la ajusta, nota recibida del motor, tónica y quitar). Partes g9, 14
+archivos: 13 en verde y `test_afinador_ia.py` con un fallo de orden de la propia prueba, corregido (3 pasan). Captura revisada:
+`data/logs/selftest_afinador.png`. Sin probar: escucha humana; la decisión por estilo viene del estilo elegido, no del audio.

@@ -92,12 +92,17 @@ Column {
         if (byUser && !master && studio.rackTrack !== id) studio.rackTrack = id   // el Mezclador marca esa tira (0 = master)
     }
     function add(key) {
-        var r = studio.call("fxAdd", target, key, -1)
+        var r = studio.call("fxAdd", target, key, key === "tune" ? 0 : -1)     // el Afinador, el primero: oye la voz limpia
         if (!r.ok) { studio.toast(r.error); return }
         sel = r.effect.id
         setChain(r.chain)
         libOpen = false
+        if (key === "tune" && target > 0) tuneAi(r.effect.id, true)
     }
+    // Afinador (AF-63): la IA escucha la canción y la voz y pone tónica, escala, voz y velocidad
+    readonly property bool tuneBusy: !!mixer && mixer.tuneBusy
+    function tuneAi(id, quiet) { if (mixer) mixer.tuneAi(id, target, !!quiet) }
+    property var tuneHist: ({})                 // id → [[nota, destino], …] de los últimos segundos
     // Plugin VST3 externo al final de la cadena
     function addPlugin(pluginId) {
         var r = studio.call("fxAddPlugin", target, pluginId, -1)
@@ -243,7 +248,6 @@ Column {
     }
     function dropAt(id, x) { return chainView.dropAt(id, x) }
     function helpTexts() { return chainView.helpTexts() }
-    readonly property bool tuneShown: tuneLoader.active && !!tuneLoader.item && !!tuneLoader.item.fx && tuneLoader.item.fx.id === sel
     function applyPresetTo(e, name) {
         var r = studio.call("fxApplyPreset", e.id, name)
         if (!r.ok) { studio.toast(r.error); return }
@@ -276,11 +280,17 @@ Column {
                 if (cur.key === "analyzer") { var s = root.studio.call("fxSpectrum", cur.id, 96); if (s.ok) root.spectrum = s.bands }
                 if (cur.sidechain > 0) { var kp = root.studio.call("fxKeyPeak", cur.id); if (kp.ok) root.keyDb = kp.db }
             }
-            var live = {}, moved = {}, any = false
+            var live = {}, moved = {}, any = false, hist = {}
             for (var i = 0; i < root.chain.length; i++) {
                 var e = root.chain[i]
                 if (e.key === "analyzer" && root.studio.playing) { var sp = root.studio.call("fxSpectrum", e.id, 48); if (sp.ok) live[e.id] = sp.bands }
                 else if (root.staticKeys.indexOf(e.key) < 0) live[e.id] = cur && e.id === cur.id ? root.meters : (root.studio.call("fxMeters", e.id).m || [])
+                if (e.key === "tune") {
+                    var h = root.tuneHist[e.id] || []
+                    if (root.studio.playing) h = h.concat([[live[e.id][2] || 0, live[e.id][3] || 0]]).slice(-80)
+                    hist[e.id] = h
+                    live[e.id] = live[e.id].slice(0, 5).concat([h, root.studio.playing])   // la pantalla dibuja también la línea de tono
+                }
                 // Las perillas de TODOS los efectos automatizados siguen su curva al reproducir
                 // (rides, lanzamientos, ducking y barridos de la mezcla automática se ven moverse)
                 if (root.studio.playing && (e.automated || []).length) {
@@ -289,6 +299,7 @@ Column {
                 }
             }
             root.cardLive = live
+            root.tuneHist = hist
             if (any) root.chain = root.chain.map(function (x) { return moved[x.id] ? Object.assign({}, x, { values: moved[x.id] }) : x })
         }
     }
@@ -313,16 +324,8 @@ Column {
     Item { width: 1; height: 8 }
 
     // ---------------- editor del efecto abierto ----------------
-    Loader {                                    // AF-63: su propio editor (el del Afinador) en vez del genérico
-        id: tuneLoader
-        width: root.width
-        active: root.curKey === "tune" && !root.master
-        visible: active
-        height: active && item ? item.implicitHeight : 0
-        sourceComponent: TuneBody { objectName: "fxTune"; mixer: root.studio.mixer; trackId: root.target }
-    }
     Rectangle {
-        visible: !!root.type && root.curKey !== "tune"
+        visible: !!root.type
         width: root.width; height: visible ? ed.height + 20 : 0
         color: Theme.device; radius: Theme.radius; border.width: 1; border.color: Theme.deviceBorder
         Column {
@@ -360,7 +363,7 @@ Column {
                     Text {
                         readonly property var extra: root.type && root.type.meters.length && root.type.key !== "eq" ? root.type.meters : []
                         visible: extra.length > 0
-                        text: extra.map(function (n, i) { var v = root.meters[2 + i]; return n + ": " + (v === undefined ? "—" : v.toFixed(1)) }).join(" · ")
+                        text: extra.map(function (n, i) { var v = root.meters[2 + i]; return n + ": " + (v === undefined ? "—" : root.curKey === "tune" && i < 2 ? FG.noteName(v) : v.toFixed(1)) }).join(" · ")
                         color: Theme.lcd; font.family: Theme.font; font.pixelSize: 11; font.weight: 700
                     }
                     Text { text: "Latencia: " + (root.cur ? (root.cur.latency_seconds * 1000).toFixed(2) : "0") + " ms (compensada)"
