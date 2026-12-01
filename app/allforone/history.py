@@ -9,7 +9,8 @@ from __future__ import annotations
 LIMIT = 200
 VOLATILE_TRACK = ("id", "rel", "stem")          # no son ediciones
 GLOBALS = ("bpm", "click", "loop", "songKey", "chords", "markers", "sus", "hidden", "master", "vcas", "ai",
-           "master_fx", "master_ceiling", "midiMap", "meter")
+           "masterVersions", "versionSel", "bus_fx", "busPos", "master_fx", "master_ceiling",
+           "midiMap", "meter")
 
 
 def _clean_fx(chain):
@@ -34,7 +35,9 @@ def _glob(doc: dict, k: str):
     if k == "ai" and isinstance(v, dict):       # lo que la mezcla va diciendo no es una edición
         v = {x: y for x, y in v.items() if x not in ("runs", "abState", "masterAb")}
         return {**v, "tune": {x: y for x, y in (v.get("tune") or {}).items() if x not in ("confirmed", "status")}}
-    return _clean_fx(v) if k == "master_fx" else v
+    if k == "masterVersions":                   # la cadena del que suena ya es master_fx; medir no es editar
+        return [{x: y for x, y in m.items() if x in ("name", "kind", "preset")} for m in v or []]
+    return _clean_fx(v) if k in ("master_fx", "bus_fx") else v
 
 
 def same(a: dict, b: dict) -> bool:
@@ -67,7 +70,8 @@ FIELDS = {"fx": "efectos", "vol": "volumen", "pan": "paneo", "mute": "mute", "so
           "roll": "notas", "pat": "patrón", "cfg": "sonido", "sends": "envíos", "trackAuto": "automatización", "name": "nombre",
           "color": "color", "path": "audio", "takes": "toma", "take": "toma", "folder": "carpeta", "frozen": "congelar", "out": "salida"}
 NAMES = {"bpm": "tempo", "click": "metrónomo", "loop": "bucle", "songKey": "tonalidad", "chords": "acordes", "markers": "secciones",
-         "master": "master", "master_fx": "efectos del master", "master_ceiling": "techo del master", "vcas": "grupos VCA",
+         "master": "master", "master_fx": "efectos del master", "bus_fx": "efectos de la mezcla", "busPos": "nivel de la mezcla",
+         "masterVersions": "masters", "versionSel": "master elegido", "master_ceiling": "techo del master", "vcas": "grupos VCA",
          "ai": "ajustes de mezcla", "hidden": "módulos", "sus": "sostenido", "midiMap": "controles MIDI", "meter": "compás"}
 
 
@@ -165,5 +169,5 @@ def _remap(doc: dict, m: dict[str, str]) -> dict:
     if doc.get("midiMap"):
         doc = {**doc, "midiMap": [{**x, "to": {**x["to"], "uid": g(x["to"]["uid"])}} if x.get("to", {}).get("uid") else x
                                   for x in doc["midiMap"]]}
-    return {**doc, "tracks": tracks, "master_fx": chain(doc.get("master_fx")),
+    return {**doc, "tracks": tracks, "master_fx": chain(doc.get("master_fx")), "bus_fx": chain(doc.get("bus_fx")),
             "vcas": [{**v, "members": [g(u) for u in v.get("members", [])]} for v in doc.get("vcas") or []]}

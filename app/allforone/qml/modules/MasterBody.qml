@@ -2,9 +2,8 @@ import QtQuick
 import "../theme"
 import "../controls"
 
-// Módulo Rebobinado (Cinta M-2): aquí llegan los masters. Cada master automático (Efectos › Master →
-// Masterizar automáticamente) o manual (Mastering → Guardar versión) queda como una cinta: clic para
-// ponerla en el master y escucharla, y Exportar saca el WAV con esa versión.
+// Los masters: cada uno con su rack (automático por destino o hecho a mano). Clic: suena ese; otro clic: sin
+// master. Exportar saca el WAV del que suena, o uno por master.
 Column {
     id: root
     property var studio
@@ -16,12 +15,12 @@ Column {
 
     function f(v) { return v === null || v === undefined || v <= -99 ? "—" : (+v).toFixed(1) }
 
-    Text { text: "VERSIONES DE MASTER (" + root.vs.length + ")"; color: Theme.ink
+    Text { text: "MASTERS (" + root.vs.length + ")"; color: Theme.ink
            font.family: Theme.font; font.pixelSize: 12; font.weight: 700; font.letterSpacing: 0.5 }
 
     DashedBox {
         visible: root.vs.length === 0; width: root.width; height: visible ? implicitHeight : 0
-        text: "Sin versiones: «Masterizar automáticamente» crea la primera"
+        text: "Sin masters: «Masterizar» crea el primero"
     }
 
     Repeater {
@@ -35,7 +34,7 @@ Column {
             color: on ? Theme.accent : Theme.button
             border.width: Theme.buttonBorder; border.color: Theme.line
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: root.mixer.loadVersion(row.index) }
+                        onClicked: root.mixer.selectMaster(row.index) }
             Rectangle {                            // piloto
                 x: 10; anchors.verticalCenter: parent.verticalCenter
                 width: 12; height: 12; radius: 6; border.width: Theme.buttonBorder; border.color: Theme.line
@@ -46,7 +45,7 @@ Column {
                 width: parent.width - 32 - tag.width - del.width - 30
                 Text { id: nm; width: parent.width; elide: Text.ElideRight; text: row.modelData.name; visible: !ed.visible
                        color: Theme.ink; font.family: Theme.font; font.pixelSize: 13; font.weight: 700
-                       MouseArea { anchors.fill: parent; onClicked: root.mixer.loadVersion(row.index)
+                       MouseArea { anchors.fill: parent; onClicked: root.mixer.selectMaster(row.index)
                                    onDoubleClicked: { ed.text = row.modelData.name; ed.visible = true; ed.forceActiveFocus(); ed.selectAll() } } }
                 TextInput { id: ed; visible: false; width: parent.width; selectByMouse: true; color: Theme.ink
                             font.family: Theme.font; font.pixelSize: 13; font.weight: 700
@@ -65,7 +64,7 @@ Column {
                        font.family: Theme.font; font.pixelSize: 10; font.weight: 700 }
             }
             NeoButton { id: del; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
-                        text: "✕"; fontSize: 11; padX: 6; padY: 1; shadow: 2; tip: "Borrar esta versión"; confirm: "¿Borrar?"
+                        text: "✕"; fontSize: 11; padX: 6; padY: 1; shadow: 2; tip: "Borrar este master"; confirm: "¿Borrar?"
                         onClicked: root.mixer.removeVersion(row.index) }
         }
     }
@@ -73,7 +72,14 @@ Column {
     NeoButton {
         width: root.width; text: root.cur ? "EXPORTAR «" + root.cur.name + "»" : "EXPORTAR (master tal como está)"
         fontSize: 14; fontWeight: 700; padY: 9; shadow: 4; color: Theme.accent; textColor: Theme.inkOnAccent
-        tip: "WAV de toda la sesión con la versión elegida en el master"
+        tip: "WAV de toda la sesión con el master que suena"
         onClicked: root.mixer.versionSel >= 0 ? root.mixer.exportVersion(root.mixer.versionSel) : root.studio.exportMix()
+    }
+    NeoButton {
+        objectName: "exportMasters"
+        visible: root.vs.length > 1; height: visible ? implicitHeight : 0
+        width: root.width; text: "Exportar los " + root.vs.length + " masters"
+        tip: "Un WAV por master en la carpeta que elijas"
+        onClicked: root.mixer.exportAll()
     }
 }

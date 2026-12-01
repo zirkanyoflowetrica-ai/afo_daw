@@ -17,6 +17,7 @@ from pathlib import Path
 FORMAT = "allforone-project"
 VERSION = 1
 MASTER = 0                       # id del master en las cadenas de efectos del motor
+BUS = 900000                     # bus de mezcla: suena antes del rack de master
 AUDIO_TYPES = ("audio", "voz")
 MEDIA_DIR = "Audios"
 MEDIA_EXT = {".wav", ".flac", ".mp3", ".ogg", ".opus", ".aif", ".aiff", ".m4a", ".wma", ".aac", ".mid", ".midi", ".mp4", ".mov",
@@ -210,6 +211,8 @@ def collect(doc: dict, engine, catalog: list[dict], sources: dict[int, str], lab
     out["tracks"] = tracks
     out["master_fx"] = chain_of(engine, catalog, MASTER, labels, auto.get(MASTER, ()), uid_of)
     out["master_ceiling"] = round(engine.master_ceiling(), 2)
+    if hasattr(engine, "bus_gain_db"):
+        out["bus_fx"] = chain_of(engine, catalog, BUS, labels, auto.get(BUS, ()), uid_of)
     return out
 
 
@@ -281,7 +284,7 @@ def pack(dest: str | Path, name: str, doc: dict, progress=None) -> dict:
     new = swap_media({**doc, "media": media}, table)
     for t in new.get("tracks", []):
         t.pop("rel", None)
-    plugins = {fx.get("name", "?") for t in [*doc.get("tracks", []), {"fx": doc.get("master_fx")}] for fx in t.get("fx") or []
+    plugins = {fx.get("name", "?") for t in [*doc.get("tracks", []), {"fx": doc.get("master_fx")}, {"fx": doc.get("bus_fx")}] for fx in t.get("fx") or []
                if fx.get("key") == "vst3"}
     plugins |= {str(t["cfg"].get("pluginName") or "instrumento VST3") for t in doc.get("tracks", []) if (t.get("cfg") or {}).get("plugin")}
     f = root / f"{safe}.afo"

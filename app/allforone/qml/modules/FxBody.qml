@@ -46,11 +46,11 @@ Column {
         return m
     }
     // la tira elegida en el Mezclador (0 = el master); sin ninguna, la primera pista
-    readonly property int follow: master ? 0 : studio.rackTrack >= 0 ? studio.rackTrack : targets.length > 1 ? Number(targets[1][0]) : 0
+    readonly property int follow: master ? 0 : studio.rackTrack >= 0 ? studio.rackTrack : targets.length > 2 ? Number(targets[2][0]) : 0
     onFollowChanged: if (follow >= 0 && follow !== target) pickTarget(follow)
     readonly property string targetName: (targets.filter(function (o) { return o[0] === String(target) })[0] || ["", "Master"])[1]
     readonly property var targets: {
-        var out = [["0", "Master"]]
+        var out = [["0", mixer ? "Master · " + mixer.masterName : "Master"], ["900000", "Mezcla"]]
         var t = studio.tracks
         for (var i = 0; i < t.length; i++) if (t[i].id >= 0) out.push([String(t[i].id), t[i].name])
         return out
@@ -97,7 +97,7 @@ Column {
         sel = r.effect.id
         setChain(r.chain)
         libOpen = false
-        if (key === "tune" && target > 0) tuneAi(r.effect.id, true)
+        if (key === "tune" && target > 0 && target !== 900000) tuneAi(r.effect.id, true)
     }
     // Afinador (AF-63): la IA escucha la canción y la voz y pone tónica, escala, voz y velocidad
     readonly property bool tuneBusy: !!mixer && mixer.tuneBusy
@@ -120,7 +120,7 @@ Column {
     function patch(e) { chain = chain.map(function (x) { return x.id === e.id ? Object.assign({}, x, e) : x }) }
     // G4: cadena lateral: el compresor o la puerta escuchan otra pista (0 = su propia señal)
     property real keyDb: -100
-    readonly property var keySources: [["0", "Su propia señal"]].concat(targets.filter(function (o) { return o[0] !== "0" && o[0] !== String(target) }))
+    readonly property var keySources: [["0", "Su propia señal"]].concat(targets.filter(function (o) { return o[0] !== "0" && o[0] !== "900000" && o[0] !== String(target) }))
     function setKey(id, src) {
         var r = studio.call("fxSidechain", id, src)
         if (!r.ok) { studio.toast(r.error); return false }

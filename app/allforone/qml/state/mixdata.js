@@ -7,6 +7,7 @@ var D = {
                ["rage_hypertrap", "Rage / hypertrap · energético"], ["drill", "Drill · tenso y rítmico"], ["rap_moderno", "Rap moderno · voz dominante"],
                ["boom_bap", "Boom bap · orgánico"], ["guitar_trap", "Guitar trap · emo rap"], ["minimal_trap", "Trap minimalista · espacio y silencio"]],
     modes: ["Solo guía (audio sin cambios)", "Guía + balance muy sutil"],
+    platforms: [],
     masters: ["Dinamico (-14 LUFS)", "Comercial (-11 LUFS)", "Fuerte (-8.5 LUFS)", "Plataformas (-14 LUFS, -2 dBTP)"],
     types: ["Voz principal", "Voz doble", "Voz lateral (_L/_R)", "Voz de apoyo (_B)", "Coros", "Drums", "Kick", "Snare", "Hi-hat", "Overheads / Platillos", "Toms", "Percusion",
             "Bajo", "Guitarra acustica", "Guitarra lead / solo", "Guitarra ritmica", "Piano", "Pad / Cuerdas", "Teclados / Synth", "FX", "Otro"]

@@ -164,4 +164,47 @@ public:
     LoudnessMeter meter;
 };
 
+//==============================================================================
+// Bus de mezcla: todo lo que suena se junta aquí (fader y medida) antes del rack de master
+class AfoBusPlugin : public AfoMeterPlugin
+{
+public:
+    AfoBusPlugin (te::PluginCreationInfo info) : AfoMeterPlugin (info) {}
+
+    static const char* getPluginName() { return "AllForOne Mix Bus"; }
+    static constexpr const char* xmlTypeName = "afoMixBus";
+    juce::String getName() const override              { return getPluginName(); }
+    juce::String getPluginType() override              { return xmlTypeName; }
+    juce::String getShortName (int) override           { return "AFO Bus"; }
+
+    std::atomic<float> gainDb { 0.0f };
+
+    void initialise (const te::PluginInitialisationInfo& i) override
+    {
+        AfoMeterPlugin::initialise (i);
+        gain.reset (i.sampleRate, 0.02);
+        gain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (gainDb.load(), -100.0f));
+    }
+
+    void applyToBuffer (const te::PluginRenderContext& fc) override
+    {
+        if (fc.destBuffer == nullptr)
+            return;
+        gain.setTargetValue (juce::Decibels::decibelsToGain (gainDb.load(), -100.0f));
+        auto& b = *fc.destBuffer;
+        const int chans = juce::jmin (2, b.getNumChannels());
+        if (gain.isSmoothing() || gain.getTargetValue() != 1.0f)
+            for (int i = 0; i < fc.bufferNumSamples; ++i)
+            {
+                const float g = gain.getNextValue();
+                for (int c = 0; c < chans; ++c)
+                    b.getWritePointer (c, fc.bufferStartSample)[i] *= g;
+            }
+        AfoMeterPlugin::applyToBuffer (fc);
+    }
+
+private:
+    juce::LinearSmoothedValue<float> gain { 1.0f };
+};
+
 } // namespace afo

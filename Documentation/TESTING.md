@@ -200,3 +200,8 @@ prueba ahora pide el foco y comprueba un caso o el otro.
 `test_genero` 13, `test_paralela` 5, `test_live_mix` 3, `test_live_automation` 3, `test_afinador_ia` 3, `test_productor` 22 y
 `test_homologacion` 5: pasan. Autoprueba con código 0. Audio real: CM-Z → boom bap 0,40 (dudoso), Boom bap de ejemplo → rap moderno
 0,73, Tu primera canción → balada 0,56. Sin probar: escucha humana y canciones reales de los demás géneros.
+
+## MAS-01 · 01-12-2026
+Motor recompilado sin fallos. Grupo de 16 archivos en verde y `test_engine` con las claves nuevas; `test_bus_masters` y `test_live_mix`
+dos pasadas seguidas (14 + 14) después del arreglo del cierre inesperado; autoprueba completa con código 0, también la exportación de
+todos los masters. Captura revisada: `data/logs/selftest_masters.png`. Sin probar: escucha humana de cada master.

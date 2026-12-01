@@ -96,3 +96,9 @@ Inicio pausa; Espacio, Shift+Espacio y F8 no hacen nada allí. **Colaboraciones:
 **Género:** el estilo «La IA decide» mide batería, graves, instrumentos y voz, elige entre 15 géneros (seis estilos de mezcla nuevos) y
 dice cuánto confía; si no está seguro, lo avisa. Manda lo que se dijo al crear la base. **Paralela:** la dosis sale de cuánto varían las
 sílabas tras el compresor y de lo que pide el género; antes era fija (6–10 %). El nivel de la voz no cambia.
+
+## MAS-01 · Bus de mezcla y masters por plataforma · 01-12-2026 · Claude
+**Bus de mezcla:** toda la canción se une en un bus con su fader, sus medidores y su rack (id 900000) antes del master; la mezcla
+automática le pone la cola común. **Masters:** cada uno es un rack aparte (Spotify, Apple Music, YouTube, TIDAL, Amazon, Deezer, club,
+descarga y los de antes). Ninguno suena hasta elegirlo; con «Sin master» se oye solo la mezcla. Se exportan por separado o todos.
+**Arreglo:** cierre inesperado al mezclar (la biblioteca gráfica recogía un objeto muerto mientras el hilo de mezcla importaba módulos).

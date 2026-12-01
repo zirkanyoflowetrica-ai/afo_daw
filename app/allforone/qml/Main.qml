@@ -53,7 +53,7 @@ Window {
     }
     // Llamadas al motor que cambian el proyecto (las de leer y medir no cuentan)
     readonly property var editCalls: ["fxAdd", "fxAddPlugin", "fxApplyPreset", "fxEnable", "fxMove", "fxParam", "fxRemove",
-        "fxRestore", "fxSetAutomation", "fxSetFile", "clipEdit", "masterLoad", "setMasterCeiling", "setMasterProcessing", "setMasterVolume",
+        "fxRestore", "fxSetAutomation", "fxSetFile", "clipEdit", "masterLoad", "setMasterCeiling", "setMasterProcessing", "setMasterVolume", "setBusVolume",
         "setTrackAudio", "setTrackPan", "setTrackVolume", "synthUpdate", "unmaster", "sendSet", "trackAutoSet", "autoMode",
         "fxSidechain", "fxMacroSet", "fxPickFile", "trackFreeze", "trackConsolidate", "trackSetSource"]
     function markDirty() { if (loading || pj.loading || hist.applying) return; dirty = true; hist.touch() }
@@ -147,6 +147,8 @@ Window {
     property string pluginStatus: "Aún no se han buscado plugins."
     property bool pluginScanning: false
     property real masterPos: 70                // fader master (70 = 0 dB)
+    property real busPos: 70                   // fader del bus de mezcla
+    property var busLoud: [-100, -100, -100, -100, -100]
     property var masterDb: [-100, -100]
     property var trackDb: ({})
     property var trackLoud: ({})               // id → [pico, RMS, LUFS M, LUFS S, LUFS I] tras el fader (motor)
@@ -719,6 +721,7 @@ Window {
     // se calcula al momento: onRackTrackChanged llega antes de que se actualicen las propiedades enlazadas
     function kindOf(rt, picked, tr) {
         if (rt === 0) return "master"
+        if (rt === mx.busId) return "bus"
         if (picked.id === rt && picked.type) return picked.type
         for (var i = 0; i < tr.length; i++) if (tr[i].id === rt) return tr[i].type
         return fxMain && fxMain.target === 0 ? "master" : ""     // sin tira elegida (o ya no existe), Efectos enseña el master
@@ -805,6 +808,10 @@ Window {
         else if (what === "unmaster") mx.unmaster()
         else if (what === "saveVersion") mx.saveVersion("", "manual", null)
         else if (what === "loadVersion") mx.loadVersion(a)
+        else if (what === "noMaster") mx.selectMaster(-1)
+        else if (what === "selectMaster") mx.selectMaster(a)
+        else if (what === "masterAll") mx.masterAll()
+        else if (what === "exportAll") mx.exportAll(a)
         else if (what === "ab") mx.bypass(a)
         else if (what === "rack") rackTrack = a
         else if (what === "meter") meterMode = a
@@ -1293,6 +1300,7 @@ Window {
     }
     function trackLevel(id) { var v = trackDb[String(id)]; return v === undefined ? -100 : v }
     function setMaster(v) { mmap.touch({ kind: "master" }); masterPos = v; if (engineOk) call("setMasterVolume", v) }
+    function setBus(v) { busPos = v; if (engineOk) call("setBusVolume", v) }
     // G6: grupos VCA (Mezclador). Los miembros se releen del motor tras cada cambio.
     function vcaOf(trackId) {
         for (var i = 0; i < vcas.length; i++) if (vcas[i].members.indexOf(trackId) >= 0) return vcas[i]
@@ -1376,6 +1384,7 @@ Window {
             win.trackDb = st.tracks
             if (st.loud) win.trackLoud = st.loud
             if (st.mloud) win.masterLoud = st.mloud
+            if (st.bloud) win.busLoud = st.bloud
             win.vu = MD.dbToPct(st.vu)            // RMS con balística VU calculado en el motor
             win.rec = st.rec
             if (st.cc && st.cc.length) mmap.feed(st.cc)
@@ -1929,7 +1938,7 @@ Window {
         height: folded ? headH : win.detailFitH
         foldTip: folded ? "Mostrar el panel de detalle (Ctrl+E)" : "Plegar el panel de detalle (Ctrl+E)"
         tabs: win.detModes
-        caption: "EDITOR · " + (win.detKind === "master" || (win.rackTrack === 0 && detZ.current === "fx") ? "Master" : win.detTrack ? win.detTrack.name : "elige una pista")
+        caption: "EDITOR · " + (win.detKind === "bus" ? "Mezcla" : win.detKind === "master" || (win.rackTrack === 0 && detZ.current === "fx") ? "Master · " + mx.masterName : win.detTrack ? win.detTrack.name : "elige una pista")
         current: "fx"
         extra: detExtra
         help: ({

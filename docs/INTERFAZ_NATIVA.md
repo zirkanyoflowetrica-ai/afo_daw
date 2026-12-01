@@ -424,3 +424,6 @@ leyes de Fitts y Hick, convenciones de los dispositivos de Ableton). Lo que se a
   `indexOf` sobre una copia del parámetro); ahora lo buscan por id y enseñan el valor real del motor,
   también el que deja la mezcla o el master automático. Los botones ◀ ▶ ≡ de la cabecera salen al
   pasar el ratón o con la tarjeta elegida, para que el nombre quepa; el selector dice «Preset…».
+
+**Bus de mezcla y masters (MAS-01).** La consola termina en dos tiras: Bus (une todo) y Master. Mezcla final lista los masters, cada uno
+con su rack; «Sin master» es el estado de partida. El rack que se edita es el del master que suena.

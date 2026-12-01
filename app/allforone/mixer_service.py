@@ -25,7 +25,7 @@ import traceback
 from datetime import datetime
 from pathlib import Path
 
-from . import paths
+from . import masters, paths
 
 log = logging.getLogger("allforone.mixer")
 
@@ -170,7 +170,7 @@ class MixerService:
                 "profiles": [["auto", "La IA decide (escucha el género)", ""]]
                 + [[k, v["name"], v.get("tag", "")] for k, v in m.tpl.PROFILES.items()],
                 "modes": list(m.tpl.GUIDE_MODES), "keys": list(m.tuner.KEYS), "scales": list(m.tuner.SCALES),
-                "masters": list(m.eng.MASTERS), "types": list(m.eng.TYPES), "max_tracks": m.eng.MAX_TRACKS,
+                "masters": list(masters.table(m)), "platforms": list(masters.PLATFORMS), "types": list(m.eng.TYPES), "max_tracks": m.eng.MAX_TRACKS,
                 "step_default": m.eng.BACKING_STEP_DEFAULT_DB}
 
     def describe_paths(self, files: list[str]) -> list[dict]:
@@ -324,6 +324,8 @@ class MixerService:
             if self.busy:
                 return {"ok": False, "error": "El mezclador ya está trabajando; espera a que termine."}
             self.busy = True
+        # Se cargan aquí, en el hilo principal: importar en otro hilo mientras Python limpia objetos de Qt cerraba el proceso
+        from . import genre, live_mix  # noqa: F401
 
         def run():
             try:

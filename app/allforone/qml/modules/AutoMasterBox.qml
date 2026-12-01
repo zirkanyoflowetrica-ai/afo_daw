@@ -5,7 +5,7 @@ import "../controls"
 // Master automático (F6): con el canal Master en Efectos, un dispositivo más con el mismo marco que los otros.
 // El motor mide la sesión en memoria y pone en el master una cadena real (EQ, compresión si hace falta,
 // color y nivel final, cada efecto con la marca «IA») hasta el objetivo del preset. Cada resultado
-// queda como versión (Inspector › Master). Su A/B está también en la tira MASTER del Mezclador.
+// queda en su canal (Inspector › Master). Su A/B está también en la tira MASTER del Mezclador.
 Rectangle {
     id: root
     property var mixer
@@ -28,7 +28,7 @@ Rectangle {
             width: col.width; spacing: 8
             Select {
                 objectName: "masterIaPreset"
-                width: Math.min(260, col.width - 8 - go.width - ab.width - un.width - 24)
+                width: Math.min(260, col.width - 8 - go.width - all.width - ab.width - un.width - 32)
                 options: root.mixer.masterNames.map(function (n, i) { return [String(i), n] })
                 current: String(root.mixer.masterSel)
                 tip: "Objetivo del master"
@@ -39,8 +39,16 @@ Rectangle {
                 objectName: "masterIaRun"
                 text: root.mixer.mastering ? "Masterizando…" : "Masterizar"
                 enabled: !root.mixer.mastering && !root.mixer.busy
-                tip: "Mide la sesión en el motor y pone la cadena del master (queda como versión)"
+                tip: "Mide la sesión en el motor y pone la cadena del master (en su propio canal)"
                 onClicked: root.mixer.masterAuto(root.mixer.masterSel)
+            }
+            NeoButton {
+                id: all
+                objectName: "masterIaAll"
+                text: "Todas"
+                enabled: !root.mixer.mastering && !root.mixer.busy
+                tip: "Un master por plataforma: " + root.mixer.data.platforms.map(function (p) { return p.split(" (")[0] }).join(", ")
+                onClicked: root.mixer.masterAll()
             }
             NeoButton {
                 id: ab

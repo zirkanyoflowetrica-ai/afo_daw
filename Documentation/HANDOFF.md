@@ -80,3 +80,6 @@ y parallax), web (penúltimo) y limpieza con instalación desde cero (último, c
 
 ## 01-12-2026 · Claude · GEN-01 y PAR-01 cerrados
 Siguiente: MAS-01 (bus de mezcla en el motor, id de cadena 900000, y masters por plataforma).
+
+## 01-12-2026 · Claude · MAS-01 cerrado
+Siguiente: ABL-01 (Ableton: abrir y exportar; módulos `ableton_*.py` escritos, falta conectarlos y probarlos).

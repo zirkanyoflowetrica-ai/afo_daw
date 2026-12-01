@@ -230,6 +230,7 @@ struct Engine::Impl
     te::LevelMeasurer::Client masterClient;
     AfoMasterPlugin* master = nullptr;          // pertenece al Edit
     AfoMeterPlugin* masterLoud = nullptr;       // sonoridad tras la sección master
+    AfoBusPlugin* mixBus = nullptr;             // bus de mezcla: efectos del bus delante, rack de master detrás
 
     // Efectos nativos insertados (el Edit es el dueño; aquí solo referencias)
     // fx == nullptr: plugin VST3 externo (extId)
@@ -342,6 +343,7 @@ struct Engine::Impl
         engine->getPluginManager().createBuiltInType<AfoSynthPlugin>();
         engine->getPluginManager().createBuiltInType<AfoMasterPlugin>();
         engine->getPluginManager().createBuiltInType<AfoMeterPlugin>();
+        engine->getPluginManager().createBuiltInType<AfoBusPlugin>();
         fx::registerFx (engine->getPluginManager());
         // Las piezas del FX Lab procesan el bloque entero (sin troceo por automatización): así las
         // tres comparten la posición del bloque. Los demás plugins siguen con la automatización fina
@@ -354,6 +356,12 @@ struct Engine::Impl
         if (auto mv = edit->getMasterVolumePlugin())
             mv->setVolumeDb (0.0f);   // Tracktion crea el master a -3 dB; AllForOne parte de unidad
         edit->setCountInMode (te::Edit::CountIn::none);   // grabar empieza al pulsar
+        // Bus de mezcla: lo primero del master; su id de cadena es mixBusId
+        auto bp = edit->getPluginCache().createNewPlugin (AfoBusPlugin::xmlTypeName, {});
+        mixBus = dynamic_cast<AfoBusPlugin*> (bp.get());
+        if (mixBus == nullptr)
+            throw std::runtime_error ("afo_audio: no se pudo crear el bus de mezcla");
+        edit->getMasterPluginList().insertPlugin (bp, -1, nullptr);
         // Sección master propia (fader, saturación, tono, limitador, VU) al final de la cadena del master
         auto mp = edit->getPluginCache().createNewPlugin (AfoMasterPlugin::xmlTypeName, {});
         master = dynamic_cast<AfoMasterPlugin*> (mp.get());
@@ -457,7 +465,7 @@ struct Engine::Impl
 
     te::PluginList& pluginList (int trackId) const
     {
-        return trackId == 0 ? edit->getMasterPluginList() : slot (trackId).track->pluginList;
+        return trackId == 0 || trackId == mixBusId ? edit->getMasterPluginList() : slot (trackId).track->pluginList;
     }
 
     // Efectos de una pista en el orden de la cadena
@@ -474,7 +482,7 @@ struct Engine::Impl
     // G5: una pista congelada suena desde su audio renderizado: lo que lo cambiaría se rechaza
     void unfrozen (int trackId) const
     {
-        if (trackId == 0) return;
+        if (trackId == 0 || trackId == mixBusId) return;
         auto it = slots.find (trackId);
         if (it != slots.end() && it->second->track != nullptr && it->second->track->isFrozen (te::Track::individualFreeze))
             throw std::runtime_error ("La pista «" + it->second->info.name + "» está congelada: descongélala para editarla");
@@ -489,6 +497,7 @@ struct Engine::Impl
     te::Plugin* anchor (int trackId) const
     {
         if (trackId == 0) return master;
+        if (trackId == mixBusId) return mixBus;
         auto& s = slot (trackId);
         auto* vol = s.track->getVolumePlugin();
         // Los envíos pre-fader van justo antes del fader: los efectos se insertan delante de ellos
@@ -568,6 +577,7 @@ struct Engine::Impl
     void relinkAllLabs()
     {
         relinkLabs (0);
+        relinkLabs (mixBusId);
         for (auto& [id, s] : slots) relinkLabs (id);
     }
 
@@ -1910,6 +1920,9 @@ void Engine::setMasterGainDb (float db)
 
 float Engine::masterGainDb() const { return impl->master->gainDb.load(); }
 
+void Engine::setBusGainDb (float db) { requireMessageThread(); impl->mixBus->gainDb = clampDb (db); }
+float Engine::busGainDb() const      { return impl->mixBus->gainDb.load(); }
+
 void Engine::setMasterCeiling (float db) { requireMessageThread(); impl->master->ceilingDb = juce::jlimit (-6.0f, 0.0f, db); }
 float Engine::masterCeiling() const      { return impl->master->ceilingDb.load(); }
 
@@ -2021,6 +2034,7 @@ Levels Engine::readLevels()
         l.loud[id] = Impl::read (s->loud);
     }
     l.master = Impl::read (impl->masterLoud);
+    l.bus = Impl::read (impl->mixBus);
     return l;
 }
 
@@ -2028,6 +2042,7 @@ void Engine::resetLoudness()
 {
     requireMessageThread();
     if (impl->masterLoud != nullptr) impl->masterLoud->meter.resetIntegrated();
+    if (impl->mixBus != nullptr) impl->mixBus->meter.resetIntegrated();
     for (auto& [id, s] : impl->slots)
         if (s->loud != nullptr) s->loud->meter.resetIntegrated();
 }
@@ -2072,6 +2087,7 @@ MixMeasure Engine::measureMix()
         turnOff();
     }
     r.master = Impl::read (impl->masterLoud);
+    r.bus = Impl::read (impl->mixBus);
     r.ok = r.master.maxPeakDb > -100.0f;
     r.seconds = edit.getLength().inSeconds();
     for (auto& [id, s] : impl->slots)

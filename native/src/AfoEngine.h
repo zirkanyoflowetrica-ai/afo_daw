@@ -224,12 +224,15 @@ struct Loudness
     float momentary = -100.0f, shortTerm = -100.0f, integrated = -100.0f;
 };
 
+constexpr int mixBusId = 900000;   // id de cadena del bus de mezcla (0 = rack de master)
+
 struct Levels
 {
     float masterL = -100.0f, masterR = -100.0f;   // dBFS (pico desde la última lectura)
     float masterVu = -100.0f;                     // dBFS RMS con balística VU (300 ms)
     std::map<int, float> tracks;                  // id -> dBFS (máx. de canales)
     Loudness master;                              // tras la sección master
+    Loudness bus;                                 // bus de mezcla, antes del rack de master
     std::map<int, Loudness> loud;                 // id -> sonoridad tras el fader de la pista
 };
 
@@ -238,7 +241,7 @@ struct MixMeasure
 {
     bool ok = false;
     double seconds = 0;
-    Loudness master;
+    Loudness master, bus;
     std::map<int, Loudness> tracks;
 };
 
@@ -445,6 +448,8 @@ public:
     ChainScope chainScope (int trackId, int bands);
 
     // Master
+    void setBusGainDb (float db);            // fader del bus de mezcla (antes del rack de master)
+    float busGainDb() const;
     void setMasterGainDb (float db);
     float masterGainDb() const;
     // Sección master: Saturación 0..100, Tono 0..100 (50 = plano), Limitador (techo −1 dBFS)

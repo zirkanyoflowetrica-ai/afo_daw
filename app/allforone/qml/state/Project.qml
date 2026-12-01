@@ -46,7 +46,7 @@ QtObject {
         return {
             bpm: s.bpm, meter: s.meter, click: { on: s.clickOn, vol: s.clickVol }, loop: s.loop, songKey: s.songKey, chords: s.chords, markers: s.markers, midiMap: s.midiMap.map, sus: sq.sus, oct: sq.oct, hidden: s.hidden,
             master: { pos: s.masterPos, drive: s.masterDrive, tone: s.masterTone, limiter: s.limiter },
-            masterVersions: mx.versions, versionSel: mx.versionSel, masterStats: mx.masterStats,
+            masterVersions: mx.versions, versionSel: mx.versionSel, masterStats: mx.masterStats, masterBare: mx.bare, busPos: s.busPos,
             // G6: grupos VCA con sus miembros por uid
             vcas: s.vcas.map(function (v) {
                 return { name: v.name, pos: v.pos, members: s.tracks.filter(function (t) { return v.members.indexOf(t.id) >= 0 })
@@ -160,7 +160,7 @@ QtObject {
         studio.setLoop(false, 0, 0, true); studio.setMeter(4)
         studio.chords = []; studio.markers = []
         studio.setSongKey("", "", true)
-        studio.setMaster(70); studio.call("setMasterCeiling", -1)
+        studio.setMaster(70); studio.setBus(70); studio.call("setMasterCeiling", -1)
     }
     // Vacía la sesión: pistas (y sus efectos) y la cadena del master
     function clear() {
@@ -175,6 +175,7 @@ QtObject {
         s.rackTrack = -1                            // si no, los paneles del canal se rehacen con cada pista que se quita
         for (var i = s.tracks.length - 1; i >= 0; i--) s.removeTrackAt(i)
         s.call("fxRestore", 0, "[]")
+        s.call("fxRestore", s.mixer.busId, "[]")
         s.mixer.resetSession()
         loading = was
     }
@@ -308,8 +309,11 @@ QtObject {
         })
         var mf = s.call("fxRestore", 0, JSON.stringify(doc.master_fx || []))
         if (!mf.ok) s.toast(mf.error)
+        var bf = s.call("fxRestore", mx.busId, JSON.stringify(doc.bus_fx || []))
+        if (!bf.ok) s.toast(bf.error)
+        s.setBus(doc.busPos === undefined ? 70 : doc.busPos)
         // G4: cadena lateral (el compresor del bajo escucha el bombo), cuando ya existen todas las pistas
-        ;(doc.tracks || []).map(function (d) { return [idOf[d.uid], d.fx || []] }).concat([[0, doc.master_fx || []]]).forEach(function (tf) {
+        ;(doc.tracks || []).map(function (d) { return [idOf[d.uid], d.fx || []] }).concat([[0, doc.master_fx || []], [mx.busId, doc.bus_fx || []]]).forEach(function (tf) {
             if (tf[0] === undefined) return
             tf[1].forEach(function (fx, i) {
                 if (!fx.keyFrom || idOf[fx.keyFrom] === undefined) return
@@ -328,7 +332,15 @@ QtObject {
         mx.masterStats = doc.masterStats || null
         loadAi(doc.ai)
         mx.versions = doc.masterVersions || []
-        mx.versionSel = doc.versionSel === undefined ? -1 : doc.versionSel
+        mx.versionSel = doc.versionSel === undefined || doc.versionSel >= mx.versions.length ? -1 : doc.versionSel
+        if (doc.masterBare) mx.bare = doc.masterBare
+        var m0 = doc.master || {}                  // proyectos de antes: lo que sonaba en el master es su primer canal
+        if (mx.versionSel < 0 && (doc.master_fx || []).length) {
+            mx.versions = mx.versions.concat([{ name: "Master " + (mx.versions.length + 1), kind: "manual", preset: "", chain: doc.master_fx,
+                ceiling: doc.master_ceiling === undefined ? -1 : doc.master_ceiling, pos: m0.pos === undefined ? 70 : m0.pos, drive: m0.drive || 0,
+                tone: m0.tone === undefined ? 50 : m0.tone, limiter: m0.limiter !== false, lufs: null, peak: null, stats: null, at: "" }])
+            mx.versionSel = mx.versions.length - 1
+        }
         s.syncTrackStates()
         s.refreshRacks()
         s.fxCountChanged()

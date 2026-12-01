@@ -21,6 +21,8 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from . import masters
+
 ROLE_POSITION = {"L": "Izquierda", "R": "Derecha", "B_L": "50% izquierda", "B_R": "50% derecha", "B": "Original / centro"}
 POSITION_PAN = {"Izquierda": -1.0, "Derecha": 1.0, "50% izquierda": -0.5, "50% derecha": 0.5}
 SPACE_ROLE = {"Voz principal": "principal", "Voz doble": "dobles", "Coros": "coros",
@@ -581,10 +583,45 @@ def automate(m, tracks: list[dict], opts: dict) -> dict:
     return summary
 
 
+GLUE_FROM = 10.0                       # dB de pico sobre sonoridad: por debajo la mezcla ya es densa
+GLUE_GR = {"balada": 1.0, "rnb": 1.2}  # reducción máxima buscada (dB); las demás, 1,6
+
+
+def bus_glue(eng, bus_id: int, genre: str = "", old_ids=()):
+    """Compresor de bus de la mezcla automática: mide la mezcla en el motor, lo pone solo si hace falta y ajusta su
+    umbral hasta reducir 1–1,6 dB como mucho. Devuelve (ids, cadena, nota)."""
+    apply_chain(eng, bus_id, [], list(old_ids))
+    b = _measure(eng)["bus"]
+    if b["lufs_i"] < -60:
+        return [], [], ""
+    crest = b["max_peak_db"] - b["lufs_i"]
+    if crest < GLUE_FROM:
+        return [], [], "bus sin compresor: la mezcla ya es densa"
+    want = GLUE_GR.get(genre, 1.6)
+    thr = min(max(b["max_peak_db"] - 2 * want - 3.0, -40.0), 0.0)
+    chain = [_fx("glue", "Pegamento de la mezcla (auto)", threshold=round(thr, 1), ratio=0, attack=5, release=0,
+                 sidechain=90, makeup=0, mix=100)]
+    ids = apply_chain(eng, bus_id, chain, [])
+    gr = 0.0
+    for n in range(3):
+        eng.effect_meters(ids[0])                    # vacía el medidor
+        _measure(eng)
+        gr = max(0.0, -min(eng.effect_meters(ids[0])[2:] or [0.0]))
+        if abs(gr - want) < .4 or n == 2:
+            break
+        thr = min(max(thr + 2 * (gr - want), -40.0), 0.0)
+        eng.set_effect_param(ids[0], "threshold", round(thr, 1))
+        chain[0]["values"]["threshold"] = round(thr, 1)
+    if gr > want + 1.5:                              # no se dejó ajustar: mejor nada que aplastar
+        apply_chain(eng, bus_id, [], ids)
+        return [], [], "bus sin compresor: pedía demasiada reducción"
+    return ids, chain, f"bus: compresor suave, {gr:.1f} dB"
+
+
 def master_chain(m, preset: str, bands: dict, crest_db: float, pre_gain_db: float) -> list[dict]:
     """La cadena de master() de la mezcla automática como efectos: entrada a −18 LUFS, EQ, compresión, color, nivel final
     y el limitador (AFO Limiter, con el techo del preset: su reducción se ve en la tarjeta)."""
-    p = m.eng.MASTERS[preset]
+    p = masters.get(m, preset)
     eq = {"hpf": 24}
     if bands.get("mud", 0.0) > .27:
         eq.update(mid1Freq=330, mid1Gain=-1.0, mid1Q=.8)
@@ -592,10 +629,14 @@ def master_chain(m, preset: str, bands: dict, crest_db: float, pre_gain_db: floa
         eq.update(highFreq=9500, highGain=.5)
     chain = [_fx("gain", "Entrada del master (−18 LUFS)", input=pre_gain_db, output=0),
              _fx("eq", "EQ del master (auto)", **eq)]
-    if crest_db > 13:
+    if crest_db > 13 and p["comp"]:
         chain.append(_fx("compressor", "Compresión del master (auto)", threshold=-15, ratio=p["ratio"], attack=35, release=175,
                          knee=0, detector=0, makeup=0, mix=100))
-    chain.append(_fx("saturator", "Color del master (auto)", drive=4, character=1, tone=0, bias=0, mix=2.5, output=0))
+    if p["color"] > 0:
+        chain.append(_fx("saturator", "Color del master (auto)", drive=4, character=1, tone=0, bias=0, mix=p["color"], output=0))
+    if p["mono"] or p["width"] != 100:
+        chain.append(_fx("stereotool", "Graves en mono" if p["mono"] else "Anchura del master", width=p["width"],
+                         mono=p["mono"] or 20, rotate=0, swap=0, mid=0, side=0))
     chain.append(_fx("gain", "Nivel final del master", input=0, output=0))
     chain.append(_fx("limiter", "Limitador del master", input=0, ceiling=float(p["tp"]), release=120))
     return chain
@@ -631,36 +672,27 @@ def _measure(eng):
     return r
 
 
-def apply_master(eng, m, preset: str, bands: dict, old_ids: list[int], target_lufs: float | None = None):
+def apply_master(eng, m, preset: str, bands: dict, old_ids: list[int], target_lufs: float | None = None,
+                 before: dict | None = None):
     """master() de la mezcla automática en vivo: mide la mezcla en el motor (en memoria) y ajusta la cadena del master
-    hasta el objetivo de LUFS sin pasar del presupuesto de limitación ni del techo.
+    hasta el objetivo de LUFS sin pasar del presupuesto de limitación ni del techo. `before`: el bus ya medido.
     Devuelve (ids de los efectos, estadísticas, cadena)."""
     import numpy as np
-    p = dict(m.eng.MASTERS[preset])
+    p = masters.get(m, preset)
     if target_lufs is not None:
         p["lufs"] = float(target_lufs)
     apply_chain(eng, 0, [], old_ids)
     eng.set_master_ceiling(p["tp"])
-    # 1) Medir la mezcla tal cual sin que el limitador actúe: la cadena entra a −24 dB (el EQ es lineal
-    #    y el color apenas suma), y el pico real se lee a la entrada del primer efecto.
-    probe = -24.0
-    chain = master_chain(m, preset, bands, 0.0, probe)
-    ids = apply_chain(eng, 0, chain, [], at=0)
-    eng.effect_meters(ids[0])
-    ma = _measure(eng)["master"]
-    p0 = eng.effect_meters(ids[0])[0]                # pico de la mezcla antes del master
-    l0 = ma["lufs_i"] - probe if ma["lufs_i"] > -70 else -100.0
+    # 1) La mezcla tal cual, antes del master: la mide el bus
+    if before is None:
+        before = _measure(eng)["bus"]
+    p0, l0 = before["max_peak_db"], before["lufs_i"] if before["lufs_i"] > -70 else -100.0
     # 2) Como render_mix + master(): la mezcla no pasa de 0,88 de pico y entra al master a −18 LUFS
     norm = min(0.0, _db(.88) - p0)
     pre = norm + (float(np.clip(-18.0 - (l0 + norm), -9, 9)) if l0 > -70 else 0.0)
     crest = p0 - l0 if l0 > -70 else 0.0
-    if crest > 13:                                   # la compresión del master depende de la dinámica
-        apply_chain(eng, 0, [], ids)
-        chain = master_chain(m, preset, bands, crest, pre)
-        ids = apply_chain(eng, 0, chain, [], at=0)
-    else:
-        eng.set_effect_param(ids[0], "input", float(np.clip(pre, -36, 36)))
-        chain[0]["values"]["input"] = pre
+    chain = master_chain(m, preset, bands, crest, float(np.clip(pre, -36, 36)))   # la compresión depende de la dinámica
+    ids = apply_chain(eng, 0, chain, [], at=0)
     final = ids[-2]                                  # «Nivel final», justo antes del limitador
     eng.effect_meters(final)                         # vacía el pico de salida antes de medir
     m1 = _measure(eng)["master"]
@@ -677,7 +709,7 @@ def apply_master(eng, m, preset: str, bands: dict, old_ids: list[int], target_lu
         m2 = _measure(eng)["master"]
     stats = {"preset": preset, "target_lufs": p["lufs"], "ceiling_db": p["tp"], "lufs_i": round(m2["lufs_i"], 2),
              "max_peak_db": round(m2["max_peak_db"], 2), "input_lufs": round(l0, 2), "pre_gain_db": round(pre, 2),
-             "final_gain_db": round(gain, 2), "limit_budget_db": round(budget, 2), "compressed": crest > 13,
+             "final_gain_db": round(gain, 2), "limit_budget_db": round(budget, 2), "compressed": crest > 13 and p["comp"], "before": before,
              "note": ("Objetivo aproximado logrado." if abs(m2["lufs_i"] - p["lufs"]) < .5
                       else "Se conserva dinámica y presupuesto de limitación; objetivo LUFS orientativo.")}
     return ids, stats, chain

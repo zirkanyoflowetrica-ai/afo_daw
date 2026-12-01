@@ -34,7 +34,7 @@ QtObject {
     function refreshLanes() {
         if (!studio || !studio.engineOk || studio.project.loading) return
         var ids = studio.tracks.filter(function (t) { return t.id >= 0 }).map(function (t) { return t.id })
-        ids.push(0)
+        ids.push(0); ids.push(busId)
         var r = studio.call("dawLanes", JSON.stringify(ids))
         if (!r.ok) return
         var j = JSON.stringify(r.tracks)
@@ -43,6 +43,8 @@ QtObject {
         lanes = r.tracks
     }
     property string lastLanes: ""
+    onLanesChanged: if (versionSel < 0 && lane(0).inserts.length && !mastering && !switching && !studio.history.applying)
+                        Qt.callLater(adopt)     // el master no suena sin elegirlo: un efecto puesto ahí abre su master
     function lane(id) { return lanes[String(id)] || { inserts: [], sends: [], lanes: [] } }
     function setSend(tid, auxId, db, pre) {
         var r = studio.call("sendSet", tid, auxId, db, pre)
@@ -83,9 +85,14 @@ QtObject {
     readonly property string mixLabel: "mezcla automática"
     property var undoSnap: null                 // F6: cómo estaban las tiras antes de la última mezcla automática
     readonly property var masterNames: data.masters.concat(["Según referencia"])
-    // Rebobinado: cada master (automático o manual) queda como versión para escucharla, elegirla y exportarla
-    property var versions: []                   // {name, kind, chain, ceiling, pos, drive, tone, limiter, lufs, peak, at}
+    // Masters: cada uno es un canal con su rack. Solo suena el elegido; sin ninguno (-1), la mezcla sale tal cual.
+    // La cadena del que suena está en el motor (master_fx); las de los demás, aquí.
+    readonly property int busId: 900000         // cadena del bus de mezcla, antes del master (project.BUS)
+    property var versions: []                   // {name, kind, preset, chain, ceiling, pos, drive, tone, limiter, lufs, peak, at}
     property int versionSel: -1
+    property var bare: ({ pos: 70, drive: 0, tone: 50, limiter: true })   // salida sin master
+    property bool switching: false
+    readonly property string masterName: versionSel >= 0 && versions[versionSel] ? versions[versionSel].name : "Sin master"
 
     function stepDb() { return 5 + stepKnob / 20 }
     function call(cmd, data) {
@@ -95,7 +102,8 @@ QtObject {
     function connect() {
         var info = call("info")
         if (info.ok) {
-            data = { profiles: info.profiles.map(function (p) { return [p[0], p[1]] }), modes: info.modes, masters: info.masters, types: info.types }
+            data = { profiles: info.profiles.map(function (p) { return [p[0], p[1]] }), modes: info.modes, masters: info.masters,
+                     platforms: info.platforms, types: info.types }
             mode = data.modes[0]
             keys = info.keys; scales = info.scales
             ready = true
@@ -166,6 +174,7 @@ QtObject {
     function resetSession() {
         clear(); lanes = {}; lastLanes = ""; reference = null; runs = 0; lastTuned = false
         masterStats = null; versions = []; versionSel = -1; undoSnap = null; genre = null
+        bare = { pos: 70, drive: 0, tone: 50, limiter: true }
         abState = "B"; masterAb = "B"
     }
     function removeItem(i) { var out = items.slice(); out.splice(i, 1); items = out; unconfirm() }
@@ -269,61 +278,136 @@ QtObject {
         if (r.ok) { masterAb = which; studio.refreshRacks() }
     }
     // Master automático: la mezcla automática decide la cadena del master midiendo la sesión en el motor (sin archivos)
-    function masterAuto(sel) {
+    // Cada destino tiene su canal: si ya existe, se rehace en él; si no, se crea. El que sonaba queda guardado.
+    function masterAuto(sel, before, then) {
         masterSel = sel
         studio.history.flush()
         mastering = true
+        var preset = masterNames[sel], was = versionSel
+        store()
+        var at = versions.map(function (v) { return v.kind === "auto" ? v.preset || "" : "" }).indexOf(preset)
+        if (at >= 0) loadVersion(at); else emptyMaster()
         status = "Masterizando en vivo: " + masterNames[sel] + " (midiendo la sesión en el motor)…"
         // la saturación final va detrás del limitador: con ella el nivel no llega a su objetivo (la cadena lleva su color)
         if (studio.masterDrive > 0) { studio.setMasterProcessing(0, studio.masterTone, studio.limiter); studio.toast("Saturación del master a 0: el Master automático pone su propio color") }
         Qt.callLater(function () {
-            var r = fail(call("master", { preset: masterNames[sel] }))
-            mastering = false
-            if (!r.ok) { status = "Master: " + (r.error || "sin cambios"); return }
+            var r = fail(call("master", { preset: preset, before: before || null }))
+            if (!r.ok) {
+                status = "Master: " + (r.error || "sin cambios")
+                if (at < 0) selectMaster(was)
+                mastering = false
+                return
+            }
             masterStats = r.stats
             masterAb = "B"
+            if (at >= 0) { versionSel = at; store(r.stats) }
+            else saveVersion(preset.split(" (")[0], "auto", r.stats, preset)
+            mastering = false
             studio.refreshRacks()
             studio.markDirty()
-            saveVersion("Auto · " + masterNames[sel], "auto", r.stats)
+            if (then) Qt.callLater(then, r.stats.before)
             status = "Master en vivo · " + masterNames[sel] + ": " + r.stats.lufs_i.toFixed(1) + " LUFS · pico " + r.stats.max_peak_db.toFixed(1) + " dB · " + r.stats.note
         })
     }
+    // Un master por plataforma, uno tras otro (la mezcla se mide una sola vez)
+    function masterAll(list, before) {
+        var todo = list || data.platforms.slice()
+        if (!todo.length) { studio.toast("Masters listos: " + data.platforms.length + ". Elige cuál suena en el Mezclador"); return }
+        masterAuto(masterNames.indexOf(todo[0]), before, function (b) { masterAll(todo.slice(1), b) })
+    }
     function unmaster() {
+        if (versionSel >= 0 && versions[versionSel].kind === "auto") { removeVersion(versionSel); status = "Master quitado: la mezcla sale sin master."; return }
         var r = fail(call("unmaster"))
         if (r.ok) { masterStats = null; masterAb = "B"; studio.refreshRacks(); status = "Master automático quitado: el master vuelve a su cadena manual." }
     }
-    // ---------------- versiones de master (Rebobinado) ----------------
+    // ---------------- masters (canales) ----------------
+    function emptyMaster() {
+        switching = true
+        studio.call("fxRestore", 0, "[]"); studio.call("setMasterCeiling", -1)
+        versionSel = -1; masterStats = null; masterAb = "B"
+        studio.setMaster(bare.pos); studio.setMasterProcessing(bare.drive, bare.tone, bare.limiter)
+        switching = false
+    }
+    // Guarda en su canal lo que suena ahora (o en «Sin master», su fader)
+    function store(stats) {
+        if (versionSel < 0) { bare = { pos: studio.masterPos, drive: studio.masterDrive, tone: studio.masterTone, limiter: studio.limiter }; return }
+        var r = studio.call("masterSnapshot", false), out = versions.slice(), v = Object.assign({}, out[versionSel])
+        if (!r.ok) return
+        Object.assign(v, { chain: r.chain, ceiling: r.ceiling, pos: studio.masterPos, drive: studio.masterDrive, tone: studio.masterTone, limiter: studio.limiter })
+        if (stats) Object.assign(v, { lufs: stats.lufs_i, peak: stats.max_peak_db, stats: stats })
+        out[versionSel] = v; versions = out
+    }
+    // Clic en un master: suena ese. Otro clic en el que suena: sin master
+    function selectMaster(i) {
+        if (busy || mastering && i >= 0 && i === versionSel) return false
+        if (i >= 0 && i !== versionSel) return loadVersion(i)
+        store()
+        emptyMaster()
+        studio.refreshRacks()
+        studio.markDirty()
+        return true
+    }
+    function adopt() {                          // efecto puesto en el master sin ninguno elegido
+        if (versionSel < 0 && lane(0).inserts.length && !mastering) saveVersion("", "manual", null, "", true)
+    }
+    function newMaster() { store(); emptyMaster(); saveVersion("", "manual", null, "", true); studio.refreshRacks(); studio.markDirty() }
     // stats: lo que midió Master automático; sin stats, el motor mide la sesión (en memoria) para mostrar LUFS y pico
-    function saveVersion(name, kind, stats) {
-        var r = studio.call("masterSnapshot", !stats)
+    function saveVersion(name, kind, stats, preset, quick) {
+        if (versionSel >= 0) store()
+        var r = studio.call("masterSnapshot", !stats && !quick)
         if (!r.ok) { studio.toast(r.error); return -1 }
-        var n = versions.filter(function (v) { return v.kind === kind }).length + 1
-        var v = { name: name || (kind === "auto" ? "Auto" : "Manual") + " #" + n, kind: kind, chain: r.chain, ceiling: r.ceiling,
+        var n = 1
+        while (versions.some(function (v) { return v.name === "Master " + n })) n++
+        var v = { name: name || "Master " + n, kind: kind, preset: preset || "", chain: r.chain, ceiling: r.ceiling,
                   pos: studio.masterPos, drive: studio.masterDrive, tone: studio.masterTone, limiter: studio.limiter,
                   lufs: stats ? stats.lufs_i : (r.lufs === undefined ? null : r.lufs),
                   peak: stats ? stats.max_peak_db : (r.peak === undefined ? null : r.peak),
                   stats: stats || null, at: Qt.formatTime(new Date(), "hh:mm") }
         versions = versions.concat([v]); versionSel = versions.length - 1
-        studio.toast("Versión de master en Rebobinado: " + v.name)
+        studio.toast("Master: " + v.name)
         return versionSel
     }
     function loadVersion(i) {
         var v = versions[i]
         if (!v) return false
+        if (i === versionSel) return true
+        store()
+        switching = true
         var r = fail(studio.call("masterLoad", JSON.stringify(v)))
-        if (!r.ok) return false
+        if (!r.ok) { switching = false; return false }
         studio.setMaster(v.pos)
         studio.setMasterProcessing(v.drive, v.tone, v.limiter)
         versionSel = i
         masterStats = v.stats || null
+        masterAb = "B"
+        switching = false
         studio.refreshRacks()
+        studio.markDirty()
         return true
     }
     function removeVersion(i) {
-        var out = versions.slice(); out.splice(i, 1); versions = out
-        if (versionSel === i) versionSel = -1; else if (versionSel > i) versionSel--
+        var on = versionSel === i, out = versions.slice()
+        if (on) emptyMaster()
+        out.splice(i, 1); versions = out
+        if (!on && versionSel > i) versionSel--
+        studio.refreshRacks()
+        studio.markDirty()
     }
     function renameVersion(i, name) { var out = versions.slice(); out[i] = Object.assign({}, out[i], { name: name }); versions = out }
+    // Un WAV por master en una carpeta; al acabar vuelve a sonar el que sonaba
+    function exportAll(dir) {
+        var r = studio.call("exportMaster", dir || "", "")
+        if (!r.ok) { if (!r.cancelled) studio.toast(r.error); return false }
+        var was = versionSel, n = 0, base = studio.project.name || "AllForOne"
+        for (var i = 0; i < versions.length; i++) {
+            if (!loadVersion(i)) continue
+            var e = studio.call("exportMaster", r.folder, base + " · " + versions[i].name)
+            if (e.ok) n++; else { studio.toast(e.error); break }
+        }
+        if (was < 0) selectMaster(-1); else loadVersion(was)
+        studio.toast(n + " masters exportados en " + r.folder)
+        return n
+    }
     function exportVersion(i) { if (i === versionSel || loadVersion(i)) studio.exportMix() }
 
     // A/B de escucha: puentea (A) o activa (B) todos los efectos que puso la mezcla automática
@@ -386,7 +470,7 @@ QtObject {
             lastTuned = Object.keys(live).some(function (k) { return live[k].tuned })
             studio.refreshRacks()
             status = "Mezcla en vivo #" + runs + " (" + ev.profile + ") aplicada a " + ev.applied + " pistas en " + ev.seconds + " s" +
-                     (lastTuned ? " · voces afinadas" : ev.tune_note ? " · " + ev.tune_note : "") + ". " + autoText(ev.automation || {}) +
+                     (lastTuned ? " · voces afinadas" : ev.tune_note ? " · " + ev.tune_note : "") + (ev.glue_note ? " · " + ev.glue_note : "") + ". " + autoText(ev.automation || {}) +
                      " No se reproduce en vivo: " + ev.skipped.join(", ") + "." +
                      (ev.template_note ? " " + ev.template_note + "." : "")
             studio.markDirty()

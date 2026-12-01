@@ -33,10 +33,10 @@ Lo que no hace bien: entender la intención, saber si un defecto es estilo y dec
 
 | Herramienta | Por qué | Estado |
 |---|---|---|
-| Género por medidas de las pistas | El mismo ajuste no vale para trap y para balada | GEN-01 |
-| Compresión paralela con dosis medida | Solo la necesaria; ninguna si la voz ya es densa | PAR-01 |
-| Bus de mezcla | Une antes del master | MAS-01 |
-| Un master por plataforma, en su rack | Se compara y se exporta cada uno; ninguno suena si no se elige | MAS-01 |
+| Género por medidas de las pistas | El mismo ajuste no vale para trap y para balada | Hecho: GEN-01 |
+| Compresión paralela con dosis medida | Solo la necesaria; ninguna si la voz ya es densa | Hecho: PAR-01 |
+| Bus de mezcla | Une antes del master | Hecho: MAS-01 |
+| Un master por plataforma, en su rack | Se compara y se exporta cada uno; ninguno suena si no se elige | Hecho: MAS-01 |
 | Afinador con fuerza según el género | Hecho: es un efecto más de la cadena | AFI-01 |
 | Aprendizaje local de tus correcciones | Ver §4 | Propuesto |
 

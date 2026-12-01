@@ -490,6 +490,8 @@ PYBIND11_MODULE (afo_audio, m)
                   }
                   return toList (e.setClips (t, v));
               }, py::arg ("track_id"), py::arg ("clips"))
+        .def ("set_bus_gain_db", &afo::Engine::setBusGainDb, "Fader del bus de mezcla (cadena MIX_BUS, antes del rack de master)")
+        .def ("bus_gain_db", &afo::Engine::busGainDb)
         .def ("set_master_gain_db", &afo::Engine::setMasterGainDb)
         .def ("master_gain_db", &afo::Engine::masterGainDb)
         .def ("play", &afo::Engine::play)
@@ -523,7 +525,7 @@ PYBIND11_MODULE (afo_audio, m)
                   py::dict lo;
                   for (auto& [id, v] : l.loud) lo[py::int_ (id)] = toDict (v);
                   d["loud"] = lo;
-                  d["master_loud"] = toDict (l.master);
+                  d["master_loud"] = toDict (l.master); d["bus_loud"] = toDict (l.bus);
                   return d;
               })
         .def ("reset_loudness", &afo::Engine::resetLoudness)
@@ -531,7 +533,7 @@ PYBIND11_MODULE (afo_audio, m)
               {
                   auto m = e.measureMix();
                   py::dict d, tr;
-                  d["ok"] = m.ok; d["seconds"] = m.seconds; d["master"] = toDict (m.master);
+                  d["ok"] = m.ok; d["seconds"] = m.seconds; d["master"] = toDict (m.master); d["bus"] = toDict (m.bus);
                   for (auto& [id, v] : m.tracks) tr[py::int_ (id)] = toDict (v);
                   d["tracks"] = tr;
                   return d;

@@ -1773,7 +1773,7 @@ def _native_mixer_checks(rep, app, host, window, bridge, prop) -> None:
                                   Q_ARG("QVariant", "arrange"), Q_ARG("QVariant", None))
     lv = lv.toVariant() if hasattr(lv, "toVariant") else lv
     _wait(app, lambda: False, 0.3, host)
-    lanes = json.loads(bridge.dawLanes(json.dumps([t["id"] for t in snap()["tracks"] if t["id"] > 0] + [0])))
+    lanes = json.loads(bridge.dawLanes(json.dumps([t["id"] for t in snap()["tracks"] if t["id"] > 0] + [0, 900000])))
     n_auto = sum(len(v["lanes"]) for v in lanes.get("tracks", {}).values())
     n_ins = sum(len(v["inserts"]) for v in lanes.get("tracks", {}).values())
     rep.check("vista Arreglo: se ven los inserts y las curvas de automatización de la mezcla; el Mezclador, los mismos inserts",
@@ -1835,8 +1835,10 @@ def _native_mixer_checks(rep, app, host, window, bridge, prop) -> None:
     rep.check("A/B: puentear y restablecer los efectos de la mezcla automática (las pistas, no el master)", off and not any(off) and all(on), f"{len(off)} efectos")
     # Rebobinado: versión manual sin efectos, y volver a la automática
     auto_chain = snap()["masterChain"]
-    call("mixerCommand", "unmaster", None)
+    call("mixerCommand", "noMaster", None)
     _wait(app, lambda: not snap()["masterChain"], 5, host)
+    rep.check("MAS-01: «Sin master» vacía el rack y guarda el de su canal", not snap()["masterChain"] and snap()["versionSel"] == -1
+              and snap()["versions"][0]["fx"] == len(auto_chain), snap()["versions"])
     call("mixerCommand", "saveVersion", None)
     st = snap()
     rep.check("guardar versión manual (mide LUFS del master en el motor)",
@@ -1845,6 +1847,23 @@ def _native_mixer_checks(rep, app, host, window, bridge, prop) -> None:
     _wait(app, lambda: snap()["masterChain"] == auto_chain, 5, host)
     rep.check("elegir una versión en Rebobinado la pone en el master", snap()["masterChain"] == auto_chain and snap()["versionSel"] == 0,
               snap()["masterChain"])
+    call("mixerCommand", "master", 4)               # Spotify: su propio canal; el de antes queda como estaba
+    _wait(app, lambda: not snap()["mastering"], 240, host)
+    st = snap()
+    rep.check("MAS-01: cada destino tiene su canal de master", [v["name"] for v in st["versions"]][2:] == ["Spotify"] and st["versionSel"] == 2
+              and st["versions"][0]["fx"] == len(auto_chain), st["versions"])
+    call("mixerCommand", "master", 4)
+    _wait(app, lambda: not snap()["mastering"], 240, host)
+    rep.check("MAS-01: masterizar otra vez el mismo destino lo rehace en su canal", len(snap()["versions"]) == 3, snap()["versions"])
+    window.grabWindow().save(str(paths.logs_dir() / "selftest_masters.png"))
+    import tempfile
+    mdir = tempfile.mkdtemp(prefix="afo_masters_")
+    call("mixerCommand", "exportAll", mdir)
+    rep.check("MAS-01: exportar todos deja un WAV por master y vuelve al que sonaba",
+              len(list(Path(mdir).glob("*.wav"))) == 3 and snap()["versionSel"] == 2, [p.name for p in Path(mdir).glob("*")])
+    call("mixerCommand", "loadVersion", 0)
+    _wait(app, lambda: snap()["masterChain"] == auto_chain, 5, host)
+    rep.check("MAS-01: el bus de mezcla mide antes del master", len(host.snapshot().get("bloud") or []) == 5, host.snapshot().get("bloud"))
     lv = host.snapshot()
     rep.check("medidores dB, LUFS y RMS por pista y del master", len(lv.get("loud", {})) >= 3 and len(lv.get("mloud") or []) == 5,
               lv.get("mloud"))

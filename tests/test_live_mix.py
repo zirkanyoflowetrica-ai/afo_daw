@@ -1,5 +1,6 @@
 """Mezcla y mastering automáticos EN VIVO: las decisiones de la mezcla automática quedan como fader, paneo y cadenas
 de efectos reales del motor, el master se decide midiendo la sesión en memoria y no se escribe audio."""
+import gc
 import json
 import time
 
@@ -44,7 +45,12 @@ def mixed(qapp, tmp_path, monkeypatch):
     yield b, h, stems, events
     b._timer.stop()
     b._mixer_timer.stop()
+    while b.mixsvc.busy:
+        time.sleep(.01)
     h.engine = None
+    b.deleteLater()                      # el puente muere aquí y no cuando a Python le toque limpiar, con otra mezcla en marcha
+    qapp.sendPostedEvents(None, 52)
+    gc.collect()
 
 
 def test_decisiones_como_faders_y_cadenas_reales(mixed):

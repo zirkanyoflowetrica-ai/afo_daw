@@ -363,6 +363,16 @@ class Bridge(QObject):
         self.host.engine.set_master_gain_db(db)
         return _ok(db=db)
 
+    @Slot(float, result=str)
+    @_safe
+    def setBusVolume(self, pos: float) -> str:
+        """Fader del bus de mezcla (antes del rack de master)."""
+        if (g := self._guard()):
+            return g
+        db = fader_to_db(pos)
+        self.host.engine.set_bus_gain_db(db)
+        return _ok(db=db)
+
     @Slot(float, float, bool, result=str)
     @_safe
     def setMasterProcessing(self, drive: float, tone: float, limiter: bool) -> str:
@@ -2704,6 +2714,26 @@ class Bridge(QObject):
             return _err("Marca antes un tramo en la regla")
         return self._export_dialog("Exportar el tramo del bucle", (start, end))
 
+    @Slot(str, str, result=str)
+    @_safe
+    def exportMaster(self, folder: str, name: str) -> str:
+        """El master que suena, como WAV en una carpeta. Sin carpeta la pregunta; sin nombre solo la devuelve."""
+        if (g := self._guard()):
+            return g
+        if self.host.engine.length_seconds() <= 0:
+            return _err("No hay audio en el motor para exportar")
+        if not folder:
+            folder = QFileDialog.getExistingDirectory(self.parent_widget, "Carpeta para los masters", str(Path.home()))
+            if not folder:
+                return json.dumps({"ok": False, "cancelled": True})
+        if not name:
+            return _ok(folder=folder)
+        safe = "".join(c for c in name if c not in '<>:"/|?*' and c != chr(92)).strip(" .") or "Master"
+        out, n = Path(folder) / f"{safe}.wav", 2
+        while out.exists():
+            out, n = Path(folder) / f"{safe} {n}.wav", n + 1
+        return self.export_to(str(out))
+
     def _export_dialog(self, title: str, span) -> str:
         from . import exporter
         default = Path.home() / f"AllForOne_mezcla_{datetime.now():%Y%m%d_%H%M%S}.wav"
@@ -2865,8 +2895,11 @@ class Bridge(QObject):
         eng, cat = self.host.engine, self.host.effect_catalog()
         src = {t["id"]: t.get("source_path", "") for t in eng.tracks()}
         out = {}
-        for tid in list(self.host.tracks):
+        for tid in [*self.host.tracks, project.BUS]:
             e = {"chain": project.chain_of(eng, cat, tid, self._fx_labels, self._auto.get(tid, ())), "source": src.get(tid, "")}
+            if tid == project.BUS:
+                out[str(tid)] = e
+                continue
             try:
                 e["sends"] = [{"aux": int(s["aux"]), "db": float(s["db"]), "pre": bool(s["pre"])} for s in eng.sends(tid)]
             except Exception:                    # motor sin buses Aux
@@ -2886,7 +2919,7 @@ class Bridge(QObject):
         warn: list[str] = []
         for key, e in (d.get("tracks") or {}).items():
             tid = int(key)
-            if tid not in self.host.tracks:
+            if tid not in self.host.tracks and tid != project.BUS:
                 continue
             if e.get("source") and src.get(tid) and e["source"] != src[tid]:   # la mezcla afinó una copia
                 start = float(self.host.tracks[tid].get("start_seconds", 0.0) or 0.0)
@@ -2900,6 +2933,8 @@ class Bridge(QObject):
                 if fx.get("auto"):
                     self._auto.setdefault(tid, []).append(eid)
             warn += project.restore_chain(eng, cat, tid, e.get("chain") or [], added)
+            if tid == project.BUS:
+                continue
             try:
                 keep = {int(s["aux"]) for s in e.get("sends") or []}
                 for s in eng.sends(tid):
@@ -2978,12 +3013,29 @@ class Bridge(QObject):
                                     "tuned": bool(t.get("tuned")),
                                     "chain": [fx["label"] for fx in t["chain"]], "note": "; ".join(t["notes"]),
                                     "automated": [fx["label"] for fx in t["chain"] if fx.get("auto")]})
+        plan["glue_note"] = self._mix_glue()
         self._live_plan = plan
         self._mixer_events.put({"type": "done", "live": True, "applied": applied, "seconds": plan["seconds"],
                                 "profile": plan.get("profile_name", ""), "skipped": plan["skipped"],
                                 "reference_lufs": plan.get("reference_lufs"), "master": plan.get("master"),
                                 "automation": plan.get("automation") or {}, "template_note": plan.get("template_note", ""),
-                                "tune_note": plan.get("tune_note", "")})
+                                "tune_note": plan.get("tune_note", ""), "glue_note": plan["glue_note"]})
+
+    def _mix_glue(self) -> str:
+        """Compresor del bus de mezcla, solo si la mezcla lo pide; devuelve qué hizo."""
+        from . import live_mix
+        eng, old = self.host.engine, self._auto.pop(project.BUS, [])
+        for e in old:
+            self._fx_labels.pop(e, None)
+        try:
+            ids, chain, note = live_mix.bus_glue(eng, project.BUS, (self.mixsvc.genre or {}).get("style") or "", old)
+        except Exception as exc:
+            log.info("Bus de mezcla sin compresor: %s", exc)
+            return ""
+        for eid, fx in zip(ids, chain):
+            self._fx_labels[eid] = fx["label"]
+        self._auto[project.BUS] = ids
+        return note
 
     def _master_target(self, preset: str):
         """El preset elegido; «Según referencia» = Comercial con el objetivo de la referencia (como la mezcla automática)."""
@@ -3008,7 +3060,7 @@ class Bridge(QObject):
         if eng.is_playing():
             eng.pause()                              # medir es procesar la sesión entera en memoria
         old = self._auto.get(0, [])
-        ids, stats, chain = live_mix.apply_master(eng, load(), preset, bands, old, target_lufs=target)
+        ids, stats, chain = live_mix.apply_master(eng, load(), preset, bands, old, target_lufs=target, before=d.get("before"))
         for e in old:
             self._fx_labels.pop(e, None)
         for eid, fx in zip(ids, chain):

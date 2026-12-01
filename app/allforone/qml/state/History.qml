@@ -96,7 +96,7 @@ QtObject {
                 if ((t.fx || []).length) f.push("fx")
                 if (f.length) plan.changed[t.uid] = (plan.changed[t.uid] || []).concat(f)
             })
-            if (plan.globals.indexOf("master_fx") < 0) plan.globals.push("master_fx")
+            ;["bus_fx", "master_fx"].forEach(function (k) { if (plan.globals.indexOf(k) < 0) plan.globals.push(k) })
         }
         plan.remove.forEach(function (u) { var i = sq.indexOf(u); if (i >= 0) s.removeTrackAt(i) })
         plan.add.forEach(function (u) { var r = pj.loadTrack(byUid[u]); if (r.uid) map[u] = r.uid })
@@ -110,6 +110,7 @@ QtObject {
         })
         plan.globals.forEach(function (k) { if (k !== "bpm") global(k, d, id) })
         if (plan.globals.indexOf("master_fx") >= 0) keys(0, d.master_fx || [], id)
+        if (plan.globals.indexOf("bus_fx") >= 0) keys(s.mixer.busId, d.bus_fx || [], id)
         // las demás pistas vuelven a apuntar a lo que regresó (cadena lateral, carpeta)
         if (plan.add.length) d.tracks.forEach(function (t) {
             if (plan.add.indexOf(t.uid) >= 0) return
@@ -209,6 +210,11 @@ QtObject {
         else if (k === "master") { s.setMaster(m.pos); s.setMasterProcessing(m.drive, m.tone, m.limiter) }
         else if (k === "master_ceiling") s.call("setMasterCeiling", d.master_ceiling)
         else if (k === "master_fx") { var f = s.call("fxApply", 0, JSON.stringify(d.master_fx || [])); if (!f.ok) s.toast(f.error) }
+        else if (k === "bus_fx") { var bf = s.call("fxApply", s.mixer.busId, JSON.stringify(d.bus_fx || [])); if (!bf.ok) s.toast(bf.error) }
+        else if (k === "busPos") s.setBus(d.busPos === undefined ? 70 : d.busPos)
+        else if (k === "masterVersions") s.mixer.versions = d.masterVersions || []
+        else if (k === "versionSel") { s.mixer.versionSel = d.versionSel === undefined ? -1 : d.versionSel
+                                       s.mixer.masterStats = d.versionSel >= 0 && d.masterVersions[d.versionSel] ? d.masterVersions[d.versionSel].stats : null }
         else if (k === "vcas") {
             s.vcas.forEach(function (v) { s.call("vcaRemove", v.id) }); s.vcas = []
             pj.loadVcas(d.vcas, id)

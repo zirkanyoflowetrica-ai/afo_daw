@@ -417,6 +417,7 @@ class EngineHost:
             # Sonoridad tras el fader de cada pista y tras el master: [pico, RMS, LUFS M, LUFS S, LUFS I]
             "loud": {str(k): _loud(v) for k, v in lv.get("loud", {}).items()},
             "mloud": _loud(lv["master_loud"]) if "master_loud" in lv else None,
+            "bloud": _loud(lv["bus_loud"]) if "bus_loud" in lv else None,
             "rec": self._rec_state(),
             "preview": self.engine.preview_playing(),
             "perf": self.performance(),

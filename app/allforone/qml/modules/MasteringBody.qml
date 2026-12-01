@@ -5,7 +5,7 @@ import "../state/mixdata.js" as MD
 
 // Inspector › Master: VU, sonoridad en vivo (LUFS, RMS, pico), fader master con medidores L/R del
 // motor, saturación, tono y limitador. Master automático es un dispositivo del master en Efectos y su A/B está
-// en la tira MASTER (F6); cada master se guarda como versión, debajo, donde se elige y se exporta.
+// en la tira MASTER (F6); cada master es un canal, debajo, donde se elige y se exporta.
 Column {
     id: root
     property var mixer
@@ -72,8 +72,8 @@ Column {
 
     Flow {
         width: root.width; spacing: 6; bottomPadding: 8
-        NeoButton { text: "Guardar versión"
-                    tip: "Guarda el master tal como suena ahora (efectos, fader, saturación, tono, limitador) como versión manual"
+        NeoButton { text: "Guardar como otro"
+                    tip: "Guarda el master tal como suena ahora (efectos, fader, saturación, tono, limitador) como un master más"
                     onClicked: root.mixer.saveVersion("", "manual", null) }
         NeoButton { text: "Master automático…"; tip: "Abre el dispositivo Master automático del master en Efectos"
                     onClicked: root.studio.goTo("mastia") }
@@ -84,6 +84,6 @@ Column {
         text: root.st ? root.st.input_lufs.toFixed(1) + " → " + root.st.lufs_i.toFixed(1) + " LUFS · pico " + root.st.max_peak_db.toFixed(1) + " dB"
                       : "Sin master automático todavía"
         more: root.st ? "Techo " + root.st.ceiling_db.toFixed(1) + " dB" + (root.st.compressed ? ", con compresión de master" : "") + ". " + root.st.note
-                      : "Los efectos están en Efectos, canal Master. Cada master queda como versión, aquí debajo, para elegirlo y exportarlo."
+                      : "Los efectos están en Efectos, canal Master. Cada master queda aquí debajo, para elegirlo y exportarlo."
     }
 }

@@ -142,7 +142,7 @@ Column {
                 width: parent.width
                 height: root.stripH + 10
             Flickable {                              // tiras (desplazamiento horizontal)
-                width: parent.width - ms.width - 16; height: parent.height
+                width: parent.width - outs.width - 16; height: parent.height
                 contentWidth: strips.width + 12; contentHeight: height
                 flickableDirection: Flickable.HorizontalFlick
                 boundsBehavior: Flickable.StopAtBounds
@@ -166,12 +166,16 @@ Column {
                     }
                 }
             }
-                Item {                           // tira del master, fija a la derecha: nunca se va con el desplazamiento
+                Row {                            // mezcla → master → masters: fijas a la derecha
+                id: outs
+                x: parent.width - width - 6; y: 5
+                spacing: root.gapX
+                BusStrip {}
+                Item {
                     id: ms
                 objectName: "masterStrip"
                     readonly property bool racked: root.studio.rackTrack === 0
-                    x: parent.width - width - 6; y: 5
-                    width: Math.max(132, root.stripW); height: stripH
+                    width: Math.max(112, Math.min(132, root.stripW)); height: stripH
                     Rectangle { x: 3; y: 3; width: parent.width; height: parent.height; color: Theme.shadowColor; visible: Theme.buttonShadow > 0 }
                     Rectangle {
                         anchors.fill: parent
@@ -221,6 +225,8 @@ Column {
                         }
                     }
                 }
+                MasterList {}
+                }
             }
         }
     }
@@ -231,10 +237,11 @@ Column {
     // las tiras se reparten el ancho (112-150 px); si no caben, se desplazan
     readonly property int gapX: 6
     readonly property int stripN: Math.max(1, shown.length + studio.vcas.length)
-    readonly property int stripW: Math.max(112, Math.min(150, Math.floor((width - 170 - stripN * gapX) / stripN)))
+    readonly property int stripW: Math.max(112, Math.min(150, Math.floor((width - 420 - stripN * gapX) / stripN)))
     readonly property real stripH: fixedH + insertsH + faderH
     readonly property string rackName: {
         if (root.studio.rackTrack === 0) return "Master"
+        if (root.studio.rackTrack === root.mixer.busId) return "Mezcla"
         var t = root.studio.tracks
         for (var i = 0; i < t.length; i++) if (t[i].id === root.studio.rackTrack) return t[i].name
         return ""
@@ -426,6 +433,102 @@ Column {
                             tip: "Quita el grupo VCA; sus pistas quedan sueltas con su fader tal cual"
                             onClicked: root.studio.removeVca(vs.vca.id) }
             }
+        }
+    }
+    // Bus de mezcla: todo se junta aquí antes del master
+    component BusStrip: Item {
+        id: bs
+        objectName: "busStrip"
+        readonly property int tid: root.mixer.busId
+        readonly property bool racked: root.studio.rackTrack === tid
+        width: Math.max(112, Math.min(132, root.stripW)); height: root.stripH
+        Rectangle { x: 3; y: 3; width: parent.width; height: parent.height; color: Theme.shadowColor; visible: Theme.buttonShadow > 0 }
+        Rectangle {
+            anchors.fill: parent
+            color: bs.racked ? Theme.pn2 : Theme.device
+            border.width: bs.racked ? 3 : Theme.buttonBorder; border.color: Theme.line
+            Rectangle {
+                x: 2; y: 2; width: parent.width - 4; height: 30; color: Theme.pc.mezcla
+                Text { anchors.centerIn: parent; text: "MEZCLA"; color: Theme.inkOnColor; font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
+                Rectangle { y: parent.height; width: parent.width; height: 2; color: Theme.line }
+                Reach { name: "Mezcla"; on: bs.racked; onAct: root.studio.rackTrack = bs.tid }
+                MouseArea { id: bsMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: root.studio.rackTrack = bs.tid }
+                ToolTipLite { text: "Todo se junta aquí antes del master. Clic: ver su rack en Efectos"; show: bsMouse.containsMouse }
+            }
+            Column {
+                x: 6; y: 38; width: parent.width - 12; spacing: 5
+                StripInserts { mix: root; height: root.insertsH + 18 + 5; tid: bs.tid; name: "Mezcla" }
+                Item { width: 1; height: root.sendsH + 24 + (root.sendsH > 0 ? 5 : 0) }
+                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter
+                       text: MD.faderDbText(root.studio.busPos); color: Theme.ink
+                       font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
+                Row {
+                    spacing: 5; anchors.horizontalCenter: parent.horizontalCenter
+                    Fader { height: root.faderH; value: root.studio.busPos; tip: "Volumen de la mezcla, antes del master (70 = 0 dB)"
+                            onMoved: function (v) { root.studio.setBus(v) } }
+                    StereoMeter { height: root.faderH; color2: Theme.pc.mezcla
+                                  l: root.studio.playing ? MD.dbToPct(root.studio.busLoud[0]) : 0
+                                  r: root.studio.playing ? MD.dbToPct(root.studio.busLoud[0]) : 0 }
+                }
+                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter
+                       readonly property real val: root.studio.meterMode === "dB" ? root.studio.busLoud[0]
+                                                   : root.studio.meterMode === "RMS" ? root.studio.busLoud[1] : root.studio.busLoud[3]
+                       text: (root.studio.playing && val > -99 ? val.toFixed(1) : "—") + " " + root.studio.meterMode
+                       color: Theme.knobValue; font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
+            }
+        }
+    }
+    // Canales de master: suena el encendido; ninguno encendido = la mezcla sale tal cual
+    component MasterList: Rectangle {
+        id: ml
+        objectName: "masterList"
+        width: 132; height: root.stripH
+        color: Theme.device; border.width: Theme.buttonBorder; border.color: Theme.line
+        Text { x: 8; y: 9; text: "MASTERS"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 12; font.weight: 700 }
+        Chip { objectName: "masterAdd"; x: parent.width - width - 6; y: 5; text: "+"; tip: "Nuevo master vacío, con su propio rack"
+               onClicked: root.mixer.newMaster() }
+        Flickable {
+            id: mlFlick
+            x: 6; y: 36; width: parent.width - 12; height: parent.height - y - mlFoot.height - 12
+            contentHeight: mlCol.height; clip: true
+            boundsBehavior: Flickable.StopAtBounds; flickableDirection: Flickable.VerticalFlick
+            Column {
+                id: mlCol
+                width: parent.width; spacing: 4
+                Repeater {
+                    model: [{ name: "Sin master", lufs: null, i: -1 }].concat(root.mixer.versions.map(function (v, i) { return { name: v.name, lufs: v.lufs, i: i } }))
+                    Rectangle {
+                        id: mr
+                        required property var modelData
+                        readonly property bool on: root.mixer.versionSel === modelData.i
+                        width: mlCol.width; height: 34; radius: Theme.radius
+                        color: on ? Theme.pressedBg : Theme.button
+                        border.width: 1; border.color: Theme.line
+                        Rectangle { x: 6; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5
+                                    border.width: 1; border.color: Theme.line; color: mr.on ? Theme.rec : Theme.ledOff }
+                        Column {
+                            x: 22; width: parent.width - 26; anchors.verticalCenter: parent.verticalCenter
+                            Text { width: parent.width; elide: Text.ElideRight; text: mr.modelData.name; color: mr.on ? Theme.pressedInk : Theme.ink
+                                   font.family: Theme.font; font.pixelSize: 12; font.weight: 700 }
+                            Text { width: parent.width; elide: Text.ElideRight; visible: text !== ""
+                                   text: mr.modelData.lufs === null || mr.modelData.lufs === undefined ? "" : (+mr.modelData.lufs).toFixed(1) + " LUFS"
+                                   color: mr.on ? Theme.pressedInk : Theme.ink; font.family: Theme.font; font.pixelSize: 11 }
+                        }
+                        Reach { name: mr.modelData.name; on: mr.on; onAct: root.mixer.selectMaster(mr.modelData.i) }
+                        MouseArea { id: mrMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: { root.mixer.selectMaster(mr.modelData.i); root.studio.rackTrack = 0 } }
+                        ToolTipLite { show: mrMouse.containsMouse
+                                      text: mr.modelData.i < 0 ? "La mezcla sale sin master" : mr.on ? "Suena este. Clic: sin master" : "Clic: escuchar este master" }
+                    }
+                }
+            }
+        }
+        Column {
+            id: mlFoot
+            x: 6; y: parent.height - height - 6; width: parent.width - 12; spacing: 4
+            Chip { width: parent.width; text: root.mixer.mastering ? "Masterizando…" : "Masterizar…"; tip: "Un master por destino, o todos a la vez"
+                   onClicked: root.studio.goTo("mastia") }
         }
     }
     component BarSep: Rectangle { width: 1; height: 24; color: Theme.line; anchors.verticalCenter: parent ? parent.verticalCenter : undefined }

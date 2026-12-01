@@ -53,3 +53,7 @@ Ver `MEZCLA_IA.md`: se aprenden valores de efectos, no audio; nada sale del PC s
 
 ## 01-12-2026 · GEN-01 · Género por medidas propias
 Sin modelo externo: los de género disponibles no permiten uso comercial. Con menos de 0,55 de confianza se avisa.
+
+## 01-12-2026 · MAS-01 · El bus va primero y los masters no se suman
+El bus es una cadena más del motor (id 900000) delante de la del master. Cambiar de master sustituye el rack entero: nunca suenan dos.
+Los módulos que usa el hilo de mezcla se importan antes en el hilo principal; los niveles por plataforma salen de `MEZCLA_IA.md`.
