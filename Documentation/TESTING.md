@@ -224,3 +224,7 @@ imagen) y, en la ventana real con un proyecto completo, con 3 luces × 3 colores
 `test_web` 6 en verde: página guardada = generada, metadatos y datos estructurados, todo propio y existente, menos de 500 KB la primera carga. En el
 navegador: contraste mínimo 6,14:1 en los 5 colores, 390 px sin desplazamiento lateral, consola sin avisos.
 **Sin probar:** publicada (no se ha publicado), Rich Results Test y vista previa en redes.
+
+## Paquetes · 01-12-2026
+`AllForOne-0.4.0-Setup.exe`, ZIP y AF Hub 0.5.0 nuevos, con todo hasta WEB-01: la autoprueba del EXE empaquetado pasa y el Hub verifica
+paquetes, biblioteca e instalador (código 0). Solo en la carpeta de trabajo: **no instalado** en `E:\AFO`.

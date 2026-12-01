@@ -93,3 +93,6 @@ Siguiente: WEB-01 (página web, penúltimo; publicar necesita el visto bueno). L
 
 ## 01-12-2026 · Claude · WEB-01 hecha, sin publicar
 Siguiente: instalador nuevo y, con confirmación de qué se borra, limpiar el PC e instalar de cero. Publicar: orden en `docs/LANZAMIENTO.md`.
+
+## 01-12-2026 · Claude · Instalador nuevo listo
+Falta, con confirmación: limpiar e instalar de cero, subir los commits y publicar. La escucha humana va lo último.
