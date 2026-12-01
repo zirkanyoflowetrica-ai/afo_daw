@@ -43,3 +43,10 @@ compila el mismo JUCE, lo deja nulo.
 ## 01-12-2026 · AFI-01 · La IA afina sin confirmar, pero solo si sabe la tonalidad
 Orden: tonalidad de la cabecera; si no hay, análisis de los instrumentos con confianza ≥ 0,60; si no, no afina y lo dice. Una
 confirmación de otro proyecto no vale. Un Afinador puesto por la persona manda sobre el de la mezcla.
+
+## 01-12-2026 · COL-01 · Una colaboración es un perfil con miembros
+El perfil conjunto es una carpeta de artista con `miembros`; el lanzamiento vive una sola vez, en ella, y los perfiles individuales lo
+enseñan como compartido (no se copia y no se quita desde allí).
+
+## 01-12-2026 · IA · El modelo propio, primero en el PC del usuario
+Ver `MEZCLA_IA.md`: se aprenden valores de efectos, no audio; nada sale del PC sin consentimiento aparte.

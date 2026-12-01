@@ -11,7 +11,7 @@ B.Popup {
     property int cur: 0
     readonly property var hits: {
         var q = query.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim()
-        var all = studio ? studio.actionsReg : []
+        var all = studio ? studio.actionsReg.filter(function (a) { return !studio.atHome || studio.homeAction(a.id) }) : []
         if (!q) return all
         var words = q.split(/\s+/)
         return all.filter(function (a) {

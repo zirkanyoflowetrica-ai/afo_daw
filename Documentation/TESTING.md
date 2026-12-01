@@ -190,3 +190,8 @@ Los accesos inválidos de `cierre.log` dentro del Sandbox desaparecen con dibujo
 Autoprueba completa con código 0 (añade: tarjeta la primera, la IA la ajusta, nota recibida del motor, tónica y quitar). Partes g9, 14
 archivos: 13 en verde y `test_afinador_ia.py` con un fallo de orden de la propia prueba, corregido (3 pasan). Captura revisada:
 `data/logs/selftest_afinador.png`. Sin probar: escucha humana; la decisión por estilo viene del estilo elegido, no del audio.
+
+## INI-01 · COL-01 · 01-12-2026
+`test_colaboraciones` y `test_library`: 5 pasan. Autoprueba completa con código 0; captura `data/logs/selftest_inicio.png` revisada.
+Una pasada anterior falló en el parallax porque la ventana no estaba delante (entonces el fondo se queda quieto a propósito): la
+prueba ahora pide el foco y comprueba un caso o el otro.

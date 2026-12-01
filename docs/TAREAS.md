@@ -160,3 +160,5 @@ Hecho también: C10 sampler nativo: los pads de Batería suenan con golpes graba
 | ALFA-19/20 | C | ✓ | `tests/test_escalas.py`, `.github/workflows/pruebas.yml` | Escalas de Windows 100–200 %; pruebas en GitHub en verde al subir |
 | PKG-04 | C | ✓ | `native/src/MidiGate.cpp`, `cmake/deps.cmake`, `paths.py`, `main.py`, `scripts/exportar_stems.py`, `tests/test_midi_sin_respuesta.py` | Instalador probado entero en un Windows limpio; el servicio MIDI ya no congela. Evidencia: TESTING |
 | AFI-01 | C | ✓ | `DeviceChain.qml`, `fxgraph.js`, `FxBody.qml`, `MixAutoBox.qml`, `mixer_service.py`, `bridge.py`, `live_mix.py`, `tests/test_afinador_ia.py` | El Afinador es un efecto más de la cadena y la IA lo pone y lo ajusta |
+| INI-01 | C | ✓ | `Main.qml`, `HomeView.qml`, `StatusBar.qml`, `CommandPalette.qml`, `native_ui.py` | Inicio solo navega: sin barra de control ni menús de edición; con Audio |
+| COL-01 | C | ✓ | `library.py`, `HomeView.qml`, `native_ui.py`, `tests/test_colaboraciones.py` | Colaboraciones: perfil propio que sale en el de cada artista |

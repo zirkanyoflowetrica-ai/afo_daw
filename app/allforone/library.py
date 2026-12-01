@@ -5,6 +5,12 @@ En disco, dentro de `paths.library_dir()`:
     <Artista>/artista.json                       {nombre, creado}
     <Artista>/<Lanzamiento>/lanzamiento.json     {nombre, tipo: album|single, año, creado}
     <Artista>/<Lanzamiento>/<Canción>/<Canción>.afo
+    <A & B>/artista.json                         {…, miembros: [carpetas]}: perfil de colaboración
+    <Artista>/<Lanzamiento>/<Canción>/cancion.json   {con: [carpetas]}: canción suelta con invitados
+
+Una colaboración se guarda una sola vez: un lanzamiento hecho entre varios vive en su perfil de
+colaboración y una canción con invitados, en el lanzamiento de su artista. `tree` los enseña también en
+el perfil de cada participante (`shared`), sin copiar nada.
 
 Quitar nunca borra: la carpeta pasa a `.papelera` dentro de la biblioteca. Los recientes (últimos 8
 .afo abiertos o guardados, estén o no en la biblioteca) se guardan en `.recientes.json`."""
@@ -91,6 +97,7 @@ def _song(d: Path) -> dict:
     f = song_file(d)
     has = f.is_file()
     return {"kind": "song", "name": d.name, "path": str(d), "afo": str(f), "hasAfo": has, **media(d),
+            "guests": _read(d / "cancion.json").get("con", []),
             "modified": time.strftime("%Y-%m-%d %H:%M", time.localtime(f.stat().st_mtime)) if has else ""}
 
 
@@ -98,7 +105,44 @@ def _release(d: Path) -> dict:
     meta = _read(d / "lanzamiento.json")
     return {"kind": "release", "name": meta.get("nombre", d.name), "path": str(d),
             "type": meta.get("tipo", "album"), "year": meta.get("año", ""), "created": meta.get("creado", ""),
-            "songs": [_song(s) for s in _dirs(d)]}
+            "songs": [_song(s) for s in _dirs(d)], "shared": False, "with": []}
+
+
+# --- colaboraciones -------------------------------------------------------------------------
+def _join(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " & " + names[-1]
+
+
+def _members(d: Path) -> list[str]:
+    return list(_read(d / "artista.json").get("miembros", []))
+
+
+def _people(main: Path, others) -> list[str]:
+    """Carpetas de los artistas que participan, sin repetir (un perfil de colaboración cuenta como sus miembros)."""
+    out: list[str] = []
+    for p in [main, *(_inside(o) for o in others or [])]:
+        if not p.is_dir() or _level(p) != "artist":
+            raise ValueError("Elige artistas de la biblioteca")
+        out += [n for n in (_members(p) or [p.name]) if n not in out]
+    return out
+
+
+def _profile(people: list[str]) -> Path | None:
+    return next((a for a in _dirs(root()) if set(_members(a)) == set(people)), None)
+
+
+def collab(people: list[str]) -> Path:
+    """Perfil de colaboración de esas personas: el que ya hay (sea cual sea el orden) o uno nuevo."""
+    d = _profile(people)
+    if d:
+        return d
+    n = sanitize(_join(people))
+    d = root() / n
+    if d.exists():
+        d = root() / sanitize(n[:60] + " (colaboración)")
+    d.mkdir()
+    _write(d / "artista.json", {"nombre": d.name, "miembros": people, "creado": _now()})
+    return d
 
 
 def tree() -> list[dict]:
@@ -106,8 +150,27 @@ def tree() -> list[dict]:
     out = []
     for a in _dirs(root()):
         meta = _read(a / "artista.json")
-        out.append({"kind": "artist", "name": meta.get("nombre", a.name), "path": str(a),
+        out.append({"kind": "artist", "name": meta.get("nombre", a.name), "path": str(a), "members": _members(a),
                     "created": meta.get("creado", ""), "releases": [_release(r) for r in _dirs(a)]})
+    # Lo hecho entre varios sale también en el perfil de cada uno (y en el de la colaboración), en el mismo sitio
+    by = {Path(a["path"]).name: a for a in out}
+    for a, r in [(a, r) for a in out for r in a["releases"]]:
+        me = a["members"] or [Path(a["path"]).name]
+        for who in a["members"]:
+            if who in by:
+                others = [by[m]["name"] for m in a["members"] if m != who and m in by]
+                by[who]["releases"].append({**r, "shared": True, "with": others})
+        seen: dict[str, list] = {}
+        for s in r["songs"]:
+            if not s["guests"]:
+                continue
+            s["with"] = [by[g]["name"] for g in s["guests"] if g in by]
+            people = set(me) | set(s["guests"])
+            for t, x in by.items():
+                if t in s["guests"] or (x is not a and x["members"] and set(x["members"]) == people):
+                    seen.setdefault(t, []).append(s)
+        for t, songs in seen.items():
+            by[t]["releases"].append({**r, "songs": songs, "shared": True, "partial": True, "with": [a["name"]]})
     return out
 
 
@@ -124,6 +187,12 @@ def create(kind: str, parent: str, name: str, extra: dict | None = None) -> dict
             raise ValueError(f"Tipo desconocido: {kind}")
         if _level(base) != want:
             raise ValueError("Un lanzamiento va dentro de un artista y una canción dentro de un lanzamiento")
+    people = _people(base if kind == "release" else base.parent, extra["with"]) if kind != "artist" and extra.get("with") else []
+    if kind == "release" and len(people) > 1:        # entre varios: vive en su perfil de colaboración
+        had = _profile(people)
+        if had and (had / n).exists():
+            raise ValueError(f"Ya existe «{n}» aquí")
+        base = collab(people)
     d = base / n
     if d.exists():
         raise ValueError(f"Ya existe «{n}» aquí")
@@ -137,7 +206,11 @@ def create(kind: str, parent: str, name: str, extra: dict | None = None) -> dict
         tipo = "single" if str(extra.get("type", "album")).lower() == "single" else "album"
         year = extra.get("year") or time.localtime().tm_year
         _write(d / "lanzamiento.json", {"nombre": n, "tipo": tipo, "año": int(year), "creado": _now()})
-        return _release(d)
+        return {**_release(d), "artist": str(base)}
+    guests = [p for p in people if p not in (_members(base.parent) or [base.parent.name])]
+    if guests:
+        collab(people)                               # su perfil de colaboración, aunque la canción viva aquí
+        _write(d / "cancion.json", {"con": guests})
     return _song(d)
 
 
@@ -161,7 +234,24 @@ def rename(path: str, name: str) -> dict:
         if moved.is_file():
             moved.rename(song_file(q))
     _fix_recent(p, q)
+    if lvl == "artist" and q.name != p.name:
+        _rename_member(p.name, q.name)
     return {"kind": lvl, "name": n, "path": str(q)}
+
+
+def _rename_member(old: str, new: str) -> None:
+    """Un artista cambió de nombre: sus colaboraciones lo siguen (y su perfil, si llevaba el nombre de los miembros)."""
+    for f in root().glob("*/*/*/cancion.json"):
+        meta = _read(f)
+        if old in meta.get("con", []):
+            _write(f, {**meta, "con": [new if x == old else x for x in meta["con"]]})
+    for a in _dirs(root()):
+        was = _members(a)
+        if old in was:
+            now = [new if x == old else x for x in was]
+            _write(a / "artista.json", {**_read(a / "artista.json"), "miembros": now})
+            if a.name == sanitize(_join(was)) and not (root() / sanitize(_join(now))).exists():
+                rename(str(a), _join(now))
 
 
 def remove(path: str) -> dict:

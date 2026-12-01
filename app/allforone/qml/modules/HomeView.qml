@@ -38,7 +38,7 @@ Rectangle {
         if (!r.ok) { studio.toast(r.error); return null }
         reload()
         if (kind === "artist") { artistPath = r.item.path; releasePath = "" }
-        else if (kind === "release") releasePath = r.item.path
+        else if (kind === "release") { artistPath = r.item.artist; releasePath = r.item.path }
         else songPath = r.item.path
         reload()
         return r.item
@@ -81,6 +81,10 @@ Rectangle {
         border.width: 1; border.color: Theme.line
         property bool adding: false
         property string relType: "album"
+        property var guests: []                   // con quién: rutas de los artistas elegidos
+        readonly property var others: !adding || kind === "artist" || !root.artist ? []
+            : root.tree.filter(function (a) { return !a.members.length && a.path !== root.artistPath && root.artist.members.indexOf(a.path.split(/[\\/]/).pop()) < 0 })
+        readonly property real addH: adding ? addCol.height + 8 : 0
         Column {
             x: 12; y: 10; width: parent.width - 24; spacing: 8
             Row {
@@ -92,6 +96,7 @@ Rectangle {
                             tip: col.addTip; onClicked: { col.adding = !col.adding; if (col.adding) nameIn.forceActiveFocus() } }
             }
             Column {                                // nombre en el sitio
+                id: addCol
                 visible: col.adding; width: parent.width; spacing: 6
                 Rectangle {
                     width: parent.width; height: 32; color: Theme.input; border.width: 1; border.color: nameIn.activeFocus ? Theme.focus : Theme.line
@@ -103,6 +108,22 @@ Rectangle {
                         onAccepted: okBtn.go()
                         Text { visible: !parent.text && !parent.activeFocus; text: "Nombre…"; color: Theme.ink; opacity: 0.7
                                font: parent.font; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                }
+                Text { visible: col.others.length > 0; text: "Con (colaboración)"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 12; font.weight: 600 }
+                Flow {
+                    objectName: col.kind + "Guests"
+                    visible: col.others.length > 0; width: parent.width; spacing: 4
+                    Repeater {
+                        model: col.others
+                        NeoButton {
+                            required property var modelData
+                            text: (pressedState ? "✓ " : "") + modelData.name; fontSize: 12; padY: 2; padX: 8
+                            pressedState: col.guests.indexOf(modelData.path) >= 0
+                            color: pressedState ? Theme.pressedBg : Theme.button; textColor: pressedState ? Theme.pressedInk : Theme.ink
+                            tip: "Colabora: sale en su perfil, en el tuyo y en el de los dos"
+                            onClicked: { var g = col.guests.slice(), i = g.indexOf(modelData.path); if (i < 0) g.push(modelData.path); else g.splice(i, 1); col.guests = g }
+                        }
                     }
                 }
                 Row {
@@ -118,7 +139,7 @@ Rectangle {
                         tip: "Crear (Intro); Esc cancela"
                         function go() {
                             if (!nameIn.text.trim()) return
-                            if (root.create(col.kind, nameIn.text, col.single ? { type: col.relType } : {})) { nameIn.text = ""; col.adding = false }
+                            if (root.create(col.kind, nameIn.text, { type: col.relType, with: col.guests })) { nameIn.text = ""; col.guests = []; col.adding = false }
                         }
                         onClicked: go()
                     }
@@ -131,7 +152,7 @@ Rectangle {
         GridView {
             id: grid
             visible: col.cards
-            x: 12; y: 52 + (col.adding ? 76 : 0); width: parent.width - 12; height: parent.height - y - 8
+            x: 12; y: 52 + col.addH; width: parent.width - 12; height: parent.height - y - 8
             clip: true
             readonly property int n: Math.max(1, Math.floor(width / 360))
             cellWidth: Math.floor(width / n); cellHeight: Math.round((cellWidth - 28) * 9 / 16) + 96
@@ -149,7 +170,7 @@ Rectangle {
                     Reach { name: cell.modelData.name; on: cell.on; role: Accessible.ListItem; onAct: cell.on ? col.opened(cell.modelData) : col.picked(cell.modelData) }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: col.picked(cell.modelData); onDoubleClicked: col.opened(cell.modelData) }
                     Cover { id: cv; x: 8; y: 8; width: parent.width - 16; height: Math.round(width * 9 / 16); source: cell.modelData.cover || "" }
-                    Text { x: 10; y: cv.y + cv.height + 6; width: parent.width - 20; elide: Text.ElideRight; text: cell.modelData.name
+                    Text { x: 10; y: cv.y + cv.height + 6; width: parent.width - 20; elide: Text.ElideRight; text: cell.modelData.name + (cell.modelData.with && cell.modelData.with.length ? " · con " + cell.modelData.with.join(", ") : "")
                            color: Theme.ink; font.family: Theme.font; font.pixelSize: 15; font.weight: 700 }
                     Row {
                         x: 8; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; spacing: 6
@@ -175,7 +196,7 @@ Rectangle {
         ListView {
             id: list
             visible: !col.cards
-            x: 6; y: 52 + (col.adding ? 76 : 0) + (!col.items.length ? 40 : 0)
+            x: 6; y: 52 + col.addH + (!col.items.length ? 40 : 0)
             width: parent.width - 12; height: parent.height - y - 8
             clip: true; spacing: 2
             model: col.cards ? [] : col.items
@@ -192,9 +213,9 @@ Rectangle {
                            color: row.on ? Theme.pressedInk : Theme.ink; font.family: Theme.font; font.pixelSize: 14; font.weight: 600 }
                     Text {
                         width: parent.width; elide: Text.ElideRight
-                        text: row.modelData.kind === "release" ? (row.modelData.type === "single" ? "Single" : "Álbum") + " · " + row.modelData.year + " · " + row.modelData.songs.length + (row.modelData.songs.length === 1 ? " canción" : " canciones")
+                        text: row.modelData.kind === "release" ? (row.modelData.type === "single" ? "Single" : "Álbum") + " · " + row.modelData.year + " · " + row.modelData.songs.length + (row.modelData.songs.length === 1 ? " canción" : " canciones") + (row.modelData.shared && row.modelData.with.length ? " · con " + row.modelData.with.join(", ") : "")
                             : row.modelData.kind === "song" ? (row.modelData.hasAfo ? "Proyecto guardado · " + row.modelData.modified : "Sin proyecto todavía: ábrela para empezar")
-                            : row.modelData.releases.length + (row.modelData.releases.length === 1 ? " lanzamiento" : " lanzamientos")
+                            : (row.modelData.members.length ? "Colaboración · " : "") + row.modelData.releases.length + (row.modelData.releases.length === 1 ? " lanzamiento" : " lanzamientos")
                         color: row.on ? Theme.pressedInk : Theme.ink; opacity: 0.85; font.family: Theme.font; font.pixelSize: 11 }
                 }
                 Reach { name: row.modelData.name; on: row.on; role: Accessible.ListItem; onAct: row.on ? col.opened(row.modelData) : col.picked(row.modelData) }
@@ -202,7 +223,7 @@ Rectangle {
                 NeoButton {
                     id: rmBtn
                     anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
-                    visible: rh.hovered || row.on || arming
+                    visible: !row.modelData.shared && (rh.hovered || row.on || arming)    // lo compartido se quita desde su perfil
                     text: arming ? "¿Quitar?" : "Quitar"; confirm: "¿Quitar?"; fontSize: 11; padY: 2; padX: 6
                     tip: "Va a la papelera de la biblioteca (no se borra). Pulsa otra vez para confirmar"
                     onClicked: root.removeItem(row.modelData.path)
@@ -222,6 +243,9 @@ Rectangle {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 8
                 NeoButton { visible: root.studio && root.studio.tracks.length > 0; text: "Volver al proyecto"; fontSize: 12; padY: 4
                             tip: "Seguir con el proyecto abierto (F5)"; onClicked: root.studio.view = "arrange" }
+                NeoButton { objectName: "homeAudio"; text: "Audio"; Icon { name: "altavoz"; size: 16 } fontSize: 12; padY: 4
+                            tip: "Tarjeta de sonido, frecuencia y búfer (Ctrl+,)"
+                            onClicked: root.studio.openAudioSettings() }
                 NeoButton { objectName: "homeTutorial"; text: "Tutorial"; fontSize: 12; padY: 4
                             tip: "De cero a una canción con voz, mezclada y masterizada, paso a paso (F1)"
                             onClicked: root.studio.runAction("help.tutorial") }
@@ -283,7 +307,7 @@ Rectangle {
                 width: cols.width - cols.side - 12; height: cols.height
                 title: root.release ? (root.artist.name + " · " + root.release.name) : "Canciones"
                 kind: "song"; cards: true; items: root.release ? root.release.songs : []; current: root.songPath
-                canAdd: !!root.release && !(root.release.type === "single" && root.release.songs.length >= 1)
+                canAdd: !!root.release && !root.release.partial && !(root.release.type === "single" && root.release.songs.length >= 1)
                 empty: root.release ? "+ Nuevo: canción (doble clic la abre)" : "Elige un álbum o un single"
                 addTip: root.release && root.release.type === "single" && root.release.songs.length ? "Un single tiene una sola canción" : "Crear una canción"
                 onPicked: function (it) { root.songPath = it.path }

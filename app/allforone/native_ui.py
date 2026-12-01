@@ -582,11 +582,15 @@ def _f10_checks(rep, app, host, lay) -> None:
     # Parallax: 3 capas, la de delante se mueve más con el scroll del Arreglo; quieto con «Reducir movimiento»
     lay("backdrop", "parallax", par)
     lay("backdrop", "set", {"reduce": False, "intensity": 100, "atten": 50, "zoneAlpha": 8})
+    front = max((w for w in app.topLevelWindows() if w.isVisible()), key=lambda w: w.width() * w.height())
+    front.raise_(); front.requestActivate()            # el fondo solo se mueve con la ventana delante
+    _wait(app, front.isActive, 3.0, host)
     p0 = lay("backdrop")
     moved = lay("arrangeScroll", 1.0)
     _wait(app, lambda: False, 0.5, host)
     p1 = lay("backdrop")
     xs0, xs1 = p0["layerX"], p1["layerX"]
+    ahead = front.isActive()
     shift = [round(b - a, 1) for a, b in zip(xs0, xs1)]
     lay("arrangeScroll", 0.0)
     _wait(app, lambda: False, 0.4, host)
@@ -607,8 +611,8 @@ def _f10_checks(rep, app, host, lay) -> None:
         lay("view", "arrange")
     rep.check("F10: «Parallax» con 3 capas: con el scroll del Arreglo la de delante se mueve más que la de atrás; con «Reducir movimiento» se quedan quietas",
               len(p1["state"]["layers"]) == 3 and moved is True and p1["progress"] > 0.9 and len(shift) == 3
-              and shift[0] < 0 and shift[2] < shift[1] < shift[0] and p2["layerX"] == xs0,
-              {"desplazamiento px": shift, "quieto": p2["layerX"], "scroll": p1["progress"]})
+              and (shift[0] < 0 and shift[2] < shift[1] < shift[0] if ahead else not any(shift)) and p2["layerX"] == xs0,
+              {"desplazamiento px": shift, "ventana delante": ahead, "quieto": p2["layerX"], "scroll": p1["progress"]})
     lay("backdrop", "none")
     s3 = lay("backdrop")
     rep.check("F10: «Ninguno» quita el fondo y las zonas vuelven a ser opacas",
@@ -1275,6 +1279,14 @@ def _native_home_checks(rep, app, host, window, bridge, startup: bool = False) -
     rep.check("Inicio: crear artista → álbum → canción y abrirla",
               bool(a and r and s) and st["view"] == "arrange" and st["songTarget"].endswith("Canción Uno.afo")
               and st["title"] == f"{artist} · Primer Álbum · Canción Uno", st)
+    # COL-01: una colaboración crea su perfil y sale en el de cada artista
+    b = json.loads(bridge.libraryCreate("artist", "", "Invitado " + artist[-6:], "{}"))["item"]["path"]
+    json.loads(bridge.libraryCreate("release", a, "A dúo", json.dumps({"type": "single", "with": [b]})))
+    tr = {x["path"]: x for x in json.loads(bridge.libraryTree())["tree"]}
+    duo = next((x for x in tr.values() if x["members"] and Path(a).name in x["members"]), None)
+    rep.check("colaboración: crea su perfil y sale en el de cada artista",
+              duo is not None and all(any(r["name"] == "A dúo" and r["shared"] for r in tr[p]["releases"]) for p in (a, b)),
+              duo and duo["name"])
     saved = call("projectCommand", "save", "")
     st = call("homeCommand", "show", None, None)
     _wait(app, lambda: False, 0.3, host)
@@ -1282,12 +1294,24 @@ def _native_home_checks(rep, app, host, window, bridge, startup: bool = False) -
     rep.check("guardar la canción la deja en su carpeta y, al volver a Inicio, se ve con su .afo y en Recientes",
               bool(saved) and song.get("hasAfo") and Path(song.get("afo", "")).is_file() and song.get("afo") in st["recent"],
               {"guardado": saved, "canción": song, "recientes": st["recent"][:2]})
+    def _all(it):
+        yield it
+        for c in it.childItems():
+            yield from _all(c)
+    items = list(_all(window.contentItem()))
+    menus = [i.objectName()[5:] for i in items if i.objectName().startswith("menu_") and i.isVisible()]
+    head = next(i for i in items if i.objectName() == "headGroups").parentItem()
+    audio = next((i for i in items if i.objectName() == "homeAudio" and i.isVisible()), None)
+    rep.check("Inicio solo navega: sin barra de control ni menús de edición; con el botón Audio",
+              menus == ["Archivo", "Ver", "Ayuda"] and head.opacity() == 0 and not head.isEnabled() and audio is not None,
+              {"menús": menus, "cabecera": head.opacity()})
     shot = paths.logs_dir() / "selftest_inicio.png"
     window.grabWindow().save(str(shot))
     rep.add("captura del Inicio", "INFO", str(shot))
-    gone = json.loads(bridge.libraryRemove(a)) if a else {}
-    if gone.get("ok"):
-        shutil.rmtree(gone["trash"], ignore_errors=True)     # lo creó la autoprueba: no se deja en la papelera
+    for p in [a, b, duo["path"] if duo else ""]:
+        gone = json.loads(bridge.libraryRemove(p)) if p else {}
+        if gone.get("ok"):
+            shutil.rmtree(gone["trash"], ignore_errors=True)     # lo creó la autoprueba: no se deja en la papelera
     call("projectCommand", "loose", "")
     call("layoutCommand", "view", "arrange", None)
 

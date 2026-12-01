@@ -86,3 +86,8 @@ scripts y reinicio usan el .exe real. El script de stems incluye las pistas de i
 Pedido del usuario: no le gustaba el panel. Se quita la pestaña «Afinador» y su panel; AF-63 es una tarjeta de la cadena con su
 pantalla, sus perillas y «IA: afinar». La mezcla automática afina sola («La IA decide») con la tonalidad del proyecto o, si no la hay,
 con la que escucha y solo si está segura. No hay confirmación previa. La voz principal de la automatización es la que canta.
+
+## INI-01 · COL-01 · Inicio solo navega y perfiles de colaboración · 01-12-2026 · Claude
+**Inicio (pedido del usuario):** sin barra de control ni herramientas de edición; menús Archivo, Ver y Ayuda; botón Audio. Entrar en
+Inicio pausa; Espacio, Shift+Espacio y F8 no hacen nada allí. **Colaboraciones:** al crear un lanzamiento se eligen artistas en «Con
+(colaboración)»: se crea el perfil conjunto y el lanzamiento sale también en el de cada miembro, con la marca «con X».

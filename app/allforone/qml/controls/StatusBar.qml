@@ -120,6 +120,7 @@ Rectangle {
         x: left.x + left.width + 24; width: zoomText.x - x - 16
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideRight
+        visible: root.studio.view !== "home"
         text: root.studio.view === "arrange"
               ? "Tab: Mezclador · Ctrl+rueda: zoom"
               : "Tab: Arreglo · clic: efectos"
@@ -129,6 +130,7 @@ Rectangle {
         id: zoomText
         anchors.verticalCenter: parent.verticalCenter
         anchors.right: parent.right; anchors.rightMargin: 12
+        visible: root.studio.view !== "home"
         text: root.studio.view === "arrange" ? root.studio.arrangeView.pps.toFixed(0) + " px/s" : "Mezclador"
         color: Theme.ink; font.family: Theme.font; font.pixelSize: 12; font.weight: 600
     }

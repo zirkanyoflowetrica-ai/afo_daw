@@ -73,3 +73,7 @@ Bloqueo 5 de ALFA_1_0 hecho. Versión 27a736b instalada en E:\AFO, 114 archivos 
 ## 01-12-2026 · Claude · AFI-01 cerrado
 Afinador como efecto de la cadena. Siguiente, pedido por el usuario: género, compresión paralela, masters por plataforma, Ableton, nube,
 web; y después, limpiar el PC e instalar desde cero (borrar solo con su sí explícito).
+
+## 01-12-2026 · Claude · INI-01 y COL-01 cerrados; lote de mezcla con IA en marcha
+Análisis en `MEZCLA_IA.md`. Siguiente: GEN-01 género, PAR-01 paralela, MAS-01 bus y masters, Ableton, nube, diseño final (temas = color
+y parallax), web (penúltimo) y limpieza con instalación desde cero (último, con confirmación).

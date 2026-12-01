@@ -31,7 +31,16 @@ Window {
     // Vista principal: «home» (Inicio: la biblioteca; sale al arrancar, sin proyecto abierto, F4),
     // «arrange» (Arreglo: pistas, clips y automatización) o «mixer» (Mezclador: la consola). Tab o F5 / F6.
     property string view: "home"
-    onViewChanged: if (!loading) saveLayout()
+    // Inicio solo navega: sin barra de control ni menús de edición; lo que sonaba se para y una toma se guarda
+    readonly property bool atHome: view === "home"
+    function homeAction(id) { return /^(file|view|help)\.(?!import|export|lab)/.test(id) || id === "edit.keys" || id === "edit.midiMap" }
+    onViewChanged: {
+        if (atHome && engineOk) {
+            if (sq.recording || sq.midiRec) runAction("transport.record")
+            else if (playing) runAction("transport.play")
+        }
+        if (!loading) saveLayout()
+    }
     QtObject { id: lu; function clamp(v, a, b) { return Math.max(a, Math.min(b, v)) } }
     // Doble flujo: el Arreglo (línea de tiempo) en una ventana aparte, para un segundo monitor, y el
     // Mezclador en la principal. Es otra vista del MISMO proyecto (pistas, clips y automatización del
@@ -233,11 +242,11 @@ Window {
         Shortcut {
             required property string modelData
             sequence: win.ownKeys[modelData] || ""
-            enabled: !keysBox.opened && !win.typing && (win.view !== "home" || /^(file|view|help)\./.test(modelData))
+            enabled: !keysBox.opened && !win.typing && (!win.atHome || win.homeAction(modelData))
             onActivated: win.runAction(modelData)
         }
     }
-    function actionsOf(menu) { return actionsReg.filter(function (a) { return a.menu === menu }) }
+    function actionsOf(menu) { return actionsReg.filter(function (a) { return a.menu === menu && (!atHome || homeAction(a.id)) }) }
     function actionsCtx(ctx) { return actionsReg.filter(function (a) { return a.ctx.indexOf(ctx) >= 0 }) }
     readonly property var selTrackObj: selected >= 0 && selected < tracks.length ? tracks[selected] : null
     readonly property bool clipPicked: !!arrange.selInfo
@@ -654,7 +663,7 @@ Window {
     Shortcut { sequences: [StandardKey.Undo]; context: Qt.ApplicationShortcut; enabled: win.std("edit.undo") && !win.typing && win.view !== "home" && hist.canUndo; onActivated: hist.undo() }
     Shortcut { sequences: [StandardKey.Redo, "Ctrl+Y"]; context: Qt.ApplicationShortcut; enabled: win.std("edit.redo") && !win.typing && win.view !== "home" && hist.redoCount > 0; onActivated: hist.redo() }
     Shortcut { sequence: "F4"; enabled: win.std("file.home"); onActivated: win.view = "home" }
-    Shortcut { sequence: "Shift+Space"; enabled: win.std("transport.stop") && !win.typing; onActivated: { if (win.engineOk) win.call("stop"); win.step = -1 } }
+    Shortcut { sequence: "Shift+Space"; enabled: win.std("transport.stop") && !win.typing && !win.atHome; onActivated: { if (win.engineOk) win.call("stop"); win.step = -1 } }
     Shortcut { sequence: "Ctrl+Shift+R"; enabled: win.std("view.reset"); onActivated: win.resetLayout() }
     // G1: metrónomo, bucle y secciones (no mientras se escribe en un campo)
     Shortcut { sequence: "R"; enabled: win.std("transport.record") && !win.typing && win.view !== "home"; onActivated: win.runAction("transport.record") }
@@ -668,8 +677,8 @@ Window {
     Shortcut { sequence: "F5"; enabled: win.std("view.arrange"); onActivated: win.view = "arrange" }
     Shortcut { sequence: "F6"; enabled: win.std("view.mixer"); onActivated: win.view = "mixer" }
     Shortcut { sequence: "F7"; enabled: win.std("view.dual"); onActivated: win.dualWindow = !win.dualWindow }
-    Shortcut { sequence: "F8"; enabled: win.std("view.lab"); onActivated: win.newTrack("lab") }
-    Shortcut { sequence: "Ctrl+Shift+N"; enabled: win.std("track.new") && !win.typing; onActivated: win.newTrack("") }
+    Shortcut { sequence: "F8"; enabled: win.std("view.lab") && !win.atHome; onActivated: win.newTrack("lab") }
+    Shortcut { sequence: "Ctrl+Shift+N"; enabled: win.std("track.new") && !win.typing && !win.atHome; onActivated: win.newTrack("") }
     property alias arrangeView: arrange
     // Para la autoprueba: guardar y abrir proyectos sin diálogo
     // Para la autoprueba: Inicio (biblioteca). a/b según la acción
@@ -1425,7 +1434,7 @@ Window {
         Row {
             x: 6; height: parent.height
             Repeater {
-                model: win.actionMenus
+                model: win.atHome ? win.actionMenus.filter(function (m) { return m === "Archivo" || m === "Ver" || m === "Ayuda" }) : win.actionMenus
                 Rectangle {
                     id: mb
                     objectName: "menu_" + modelData
@@ -1559,6 +1568,7 @@ Window {
         width: parent.width
         height: Math.round(headGroups.y + headGroups.height + 8)
         color: Theme.header
+        opacity: win.atHome ? 0 : 1; enabled: !win.atHome      // conserva su hueco: las zonas no se recolocan
         Rectangle { y: parent.height - Math.max(1, Theme.border); width: parent.width; height: Math.max(1, Theme.border); color: Theme.line }
 
         // Barra de control en tres regiones (GUIA_DISENO_INTERFAZ §10): vistas a la izquierda, transporte con
@@ -2032,7 +2042,7 @@ Window {
         id: homeView
         studio: win
         z: 8
-        anchors { top: header.bottom; left: parent.left; right: parent.right; bottom: statusBar.top }
+        anchors { top: menuBar.bottom; left: parent.left; right: parent.right; bottom: statusBar.top }
         visible: win.view === "home"
     }
 
@@ -2106,7 +2116,7 @@ Window {
     Shortcut { sequence: "Ctrl+I"; enabled: win.std("view.insp"); onActivated: inspZ.folded = !inspZ.folded }
     Shortcut { sequence: "Ctrl+E"; enabled: win.std("view.detail"); onActivated: detZ.folded = !detZ.folded }
     Shortcut {                                      // Espacio: reproducir / pausa, como en cualquier DAW
-        sequence: "Space"; enabled: win.engineOk && win.std("transport.play")
+        sequence: "Space"; enabled: win.engineOk && win.std("transport.play") && !win.atHome
         onActivated: { var r = win.call("togglePlay"); if (!r.ok) win.toast(r.error) }
     }
 }
