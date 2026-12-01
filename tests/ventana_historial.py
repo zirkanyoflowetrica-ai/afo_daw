@@ -10,6 +10,7 @@
   ableton → canción completa exportada para Ableton Live y abierta otra vez desde el .als: pistas y sonido
   nube → canción completa subida como versión a una carpeta sincronizada y abierta desde ella
   aspecto → luz, color y fondo: matices de la imagen, escenas, tema guardado y cargado; perillas por grupos
+  web → capturas reales para la página (web/img): el mismo proyecto sonando en varios aspectos
   recuperar → otra sesión: encuentra la copia, la recupera y la compara"""
 import json
 import os
@@ -827,6 +828,39 @@ def aspecto():
     out["r"] = res
 
 
+def web():
+    window.resize(1600, 900)
+    ids = song()
+    piano = next(n for n, i in enumerate(ids) if i[3] == "Piano")
+    for key in ("eq", "compressor", "space"):
+        ev(f"call('fxAdd', {ids[piano][1]}, '{key}', -1)")
+    ev("project.name = 'Balada'")
+    ev(f"layoutCommand('select', {piano}, null)")
+    ev("layoutCommand('goto', 'fx', null)")
+    ev("layoutCommand('run', 'transport.play', null)")
+    wait(12)
+
+    def shot(name):
+        wait(1)
+        im = window.grabWindow()
+        s = im.width() / 1600
+        im.copy(0, 0, im.width(), round(868 * s)).save(str(folder / f"{name}.webp"), "WEBP", 84)      # sin la barra de estado
+        im.copy(0, 0, im.width(), round(868 * s)).save(str(folder / f"{name}.png"))
+    shot("arreglo-fabrica")
+    for name, light, hue in (("coral", "Oscuro", 30), ("verde", "Grafito", 150), ("claro", "Claro", 260)):
+        ev(f"setTheme('{light}')")
+        ev(f"layoutCommand('backdrop', 'look', {{hue: {hue}, auto: false}})")
+        shot("arreglo-" + name)
+    ev("setTheme('Oscuro')")
+    ev("layoutCommand('backdrop', 'look', {hue: 260, auto: false})")
+    ev("layoutCommand('backdrop', 'scene', 'montanas')")
+    shot("arreglo-fondo")
+    ev("layoutCommand('backdrop', 'none', null)")
+    ev("layoutCommand('backdrop', 'look', {hue: -1, auto: false})")
+    ev("layoutCommand('run', 'transport.stop', null)")
+    out["r"] = True
+
+
 if mode == "atajos":
     shortcuts()
 elif mode == "escala":
@@ -843,6 +877,8 @@ elif mode == "llegar":
     arrive()
 elif mode == "aspecto":
     aspecto()
+elif mode == "web":
+    web()
 elif mode == "nube":
     cloud_trip()
 elif mode == "ableton":

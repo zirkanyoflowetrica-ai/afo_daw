@@ -119,3 +119,8 @@ con nombre y se comparten copiando su carpeta.
 perillas nacen en el cero cuando suben y bajan; Mayús = fino, doble clic = fábrica, doble clic en el número = escribirlo.
 **Visuales:** las gráficas cambian de color con el tema; los botones elegidos se ven elegidos; retiradas las sombras duras que no se veían.
 **Curso:** `docs/GUIA_DISENO_INTERFAZ.md` §12 (color, agrupación, perillas y cómo revisar una pantalla).
+
+## WEB-01 · Página web · 01-12-2026 · Claude
+Página en español e inglés (`web/`, se genera con `python web/build.py`) con capturas reales del programa; el selector de color cambia la captura
+y la página. Metadatos para buscadores y redes, mapa del sitio y una acción de GitHub que solo publica a mano. Plan de lanzamiento, textos y sitios
+en `docs/LANZAMIENTO.md`.

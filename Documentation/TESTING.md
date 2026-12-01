@@ -219,3 +219,8 @@ servicio (las pruebas usan carpetas temporales, no se escribió en el OneDrive d
 `test_native_ui` 4, en verde. Autoprueba completa con código 0. Contraste ≥ 4,5:1 con 60 paletas por cada luz (36 colores sueltos y 24 de
 imagen) y, en la ventana real con un proyecto completo, con 3 luces × 3 colores, 3 escenas y una imagen. Capturas revisadas.
 **Sin probar:** la opinión de una persona sobre cómo se ve.
+
+## WEB-01 · 01-12-2026
+`test_web` 6 en verde: página guardada = generada, metadatos y datos estructurados, todo propio y existente, menos de 500 KB la primera carga. En el
+navegador: contraste mínimo 6,14:1 en los 5 colores, 390 px sin desplazamiento lateral, consola sin avisos.
+**Sin probar:** publicada (no se ha publicado), Rich Results Test y vista previa en redes.

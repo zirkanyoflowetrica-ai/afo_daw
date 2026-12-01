@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://zirkanyoflowetrica-ai.github.io/afo_daw/sitemap.xml

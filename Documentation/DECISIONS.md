@@ -68,3 +68,7 @@ solo puede llevar el proyecto y audios, se comprueba cada archivo (SHA-256) y na
 ## 01-12-2026 · ASP-01 · El tema no cambia formas
 Rojo, amarillo y verde conservan su significado en todos los temas. El fondo solo se ve donde no hay texto; donde lo hay, se limita hasta 4,5:1.
 Una imagen gris deja los colores de fábrica. Las escenas se dibujan en el equipo: no se descarga ninguna imagen.
+
+## 01-12-2026 · WEB-01 · Sin seguimiento
+La página no mide visitas ni carga nada de otros sitios. Dice sus límites (beta, sin firmar, interfaz en español, Ableton sin comprobar en Live).
+El enlace de descarga apunta a las *releases* de GitHub, que hoy están vacías: se publica después de la *release*.

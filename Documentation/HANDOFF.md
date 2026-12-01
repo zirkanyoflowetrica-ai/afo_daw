@@ -90,3 +90,6 @@ Live: abrir un proyecto exportado.
 
 ## 01-12-2026 · Claude · ASP-01 cerrado
 Siguiente: WEB-01 (página web, penúltimo; publicar necesita el visto bueno). Lo último, limpiar el PC e instalar de cero con confirmación.
+
+## 01-12-2026 · Claude · WEB-01 hecha, sin publicar
+Siguiente: instalador nuevo y, con confirmación de qué se borra, limpiar el PC e instalar de cero. Publicar: orden en `docs/LANZAMIENTO.md`.
