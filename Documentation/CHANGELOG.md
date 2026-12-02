@@ -135,3 +135,10 @@ Prueba nueva: tests/test_menus.py (falla sin el arreglo, pasa con él). El archi
 Síntoma: «se desapareció mi proyecto». El usuario abrió AllForOne desde AF Hub: el Hub instaló su propia copia (AppData/Local/AFHub/Apps) y la lanzó con datos propios (AFHub/UserData/AllForOne, vacíos) y modelos vacíos, porque solo buscaba la instalación existente dentro de su carpeta. Las canciones estaban intactas en E:/AFO/EXE/datos.
 Arreglo: el Hub busca la instalación de AllForOne también por el registro de Windows (InstallLocation del AppId del instalador) y usa sus `datos` igual que ya usaba sus `modelos`. Solo sin instalación previa usa los suyos.
 En este PC falta esa entrada del registro (el programa sí está), así que el arreglo necesita reinstalar 0.4.1 para notarse. La copia de recuperación del Hub (proyecto sin guardar de 21:01) se copió a E:/AFO/EXE/datos/recuperacion.
+
+## PKG-06 · 01-12-2026 · Claude · AllForOne 0.4.1 y AF Hub 0.5.1
+Versión de arreglos: FIX-MENU (menús desplegables con texto) y FIX-HUB-DATOS (el Hub abre AllForOne con las canciones y modelos de la instalación existente).
+Al empaquetar, la verificación del instalador del Hub encontró otro fallo: `afhub/launcher.cpp` tenía escrita la carpeta `AFHub-0.5.0`, así que con otra versión el Hub instalado no arrancaba (aviso oculto). Corregido y cubierto por `test_la_version_del_hub_es_la_misma_en_todas_partes`.
+`afhub/verify_library.py` queda aislado del registro de Windows: en este equipo encontraba el AllForOne real y fallaba la comprobación de «nada instalado».
+El instalador del Hub ya no lleva el paquete viejo allforone-0.4.0 (apartado en .cache/v12_paquetes_viejos).
+Corrección de FIX-HUB-DATOS: la entrada de Windows de AllForOne nunca faltó; las herramientas de la sesión ven un registro aislado. Desde una terminal normal está (AllForOne 0.4.1 en E:\AFO\EXE\).

@@ -110,3 +110,6 @@ Los menús desplegables salían sin texto en 0.4.0 (relleno del estilo en filas 
 
 ## 01-12-2026 · FIX-HUB-DATOS
 Hay dos AllForOne 0.4.0 en el equipo: E:/AFO/EXE (la buena, con canciones y 12 GB de modelos) y la que instaló el Hub en AppData/Local/AFHub/Apps (837 MB, datos y modelos vacíos, menús sin el arreglo). Abrir desde el menú Inicio › AllForOne. Siguiente: 0.4.1 con FIX-MENU y FIX-HUB-DATOS, reinstalar (vuelve la entrada del registro) y, con permiso, retirar la copia del Hub.
+
+## 01-12-2026 · PKG-06
+Instalados AllForOne 0.4.1 (E:\AFO\EXE) y AF Hub 0.5.1. Notas de la release: release/NOTAS_v0.4.1-beta.md (no versionado). Pendiente con permiso: etiqueta v0.4.1-beta y subir commits; retirar del Hub la copia administrada allforone-0.4.0 (837 MB) o actualizarla desde el Hub; la copia 0.5.0 del Hub sigue en Programs/AFHub-0.5.0 dentro de su carpeta.

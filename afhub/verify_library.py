@@ -2,6 +2,8 @@
 import json,os,shutil,time
 from pathlib import Path
 from afhub.service import Library,digest
+import afhub.service
+afhub.service.registered_afo=lambda:None   # aislada: el AllForOne instalado en este equipo no cuenta
 root=Path(__file__).resolve().parents[1];target=root/'.cache/afhub-library-test';target.mkdir(exist_ok=True)
 if (target/'HubCatalog').exists():raise RuntimeError('Usa un destino nuevo para repetir la prueba')
 shutil.copytree(root/'HubCatalog',target/'HubCatalog');(target/'HubPackages').mkdir()

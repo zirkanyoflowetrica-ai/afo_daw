@@ -243,3 +243,12 @@ Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para q
 
 ## FIX-HUB-DATOS · 01-12-2026
 - `PYTHONPATH="app;afhub" pytest afhub/tests`: 22 passed, con la prueba nueva `test_abrir_desde_el_hub_usa_las_canciones_de_la_instalacion_existente`.
+
+## PKG-06 · 01-12-2026
+- Antes de empaquetar, por partes: 25 passed (menus, web, library, aspecto, historial) y 22 passed (afhub); con la prueba del lanzador, 23 passed en afhub.
+- tools/package.ps1 (AllForOne 0.4.1): autoprueba del paquete correcta, instalador y ZIP generados.
+- afhub/verify_library.py: correcta fuera del script (cantoria y allforone instalados y arrancados en la biblioteca aislada). Dentro de logs/hub.ps1 fallaba por el registro real; ya aislada.
+- afhub/verify_installer.ps1: primero falló (lanzador apuntando a 0.5.0, colgado); tras el arreglo, «Instalación, apertura empaquetada y desinstalación de AF Hub correctas».
+- Instalación real en el equipo (logs/instalar041.ps1): datos 117 archivos / 1311 MB antes y después; registro de Windows: AllForOne 0.4.1 en E:\AFO\EXE\; el Hub instalado resuelve datos E:\AFO\EXE\datos y modelos E:\AFO\EXE\modelos.
+
+- Autoprueba del AllForOne 0.4.1 instalado (datos en logs/st041_datos, no los del usuario): 232 entradas, 223 ok, 9 informativas, 0 fallos; código 0.
