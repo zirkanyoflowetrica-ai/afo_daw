@@ -125,3 +125,7 @@ Siguiente: REV-03 plantillas de proyecto; REV-04 revisión a fondo con tools/rev
 Hecho: plantillas de proyecto (plantillas.py, TemplateBox.qml, Archivo › Nuevo desde plantilla / Guardar como plantilla, botón Plantillas en Inicio). Viven en templates/<nombre>/ junto a los temas.
 No copiado al instalado: necesita las órdenes nuevas de Python, así que llega al reempaquetar (con permiso).
 Siguiente: REV-04 revisión a fondo. Sin investigar: aviso «afo_audio: efecto inexistente 233» al abrir una plantilla en una canción nueva.
+
+## REV-03 instalado · 02-12-2026 · Claude
+E:\AFO\EXE ya tiene las plantillas (versión 0.4.1 reempaquetada; release/ del worktree tiene ZIP y Setup nuevos, sin publicar). Nuevo en el tablero: REV-10 (con ASIO4ALL a 8000 Hz la grabación no deja archivo).
+Siguiente: REV-04 revisión a fondo.

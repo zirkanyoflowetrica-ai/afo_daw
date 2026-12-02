@@ -265,3 +265,8 @@ Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para q
 - tools/revisar_interfaz.py --solo plantillas (programa real): 16/16. Inicio › Plantillas abre la ventana; guardar, aparece en la lista, «Usar» da un proyecto nuevo sin archivo con las mismas pistas y cadenas; una canción nueva de la biblioteca queda en su carpeta.
 - Arreglado el bucle de enlace de ZonePage (contentHeight); repetida la prueba: 16/16 sin ninguna línea «Binding loop».
 - pytest test_plantillas + test_menus + test_project: 16 passed.
+
+## REV-03 · reempaquetado · 02-12-2026
+- tools/package_partes.ps1: 89/89 partes (motor, ctest, cada archivo de tests/, autoprueba, Nuitka). La primera pasada paró en test_grabacion_real: al abrir el dispositivo la lista de entradas tarda un momento, la prueba la veía vacía y pasaba a ASIO4ALL (8000 Hz), donde no queda archivo. La prueba ahora espera hasta 2 s; test_engine_fx 23/23.
+- Instalado sobre E:\AFO\EXE con robocopy (sin datos ni modelos): datos 117 archivos / 1311 MB antes y después; temas del usuario intactos.
+- Autoprueba del instalado (datos aparte en logs/st_rev03_datos): 232 entradas, 223 ok, 9 informativas, 0 fallos; código 0. El exe lleva plantillas (project-template, file.saveTemplate).
