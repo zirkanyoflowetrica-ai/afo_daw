@@ -107,3 +107,6 @@ está completo y la canción del usuario se encuentra. En `E:/AFO_copia_datos` q
 
 ## 01-12-2026 · FIX-MENU
 Los menús desplegables salían sin texto en 0.4.0 (relleno del estilo en filas de 22 px). Arreglado en Select.qml, con prueba en tests/test_menus.py, y copiado al programa instalado. El instalador 0.4.0 de release/ todavía lleva el fallo: hay que reempaquetar antes de subir la release (0.4.1) o subirlo sabiendo el fallo.
+
+## 01-12-2026 · FIX-HUB-DATOS
+Hay dos AllForOne 0.4.0 en el equipo: E:/AFO/EXE (la buena, con canciones y 12 GB de modelos) y la que instaló el Hub en AppData/Local/AFHub/Apps (837 MB, datos y modelos vacíos, menús sin el arreglo). Abrir desde el menú Inicio › AllForOne. Siguiente: 0.4.1 con FIX-MENU y FIX-HUB-DATOS, reinstalar (vuelve la entrada del registro) y, con permiso, retirar la copia del Hub.

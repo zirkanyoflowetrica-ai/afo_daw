@@ -240,3 +240,6 @@ Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para q
 - `pytest tests/test_menus.py`: 1 passed con el arreglo; 1 failed con el Select.qml de v0.4.0-beta (se comprobó retirando el arreglo un momento).
 - La misma comprobación contra E:/AFO/EXE/allforone/qml/controls: correcta tras copiar el archivo.
 - Captura antes/después: logs/menu_antes.png, logs/menu_despues.png.
+
+## FIX-HUB-DATOS · 01-12-2026
+- `PYTHONPATH="app;afhub" pytest afhub/tests`: 22 passed, con la prueba nueva `test_abrir_desde_el_hub_usa_las_canciones_de_la_instalacion_existente`.

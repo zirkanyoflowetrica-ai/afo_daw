@@ -68,7 +68,7 @@ def afo(root,data,monkeypatch):
         f.writestr('package.json',json.dumps(dict(schema=1,id='allforone',version='1.0',files={'AllForOne.exe':hashlib.sha256(body).hexdigest()})));f.writestr('AllForOne.exe',body)
     p.update(id='allforone',name='AllForOne',executable='AllForOne.exe',sha256=hashlib.sha256(z.read_bytes()).hexdigest())
     (root/'HubCatalog/catalog.json').write_text(json.dumps(dict(schema=1,products=[p])))
-    monkeypatch.setenv('LOCALAPPDATA',str(root/'sin_nada'))
+    monkeypatch.setenv('LOCALAPPDATA',str(root/'sin_nada'));monkeypatch.setattr('afhub.service.registered_afo',lambda:None)
     for v in ('AFO_ACESTEP_MODELS','AFO_MIDI_MODELS','AFO_DEMUCS_MODELS'):monkeypatch.delenv(v,raising=False)
     calls=[];monkeypatch.setattr('afhub.service.subprocess.Popen',lambda args,**k:calls.append(k['env']));return Library(root,data),calls
 
@@ -84,3 +84,10 @@ def test_se_aprovechan_los_modelos_del_daw_existente(tmp_path,monkeypatch):
 
 def test_sin_catalogo_la_biblioteca_abre_vacia(tmp_path):
     root=tmp_path/"root";root.mkdir();assert Library(root,tmp_path/"data").products()==[]
+
+def test_abrir_desde_el_hub_usa_las_canciones_de_la_instalacion_existente(tmp_path,monkeypatch):
+    root=tmp_path/'root';root.mkdir();otra=tmp_path/'E/AFO/EXE';(otra/'datos/biblioteca').mkdir(parents=True);(otra/'modelos').mkdir()
+    (otra/'AllForOne.exe').write_bytes(b'x');lib,calls=afo(root,tmp_path/'data',monkeypatch)
+    monkeypatch.setattr('afhub.service.registered_afo',lambda:otra)   # instalada fuera de la carpeta del Hub
+    lib.install('allforone');lib.launch('allforone')
+    assert Path(calls[0]['AFO_DATA_DIR'])==otra/'datos' and Path(calls[0]['AFO_ACESTEP_MODELS'])==otra/'modelos/acestep'

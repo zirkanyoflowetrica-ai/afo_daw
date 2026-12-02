@@ -130,3 +130,8 @@ Síntoma (captura del usuario, programa instalado 0.4.0): al abrir cualquier men
 Causa: en `controls/Select.qml` cada fila mide 22 px y el estilo Basic le pone 12 px de relleno arriba y abajo: el texto quedaba con altura 0.
 Arreglo: relleno vertical 0 y la fila se nombra a sí misma (`id: row`). Lo usan todos los menús desplegables, así que se arreglan todos a la vez.
 Prueba nueva: tests/test_menus.py (falla sin el arreglo, pasa con él). El archivo corregido se copió al programa instalado en E:/AFO/EXE (el anterior se guardó en logs/Select_instalado_0.4.0.qml).
+
+## FIX-HUB-DATOS · 01-12-2026 · Claude · Abrir desde el Hub no muestra una biblioteca vacía
+Síntoma: «se desapareció mi proyecto». El usuario abrió AllForOne desde AF Hub: el Hub instaló su propia copia (AppData/Local/AFHub/Apps) y la lanzó con datos propios (AFHub/UserData/AllForOne, vacíos) y modelos vacíos, porque solo buscaba la instalación existente dentro de su carpeta. Las canciones estaban intactas en E:/AFO/EXE/datos.
+Arreglo: el Hub busca la instalación de AllForOne también por el registro de Windows (InstallLocation del AppId del instalador) y usa sus `datos` igual que ya usaba sus `modelos`. Solo sin instalación previa usa los suyos.
+En este PC falta esa entrada del registro (el programa sí está), así que el arreglo necesita reinstalar 0.4.1 para notarse. La copia de recuperación del Hub (proyecto sin guardar de 21:01) se copió a E:/AFO/EXE/datos/recuperacion.

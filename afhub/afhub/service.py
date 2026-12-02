@@ -20,6 +20,19 @@ def ecosystem_root():
     if getattr(sys,'frozen',False):return Path(sys.executable).resolve().parents[2]
     return Path(__file__).resolve().parents[2]
 
+AFO_APPID='{6F1C2A57-3E8B-4C1D-9A2F-AF0A11F0E001}_is1'   # installer/AllForOne.iss
+
+def registered_afo():
+    """Carpeta donde el instalador de AllForOne dejó el programa (Windows la apunta al instalar)."""
+    if os.name!='nt':return None
+    import winreg
+    for hive in (winreg.HKEY_CURRENT_USER,winreg.HKEY_LOCAL_MACHINE):
+        try:
+            with winreg.OpenKey(hive,'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\'+AFO_APPID) as k:
+                return Path(winreg.QueryValueEx(k,'InstallLocation')[0])
+        except OSError:continue
+    return None
+
 def hub_data():return Path(os.environ.get('AFHUB_DATA',str(Path(os.environ.get('LOCALAPPDATA',Path.home()))/'AFHub')))
 
 class Library:
@@ -57,7 +70,9 @@ class Library:
         if identifier=='cantoria':
             candidates=sorted((self.root/'Programs').glob('Cantoria-*/CantoriaApp.exe'),key=lambda p:tuple(int(n) for n in re.findall(r'\d+',p.parent.name)),reverse=True)
         if identifier=='allforone':
-            candidates=[self.root/'EXE/AllForOne.exe',Path(os.environ.get('LOCALAPPDATA',str(self.data)))/'Programs/AllForOne/AllForOne.exe']
+            where=registered_afo()
+            candidates=[where/'AllForOne.exe'] if where else []
+            candidates+=[self.root/'EXE/AllForOne.exe',Path(os.environ.get('LOCALAPPDATA',str(self.data)))/'Programs/AllForOne/AllForOne.exe']
         for path in candidates:
             if path.is_file():return dict(path=path,managed=False,version='',update=False)
         return None
@@ -67,6 +82,13 @@ class Library:
         for exe in found:
             if exe and (Path(exe).parent/'modelos').is_dir():return Path(exe).parent/'modelos'
         return self.data/'Models'
+    def userdata(self):
+        """Canciones y ajustes de AllForOne: los de la instalación que ya había, para que abrir desde el Hub no muestre
+        una biblioteca vacía. Solo si no hay ninguna, los del Hub."""
+        found=[self.preferences().get('allforone')];other=self.existing('allforone');found.append(other and other['path'])
+        for exe in found:
+            if exe and (Path(exe).parent/'datos').is_dir():return Path(exe).parent/'datos'
+        return self.data/'UserData/AllForOne'
     def package(self,identifier):
         return safe_path(self.root,self.product(identifier)['archive'])
     def install(self,identifier,progress=lambda text:None):
@@ -115,7 +137,7 @@ class Library:
         if installed['managed']:
             environment['AF_ROOT']=str(executable.parent)
             if identifier=='allforone':
-                userdata=self.data/'UserData/AllForOne';userdata.mkdir(parents=True,exist_ok=True);environment['AFO_DATA_DIR']=str(userdata)
+                userdata=self.userdata();userdata.mkdir(parents=True,exist_ok=True);environment['AFO_DATA_DIR']=str(userdata)
                 models=self.models()
                 for variable,folder in (('AFO_ACESTEP_MODELS','acestep'),('AFO_MIDI_MODELS','midi'),('AFO_DEMUCS_MODELS','demucs')):
                     (models/folder).mkdir(parents=True,exist_ok=True);environment.setdefault(variable,str(models/folder))
