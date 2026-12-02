@@ -96,3 +96,7 @@ Siguiente: instalador nuevo y, con confirmación de qué se borra, limpiar el PC
 
 ## 01-12-2026 · Claude · Instalador nuevo listo
 Falta, con confirmación: limpiar e instalar de cero, subir los commits y publicar. La escucha humana va lo último.
+
+## 01-12-2026 · Claude · Instalado de cero
+El usuario prueba el programa recién instalado. Sus datos y modelos están en `E:/AFO_copia_datos` (devolver con Move-Item a `E:/AFO/EXE`).
+Pendiente su visto bueno: subir los commits y publicar. El acceso «AF Hub» del escritorio es el de Training M 0.2.1 (no se tocó).

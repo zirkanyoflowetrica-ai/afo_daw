@@ -228,3 +228,10 @@ navegador: contraste mínimo 6,14:1 en los 5 colores, 390 px sin desplazamiento 
 ## Paquetes · 01-12-2026
 `AllForOne-0.4.0-Setup.exe`, ZIP y AF Hub 0.5.0 nuevos, con todo hasta WEB-01: la autoprueba del EXE empaquetado pasa y el Hub verifica
 paquetes, biblioteca e instalador (código 0). Solo en la carpeta de trabajo: **no instalado** en `E:\AFO`.
+
+## Instalación de cero en el equipo de desarrollo · 01-12-2026
+Con confirmación del usuario: datos, modelos y canciones movidos (no copiados) a `E:/AFO_copia_datos` con el mismo número de archivos y
+bytes; borrados el programa viejo, AF Hub 0.4/0.5, sus restos en AppData y los instaladores antiguos (4,9 GB). Instaladores nuevos
+en silencio: AllForOne en `E:/AFO/EXE`, AF Hub en AppData. Autoprueba del programa instalado sin datos ni modelos: 232 de 232, código 0.
+Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para que la primera apertura sea la de un equipo nuevo.
+**Pendiente:** la prueba del usuario y devolver `datos` y `modelos` cuando lo pida.
