@@ -178,3 +178,4 @@ Hecho también: C10 sampler nativo: los pads de Batería suenan con golpes graba
 | REV-07 | C | ! falta saber qué | — | «Aún faltan cosas» (2-12): el usuario dirá qué echa en falta |
 | REV-08 | C | ! espera al usuario | GitHub | Publicar la versión 0.4.1 en GitHub (notas y Setup) y subir el commit 7211823 |
 | REV-09 | C | ! espera hardware | — | Pendientes previos: latencia UMC22 con cable y MPK mini; .als abierto en un Ableton Live real; escucha humana (lo último); activar GitHub Pages |
+| REV-10 | C | · | `native/src/AfoEngine.cpp` (grabar) | Con ASIO4ALL a 8000 Hz la grabación corre pero no deja archivo (02-12, al empaquetar). Reproducir y arreglar o avisar al usuario |

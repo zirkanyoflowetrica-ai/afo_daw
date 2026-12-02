@@ -367,6 +367,10 @@ def test_grabacion_real(host, tmp_path):
     eng = host.engine
     before = eng.device_info()
     try:
+        for _ in range(20):                          # las entradas aparecen un momento después de abrir el dispositivo
+            if eng.record_inputs():
+                break
+            afo_audio.pump_messages(100)
         if not eng.record_inputs():
             # El dispositivo actual no tiene entradas: se prueba con otro driver que sí (ASIO4ALL, DirectSound…),
             # como haría el usuario en «Audio», y al final se vuelve al de antes.
