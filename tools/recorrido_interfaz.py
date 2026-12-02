@@ -227,6 +227,7 @@ def main() -> int:
         return False
 
     def audit(name, root=None, note=""):
+        ev("toastTimer.stop(); toastBox.opacity = 0")     # el aviso pasajero tapa a medias lo de debajo: se mide sin él
         wait(0.6)
         img = win.grabWindow().convertToFormat(QImage.Format_RGB32)
         a = np.frombuffer(img.constBits(), np.uint8).reshape(img.height(), img.bytesPerLine() // 4, 4)[:, :img.width(), :3][:, :, ::-1]
@@ -374,7 +375,7 @@ def main() -> int:
     try:
         wait(1.5)
         if args.tema:
-            ev(f"call('setTheme', {json.dumps(args.tema)})")
+            ev(f"setTheme({json.dumps(args.tema)})")
             wait(0.8)
         if want("home"):
             ev("view = 'home'")

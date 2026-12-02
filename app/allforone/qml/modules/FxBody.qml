@@ -294,7 +294,14 @@ Column {
             for (var i = 0; i < root.chain.length; i++) {
                 var e = root.chain[i]
                 if (e.key === "analyzer" && root.studio.playing) { var sp = root.studio.call("fxSpectrum", e.id, 48); if (sp.ok) live[e.id] = sp.bands }
-                else if (root.staticKeys.indexOf(e.key) < 0) live[e.id] = cur && e.id === cur.id ? root.meters : (root.studio.call("fxMeters", e.id).m || [])
+                else if (root.staticKeys.indexOf(e.key) < 0) {
+                    if (cur && e.id === cur.id) live[e.id] = root.meters
+                    else {              // REV-04h: tras abrir otro proyecto la cadena puede ser vieja: se relee, sin insistir con ids que ya no están
+                        var mr = root.studio.call("fxMeters", e.id)
+                        if (!mr.ok) { root.reload(); return }
+                        live[e.id] = mr.m || []
+                    }
+                }
                 if (e.key === "tune") {
                     var h = root.tuneHist[e.id] || []
                     if (root.studio.playing) h = h.concat([[live[e.id][2] || 0, live[e.id][3] || 0]]).slice(-80)

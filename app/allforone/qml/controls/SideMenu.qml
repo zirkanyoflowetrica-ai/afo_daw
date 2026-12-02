@@ -195,7 +195,7 @@ Rectangle {
                 x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40
                 Text { width: parent.width; elide: Text.ElideRight; text: en.title; color: Theme.ink
                        font.family: Theme.font; font.pixelSize: en.compact ? 12 : 13; font.weight: 700 }
-                Text { width: parent.width; elide: Text.ElideRight; text: en.sub; color: Theme.ink; opacity: 0.65
+                Text { width: parent.width; elide: Text.ElideRight; text: en.sub; color: Theme.inkDim   // REV-04: con opacidad no llegaba a 4,5:1 en Grafito
                        font.family: Theme.font; font.pixelSize: 11; font.weight: 500; visible: text.length > 0 }
             }
             Text { visible: en.enabled; x: parent.width - 22; anchors.verticalCenter: parent.verticalCenter; text: "+"

@@ -275,3 +275,5 @@ Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para q
 - Antes (logs/recorrido_1280 y _1280b, 1280×720, 31 pantallas): 34 fallos distintos (tamaño 42, cortado 114, encimado 56, contraste 28 contados por pantalla). Ventanas: 0.
 - Después (logs/recorrido_1280c, 21 pantallas): solo quedaban A/B y un subtítulo (arreglados después) y el brillo del transporte (marcado adorno); logs/recorrido_1280d: Inicio, Arreglo y Mezclador sin fallos.
 - tests/test_native_ui.py 4/4; tests/test_themes.py + test_aspecto.py 13/13; tools/revisar_interfaz.py --solo vistas 6/6.
+
+- Temas (logs/recorrido_claro, _grafito): Claro 41 contraste («IA» 2,67:1), Grafito 33 (subtítulos 3,72:1). Tras arreglar: logs/recorrido_claro2 y _grafito2 sin fallos (el único caso en Claro era el aviso «Proyecto abierto» tapando una perilla durante la captura: el recorrido ahora lo quita antes de medir). test_native_ui 4/4.

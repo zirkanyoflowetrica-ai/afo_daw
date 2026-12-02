@@ -172,3 +172,7 @@ ElideTip (controls/ElideTip.qml): un texto que termina en «…» se lee entero 
 tiras, masters, instrumentos); inserts de la tira sin tapar las marcas IA; barra de estado: «sin guardar todavía» para un
 proyecto nunca guardado y sin avisar de cortes con el transporte parado; Inicio con acción principal (acento en el «+ Nuevo»
 que toca llenar o en «Volver al proyecto» si hay algo que retomar) y una lista vacía que dice cómo empezar.
+
+REV-04h/i: Efectos relee la cadena cuando un id ya no existe (el aviso «efecto inexistente» tras abrir otro proyecto); la marca IA
+usa inkOnAccent (en Claro era negro sobre azul) y los subtítulos del Navegador inkDim sin opacidad (Grafito). El recorrido cambia de tema
+con setTheme y quita el aviso pasajero antes de cada medida.
