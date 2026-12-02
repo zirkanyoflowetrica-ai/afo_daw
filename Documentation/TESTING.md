@@ -259,3 +259,9 @@ Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para q
   y al reproducir 4 s el Piano automatizado mueve 48 valores con tarjetas_creadas [18, 18] (ninguna rehecha). Capturas en logs/revision_sin_arreglo y logs/revision_con_arreglo.
 - --solo vistas (todas las vistas con la rueda común, solo las que se ven): 6/6 (Arreglo, página del Mezclador, tiras, inserts del master).
 - tests/test_navegacion.py: 4 pruebas con eventos de rueda reales.
+
+## REV-03 · 02-12-2026
+- tests/test_plantillas.py: 7/7 con los dos proyectos completos (balada y boom bap): misma cadena de efectos y valores, mezcla y colores; sin automatización; audio → voz vacía; sin audio grabado dentro; con notas; guardar/listar/abrir; compartir copiando la carpeta; nombre vacío o con signos.
+- tools/revisar_interfaz.py --solo plantillas (programa real): 16/16. Inicio › Plantillas abre la ventana; guardar, aparece en la lista, «Usar» da un proyecto nuevo sin archivo con las mismas pistas y cadenas; una canción nueva de la biblioteca queda en su carpeta.
+- Arreglado el bucle de enlace de ZonePage (contentHeight); repetida la prueba: 16/16 sin ninguna línea «Binding loop».
+- pytest test_plantillas + test_menus + test_project: 16 passed.

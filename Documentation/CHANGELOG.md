@@ -155,3 +155,9 @@ cortes durante la carga de un proyecto ya no se marcan en rojo.
 Ícono (REV-05): nuevo, dibujado en vector por tools/hacer_icono.py (barras de colores que forman una onda); reemplaza icon.ico, assets/icon/*.png y
 web/img/icon_32/256.png.
 Nueva herramienta: tools/revisar_interfaz.py (--solo nav|fx|vistas) recorre el programa real con eventos de ratón y rueda y deja capturas.
+
+## REV-03 · 02-12-2026 · Claude · Plantillas de proyecto
+Pedido del 9-11 que no se había hecho. app/allforone/plantillas.py guarda la forma de la sesión en templates/<nombre>/ (plantilla.json y
+.afo, con los archivos de instrumentos y efectos al lado); bridge: templateList, templateSave, templateLoad; Project.qml: newFromTemplate y
+saveTemplate; ventana modules/TemplateBox.qml; entradas en Archivo («Nuevo desde plantilla…», «Guardar como plantilla…») y botón
+«Plantillas» en Inicio. Una canción nueva de la biblioteca, aún vacía, recibe la plantilla y se guarda en su carpeta.

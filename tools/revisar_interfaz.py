@@ -27,7 +27,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "logs" / "revision"))
     ap.add_argument("--size", default="1280x760")
-    ap.add_argument("--solo", default="", help="nav, fx o vistas")
+    ap.add_argument("--solo", default="", help="nav, fx, vistas o plantillas")
     args = ap.parse_args()
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -306,6 +306,56 @@ def main() -> int:
                     if f.property("interactive"):
                         step(f"{view}: {name} no se arrastra con el fondo", False, "interactive true")
             step("Se probaron las vistas con algo que desplazar", len(tested) >= 4, len(tested), img=False)
+        if args.solo in ("", "plantillas"):
+            # REV-03: con cada proyecto completo de ejemplo, guardar su plantilla y empezar uno nuevo con ella
+            from allforone import plantillas
+            tdir = Path(tempfile.mkdtemp(prefix="afo_plantillas_"))
+            plantillas.folder = lambda: tdir           # nunca la carpeta templates de verdad
+            ejemplos = [("balada", afo),
+                        ("boom bap", ROOT / "ejemplos" / "Boom bap del productor (DEMO IA)" / "Boom bap del productor.afo")]
+            for label, path in ejemplos:
+                ev(f"project.open({json.dumps(str(path))})")
+                wait(8, lambda: not ev("project.loading"))
+                wait(1.0)
+                src = ev("tracks.map(function (t) { return [t.type, t.name, t.id] })")
+                fx_src = [len(ev(f"call('fxList', {t[2]}).chain || []") or []) if t[2] >= 0 else 0 for t in src]
+                ev("view = 'home'"); wait(0.5)
+                QTest.mouseClick(win, Qt.LeftButton, Qt.NoModifier, find("homeTemplates").mapToScene(QPointF(10, 10)).toPoint())
+                wait(0.8)
+                step(f"{label}: «Plantillas» de Inicio abre la ventana", ev("templateBox.opened") is True, None)
+                nm = "Plantilla " + label
+                r = ev(f"project.saveTemplate({json.dumps(nm)}, false, 'prueba')")
+                ev("templateBox.refresh()"); wait(0.3)
+                listed = [t["name"] for t in ev("templateBox.items")]
+                step(f"{label}: se guarda y aparece en la lista", bool(r) and nm in listed, {"pistas": r and r.get("tracks"), "lista": listed})
+                ev(f"templateBox.use(templateBox.items.filter(function (t) {{ return t.name === {json.dumps(nm)} }})[0])")
+                wait(6, lambda: not ev("project.loading"))
+                wait(1.0)
+                got = ev("tracks.map(function (t) { return [t.type, t.name, t.id] })")
+                fx_got = [len(ev(f"call('fxList', {t[2]}).chain || []") or []) if t[2] >= 0 else 0 for t in got]
+                want = [["voz" if t[0] in ("audio", "voz") else t[0], t[1]] for t in src if t[0] != "ia"]
+                step(f"{label}: el proyecto nuevo tiene las mismas pistas (audio → voz vacía)",
+                     [[t[0], t[1]] for t in got] == want, {"antes": len(src), "ahora": len(got)})
+                step(f"{label}: cada pista trae su cadena de efectos", fx_got == [f for f, t in zip(fx_src, src) if t[0] != "ia"],
+                     {"antes": fx_src, "ahora": fx_got})
+                empty = ev("tracks.filter(function (t) { return (t.type === 'voz' && t.len > 0) || (t.type === 'inst' && Object.keys(t.roll || {}).length) }).length")
+                step(f"{label}: sin lo grabado ni las notas", empty == 0, empty)
+                step(f"{label}: es un proyecto nuevo, sin archivo", ev("project.file") == "" and not ev("dirty"),
+                     {"file": ev("project.file"), "dirty": ev("dirty")})
+                step(f"{label}: queda en el Arreglo", ev("view") == "arrange", ev("view"))
+            # Canción nueva de la biblioteca, aún vacía: la plantilla entra en ella y se guarda en su carpeta
+            song = tdir / "Artista" / "Disco" / "Cancion X" / "Cancion X.afo"
+            song.parent.mkdir(parents=True)
+            ev(f"(function () {{ project.newLoose(); project.songTarget = {json.dumps(str(song))}; project.name = 'Cancion X'; "
+               f"project.where = {{ artist: 'Artista', release: 'Disco', song: 'Cancion X' }}; return true }})()")
+            wait(0.5)
+            ev("project.newFromTemplate('Plantilla balada')")
+            wait(6, lambda: not ev("project.loading"))
+            wait(0.5)
+            kept = ev("[project.songTarget, project.name, project.where.song]")
+            saved = ev("project.save(false)")
+            step("Canción nueva + plantilla: queda en la canción y se guarda en su carpeta",
+                 kept == [str(song), "Cancion X", "Cancion X"] and saved and song.is_file(), {"canción": kept, "guardada": song.is_file()})
     except Exception as e:  # noqa: BLE001 — se informa y se guarda lo hecho
         step("la revisión se detuvo", False, repr(e))
     finally:

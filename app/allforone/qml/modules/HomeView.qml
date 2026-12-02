@@ -260,6 +260,9 @@ Rectangle {
                             onClicked: root.studio.runAction("help.tutorial") }
                 NeoButton { text: "Abrir…"; fontSize: 12; padY: 4; tip: "Abrir un proyecto de cualquier carpeta (Ctrl+O)"
                             onClicked: { if (root.pj.open("")) root.studio.view = "arrange" } }
+                NeoButton { objectName: "homeTemplates"; text: "Plantillas"; fontSize: 12; padY: 4
+                            tip: "Empezar con las pistas, efectos y mezcla de otro proyecto"
+                            onClicked: root.studio.runAction("file.template") }
                 NeoButton { text: "Proyecto suelto"; fontSize: 12; padY: 4
                             tip: "Empezar sin artista ni canción (se guarda donde elijas)"
                             onClicked: { root.pj.newLoose(); root.studio.view = "arrange" } }

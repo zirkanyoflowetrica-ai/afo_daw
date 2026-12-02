@@ -15,9 +15,11 @@ MENUS = ("Archivo", "Editar", "Transporte", "Pista", "Clip", "Mezcla", "Scripts"
 _A = [
     # Archivo
     ("file.home", "Inicio: artistas y recientes", "Archivo", 1, "F4", "Vuelve a la pantalla de inicio con tus canciones"),
+    ("file.template", "Nuevo desde plantilla…", "Archivo", 1, "", "Empieza con las pistas, instrumentos, efectos, mezcla y masters de una plantilla"),
     ("file.open", "Abrir proyecto…", "Archivo", 1, "Ctrl+O", "Abre un proyecto de AllForOne (.afo) o de Ableton Live (.als)"),
     ("file.save", "Guardar", "Archivo", 2, "Ctrl+S", "Guarda el proyecto"),
     ("file.saveAs", "Guardar como…", "Archivo", 2, "Ctrl+Shift+S", "Guarda el proyecto con otro nombre"),
+    ("file.saveTemplate", "Guardar como plantilla…", "Archivo", 2, "", "Guarda la forma del proyecto (sin lo grabado) para empezar otros igual"),
     ("file.pack", "Guardar copia con todo…", "Archivo", 2, "", "Copia el proyecto y cada audio que usa en una carpeta, para llevarlo a otro equipo"),
     ("file.cloud", "Nube…", "Archivo", 2, "", "Sube versiones del proyecto a tu servicio de nube y abre las compartidas"),
     ("file.import", "Importar audio…", "Archivo", 3, "", "Añade archivos de audio como pistas nuevas"),

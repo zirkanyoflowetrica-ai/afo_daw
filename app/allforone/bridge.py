@@ -19,7 +19,7 @@ from pathlib import Path
 from PySide6.QtCore import QCoreApplication, QObject, QTimer, Signal, Slot
 from PySide6.QtWidgets import QFileDialog, QWidget
 
-from . import actions, audio_import, cloud, fx_presets, library, midi_edit, paths, project, recovery, themes
+from . import actions, audio_import, cloud, fx_presets, library, midi_edit, paths, plantillas, project, recovery, themes
 from .engine_host import EngineHost, fader_to_db
 from .history import History
 from .mixer_service import AUDIO_EXT, REF_LABEL, MixerService
@@ -1160,6 +1160,31 @@ class Bridge(QObject):
         from PySide6.QtGui import QDesktopServices
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(themes.folder())))
         return _ok(folder=str(themes.folder()))
+
+    # --- plantillas de proyecto (REV-03, plantillas.py): templates/<nombre>/ con plantilla.json ----
+    @Slot(result=str)
+    @_safe
+    def templateList(self) -> str:
+        return _ok(templates=plantillas.list_templates(), folder=str(plantillas.folder()))
+
+    @Slot(str, str, bool, str, result=str)
+    @_safe
+    def templateSave(self, doc_json: str, name: str, notes: bool, description: str) -> str:
+        """Guarda la forma del proyecto abierto como plantilla (sin lo grabado ni la automatización)."""
+        if (g := self._guard()):
+            return g
+        try:
+            return _ok(**plantillas.save(name, self._collect(doc_json), bool(notes), description))
+        except Exception as exc:
+            return _err(f"No se pudo guardar la plantilla: {exc}")
+
+    @Slot(str, result=str)
+    @_safe
+    def templateLoad(self, name: str) -> str:
+        try:
+            return _ok(doc=plantillas.load(name))
+        except Exception as exc:
+            return _err(f"No se pudo abrir la plantilla: {exc}")
 
     # --- órdenes (F1: menús, clic derecho y paleta Ctrl+K salen de actions.py) ----------
     @Slot(result=str)

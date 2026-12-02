@@ -87,3 +87,7 @@ solo las barras y la rueda. Donde la vista solo crece a lo ancho (Mezclador, cad
 para todas las vistas, para que se comporten igual.
 ## 02-12-2026 · REV-05 · Ícono propio en vector
 Barras de colores (las pistas) que forman una onda: «todos en uno». Se dibuja con tools/hacer_icono.py; ningún arte ajeno ni recoloreo.
+
+## 02-12-2026 · REV-03 · Una plantilla es la forma, no la canción
+Lleva pistas, sonidos, efectos, mezcla y masters; no lleva audio grabado ni automatización (son de una canción). Notas y ritmos, solo si
+se pide. Vive en templates/ junto a los temas, con su propio plantilla.json; no pisa otra del mismo nombre.

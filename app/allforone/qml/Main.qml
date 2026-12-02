@@ -336,6 +336,8 @@ Window {
         "file.saveAs": function () { pj.save(true) },
         "file.pack": function () { pj.pack("") },
         "file.cloud": function () { cloudBox.open() },
+        "file.template": function () { templateBox.show(false) },
+        "file.saveTemplate": function () { templateBox.show(true) },
         "file.exportAls": function () { pj.exportAls("") },
         "file.import": function () { importAudio() },
         "file.export": function () { exportMix() },
@@ -1562,6 +1564,7 @@ Window {
     MissingBox { id: missBox; objectName: "missingBox"; studio: win }
     readonly property var missingBox: missBox
     CloudBox { id: cloudBox; objectName: "cloudBox"; studio: win }
+    TemplateBox { id: templateBox; objectName: "templateBox"; studio: win }
     readonly property var cloudView: cloudBox
     AbletonBox { id: alsBox; objectName: "alsBox"; studio: win }
     readonly property var abletonBox: alsBox

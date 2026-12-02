@@ -33,15 +33,9 @@ Item {
         PanWheel {}
         B.ScrollBar.vertical: ViewBar { id: zvBar }
         B.ScrollBar.horizontal: ViewBar {}
-        // la barra no tapa nada: cuando se ve, el contenido deja su ancho libre
-        Item { id: content; width: Math.max(flick.width - (zvBar.visible ? zvBar.width : 0), root.minWidth); height: childrenRect.height }
-    }
-    Rectangle {
-        visible: flick.contentHeight > flick.height + 1
-        x: parent.width - 7; width: 4; radius: 2
-        y: flick.y + flick.visibleArea.yPosition * flick.height
-        height: Math.max(24, flick.visibleArea.heightRatio * flick.height)
-        color: Theme.ink; opacity: 0.35
+        // la barra no tapa nada: el contenido le deja siempre su ancho (si dependiera de si se ve, el alto
+        // cambiaría con el ancho y la barra con el alto: un bucle)
+        Item { id: content; width: Math.max(flick.width - zvBar.implicitWidth, root.minWidth); height: childrenRect.height }
     }
     Rectangle {
         visible: flick.contentWidth > flick.width + 1
