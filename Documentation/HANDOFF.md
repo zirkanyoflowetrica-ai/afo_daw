@@ -100,3 +100,7 @@ Falta, con confirmación: limpiar e instalar de cero, subir los commits y public
 ## 01-12-2026 · Claude · Instalado de cero
 El usuario prueba el programa recién instalado. Sus datos y modelos están en `E:/AFO_copia_datos` (devolver con Move-Item a `E:/AFO/EXE`).
 Pendiente su visto bueno: subir los commits y publicar. El acceso «AF Hub» del escritorio es el de Training M 0.2.1 (no se tocó).
+
+## 01-12-2026 · Claude · Datos devueltos
+`datos` (114 archivos, 1,3 GB) y `modelos` (8 archivos, 12 GB) vuelven a `E:/AFO/EXE` con los mismos archivos y bytes; el paquete Calidad
+está completo y la canción del usuario se encuentra. En `E:/AFO_copia_datos` quedan `prueba_cancion` y los restos de la autoprueba.
