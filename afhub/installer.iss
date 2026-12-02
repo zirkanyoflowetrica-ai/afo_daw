@@ -1,7 +1,7 @@
 [Setup]
 AppId={{F984FA05-9400-4EBA-9B61-81A0E0D62026}
 AppName=AF Hub
-AppVersion=0.5.0
+AppVersion=0.5.1
 AppPublisher=AllForOne
 VersionInfoDescription=Tu biblioteca musical · Cantoria y AllForOne
 DefaultDirName={localappdata}\Programs\AF Hub
@@ -21,7 +21,7 @@ UninstallDisplayIcon={app}\AFHub.exe
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\release
-OutputBaseFilename=AFHub-0.5.0-Setup
+OutputBaseFilename=AFHub-0.5.1-Setup
 Compression=lzma2/fast
 SolidCompression=no
 LicenseFile=..\LICENSE
@@ -38,7 +38,7 @@ es.FinishedLabel=AF Hub se ha instalado. Abre tu biblioteca para empezar a canta
 Name: "desktopicon"; Description: "Añadir AF Hub al escritorio"; GroupDescription: "Accesos directos:"; Flags: unchecked
 [Files]
 Source: "..\AFHub.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\Programs\AFHub-0.5.0\*"; DestDir: "{app}\Programs\AFHub-0.5.0"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "..\Programs\AFHub-0.5.1\*"; DestDir: "{app}\Programs\AFHub-0.5.1"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "..\HubCatalog\*"; DestDir: "{app}\HubCatalog"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "..\HubPackages\*"; DestDir: "{app}\HubPackages"; Flags: ignoreversion nocompression
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion

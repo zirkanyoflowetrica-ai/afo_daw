@@ -8,7 +8,7 @@ HERE = Path(__file__).resolve().parent
 BASE = "https://zirkanyoflowetrica-ai.github.io/afo_daw/"      # al usar un dominio propio, se cambia solo aquí
 REPO = "https://github.com/zirkanyoflowetrica-ai/afo_daw"
 DOWNLOAD = REPO + "/releases"
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 DATE = "2026-12-01"
 
 ES = dict(
