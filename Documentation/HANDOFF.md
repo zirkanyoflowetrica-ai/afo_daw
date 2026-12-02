@@ -104,3 +104,6 @@ Pendiente su visto bueno: subir los commits y publicar. El acceso «AF Hub» del
 ## 01-12-2026 · Claude · Datos devueltos
 `datos` (114 archivos, 1,3 GB) y `modelos` (8 archivos, 12 GB) vuelven a `E:/AFO/EXE` con los mismos archivos y bytes; el paquete Calidad
 está completo y la canción del usuario se encuentra. En `E:/AFO_copia_datos` quedan `prueba_cancion` y los restos de la autoprueba.
+
+## 01-12-2026 · FIX-MENU
+Los menús desplegables salían sin texto en 0.4.0 (relleno del estilo en filas de 22 px). Arreglado en Select.qml, con prueba en tests/test_menus.py, y copiado al programa instalado. El instalador 0.4.0 de release/ todavía lleva el fallo: hay que reempaquetar antes de subir la release (0.4.1) o subirlo sabiendo el fallo.

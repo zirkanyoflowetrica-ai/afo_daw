@@ -235,3 +235,8 @@ bytes; borrados el programa viejo, AF Hub 0.4/0.5, sus restos en AppData y los i
 en silencio: AllForOne en `E:/AFO/EXE`, AF Hub en AppData. Autoprueba del programa instalado sin datos ni modelos: 232 de 232, código 0.
 Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para que la primera apertura sea la de un equipo nuevo.
 **Pendiente:** la prueba del usuario y devolver `datos` y `modelos` cuando lo pida.
+
+## FIX-MENU · 01-12-2026
+- `pytest tests/test_menus.py`: 1 passed con el arreglo; 1 failed con el Select.qml de v0.4.0-beta (se comprobó retirando el arreglo un momento).
+- La misma comprobación contra E:\AFO\EXEllforone\qml\controls: correcta tras copiar el archivo.
+- Captura antes/después: logs/menu_antes.png, logs/menu_despues.png.

@@ -52,17 +52,20 @@ B.ComboBox {
             ctx.beginPath(); ctx.moveTo(0.5, 0.5); ctx.lineTo(4.5, 5); ctx.lineTo(8.5, 0.5); ctx.stroke()
         }
     }
+    // El relleno vertical del estilo (12 px) no cabe en una fila de 22: dejaba el texto con altura 0 y el menú en blanco
     delegate: B.ItemDelegate {
+        id: row
         required property int index
         required property var modelData
         width: root.popup.width
         height: Math.max(22, root.fontSize * 1.6)
+        leftPadding: root.padX; rightPadding: root.padX; topPadding: 0; bottomPadding: 0
         highlighted: root.highlightedIndex === index
         contentItem: Text {
-            text: parent.modelData; font: root.font; elide: Text.ElideRight
-            color: parent.highlighted ? Theme.inkOnAccent : Theme.ink; verticalAlignment: Text.AlignVCenter
+            text: String(row.modelData); font: root.font; elide: Text.ElideRight
+            color: row.highlighted ? Theme.inkOnAccent : Theme.ink; verticalAlignment: Text.AlignVCenter
         }
-        background: Rectangle { color: parent.highlighted ? Theme.accent : Theme.input }
+        background: Rectangle { color: row.highlighted ? Theme.accent : Theme.input }
     }
     popup.background: Rectangle { color: Theme.input; border.width: 1; border.color: Theme.line }
     HoverHandler { id: hov }

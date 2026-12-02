@@ -124,3 +124,9 @@ perillas nacen en el cero cuando suben y bajan; Mayús = fino, doble clic = fáb
 Página en español e inglés (`web/`, se genera con `python web/build.py`) con capturas reales del programa; el selector de color cambia la captura
 y la página. Metadatos para buscadores y redes, mapa del sitio y una acción de GitHub que solo publica a mano. Plan de lanzamiento, textos y sitios
 en `docs/LANZAMIENTO.md`.
+
+## FIX-MENU · 01-12-2026 · Claude · Menús desplegables sin texto
+Síntoma (captura del usuario, programa instalado 0.4.0): al abrir cualquier menú desplegable (aspecto, modo de automatización, etc.) las filas salían vacías.
+Causa: en `controls/Select.qml` cada fila mide 22 px y el estilo Basic le pone 12 px de relleno arriba y abajo: el texto quedaba con altura 0.
+Arreglo: relleno vertical 0 y la fila se nombra a sí misma (`id: row`). Lo usan todos los menús desplegables, así que se arreglan todos a la vez.
+Prueba nueva: tests/test_menus.py (falla sin el arreglo, pasa con él). El archivo corregido se copió al programa instalado en E:\AFO\EXE (el anterior se guardó en logs/Select_instalado_0.4.0.qml).
