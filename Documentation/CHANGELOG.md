@@ -129,4 +129,4 @@ en `docs/LANZAMIENTO.md`.
 Síntoma (captura del usuario, programa instalado 0.4.0): al abrir cualquier menú desplegable (aspecto, modo de automatización, etc.) las filas salían vacías.
 Causa: en `controls/Select.qml` cada fila mide 22 px y el estilo Basic le pone 12 px de relleno arriba y abajo: el texto quedaba con altura 0.
 Arreglo: relleno vertical 0 y la fila se nombra a sí misma (`id: row`). Lo usan todos los menús desplegables, así que se arreglan todos a la vez.
-Prueba nueva: tests/test_menus.py (falla sin el arreglo, pasa con él). El archivo corregido se copió al programa instalado en E:\AFO\EXE (el anterior se guardó en logs/Select_instalado_0.4.0.qml).
+Prueba nueva: tests/test_menus.py (falla sin el arreglo, pasa con él). El archivo corregido se copió al programa instalado en E:/AFO/EXE (el anterior se guardó en logs/Select_instalado_0.4.0.qml).
