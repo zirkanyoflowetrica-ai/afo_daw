@@ -277,3 +277,10 @@ Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para q
 - tests/test_native_ui.py 4/4; tests/test_themes.py + test_aspecto.py 13/13; tools/revisar_interfaz.py --solo vistas 6/6.
 
 - Temas (logs/recorrido_claro, _grafito): Claro 41 contraste («IA» 2,67:1), Grafito 33 (subtítulos 3,72:1). Tras arreglar: logs/recorrido_claro2 y _grafito2 sin fallos (el único caso en Claro era el aviso «Proyecto abierto» tapando una perilla durante la captura: el recorrido ahora lo quita antes de medir). test_native_ui 4/4.
+
+## REV-04 · teclado y Mezclador a 720 px · 02-12-2026
+- Recorrido con teclado antes (logs/recorrido_04g): Arreglo 249 paradas, 141 fuera de vista y 10 «sin marca» (la herramienta miraba ±4 px y el anillo de NeoButton está a 5); Mezclador 247, 131 fuera de vista.
+- Con revealItem (logs/recorrido_tecla2): Arreglo 2 fuera de vista (S/M del Inspector, fallo real de alto), Mezclador 0. Tras el arreglo del medidor y Ctrl+Tab (logs/recorrido_tecla3): Arreglo 189 paradas y Mezclador 247, sin fallos; Ctrl+Tab pasa por las 7 zonas en las dos vistas.
+- logs/recorrido_04g: los 9 modos del Editor y el Mezclador sin fallos (el Mezclador con el Editor plegado solo: vistas dice «sobra» vertical 0).
+- La corrida Claro dada por limpia en REV-04i tenía 1 contraste bajo el aviso: el cierre del aviso en la herramienta era una orden JS inválida y nunca se probó. Corregido; logs/recorrido_claro3: Arreglo y Mezclador sin fallos.
+- tests/test_native_ui.py 4/4 (dos veces); tools/revisar_interfaz.py --solo vistas 6/6.

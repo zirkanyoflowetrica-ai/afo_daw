@@ -176,3 +176,13 @@ que toca llenar o en «Volver al proyecto» si hay algo que retomar) y una lista
 REV-04h/i: Efectos relee la cadena cuando un id ya no existe (el aviso «efecto inexistente» tras abrir otro proyecto); la marca IA
 usa inkOnAccent (en Claro era negro sobre azul) y los subtítulos del Navegador inkDim sin opacidad (Grafito). El recorrido cambia de tema
 con setTheme y quita el aviso pasajero antes de cada medida.
+
+## REV-04 · 02-12-2026 · Claude · Mezclador a 720 px y recorrido con teclado
+REV-04g: con la ventana baja (cuerpo < 700 px) el Editor se pliega solo al entrar en el Mezclador y vuelve como estaba al salir;
+si la persona lo abre ahí (Ctrl+E, doble clic en un insert) se respeta. El diseño guardado conserva el estado elegido, no el automático.
+REV-04j: el foco con Tab desplaza cada lista que lo contiene lo justo para enseñarlo (Main.qml revealItem); el medidor del
+Inspector toma el alto del fader y no el de su fila (la fila crecía a 271 px y dejaba S/M fuera de la caja, tampoco a ratón).
+REV-04k: Ctrl+Tab / Ctrl+Shift+Tab (Ver › Ir a la zona siguiente/anterior) saltan entre menús, barra, Inspector, vista,
+Navegador, Editor y estado. El recorrido (tools/recorrido_interfaz.py --solo teclado) pulsa Tab como una persona y mide en cada
+parada si se ve, si tiene marca de foco y nombre, y que Ctrl+Tab recorra las zonas. Las teclas del piano roll se marcan como
+recorte de desplazamiento (scrollClip): una fila a medias en el borde es normal.

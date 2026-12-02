@@ -40,7 +40,19 @@ Window {
             if (sq.recording || sq.midiRec) runAction("transport.record")
             else if (playing) runAction("transport.play")
         }
+        foldForMixer()
         if (!loading) saveLayout()
+    }
+    // REV-04g: con la ventana baja el Mezclador y el Editor no caben juntos (faders bajo el borde).
+    // Al entrar en el Mezclador el Editor se pliega solo y al salir vuelve como estaba; si la persona
+    // lo abre ahí (Ctrl+E, doble clic en un insert), se respeta y no se vuelve a tocar.
+    property bool detAutoFolded: false
+    property bool detFolding: false
+    function foldForMixer() {
+        detFolding = true
+        if (view === "mixer" && bodyH < 700 && !detZ.folded) { detZ.folded = true; detAutoFolded = true }
+        else if (view !== "mixer" && detAutoFolded) { detZ.folded = false; detAutoFolded = false }
+        detFolding = false
     }
     QtObject { id: lu; function clamp(v, a, b) { return Math.max(a, Math.min(b, v)) } }
     // Doble flujo: el Arreglo (línea de tiempo) en una ventana aparte, para un segundo monitor, y el
@@ -431,6 +443,8 @@ Window {
         "help.tutorial": function () { if (view === "home") view = "arrange"; tut.load(); goTo("learn") },
         "help.example": function () { tut.openExample() },
         "view.tabFocus": function () { tabFocus = !tabFocus; saveLayout(); toast(tabFocus ? "Tab recorre los controles" : "Tab cambia de vista") },
+        "view.zoneNext": function () { focusZone(1) },
+        "view.zonePrev": function () { focusZone(-1) },
         "view.palette": function () { palette.open() },
         "script.folder": function () { call("scriptsFolder") },
         "script.reload": function () { loadActions(); toast(actionsOf("Scripts").length - 2 + " script(s) en el menú Scripts") }
@@ -1135,7 +1149,7 @@ Window {
     // ---------------- diseño guardado ----------------
     function saveLayout() {
         layoutStore.save(JSON.stringify({ v: layoutVersion, theme: Theme.name, view: view === "home" ? "arrange" : view, look2: 3, tabFocus: tabFocus, keys: ownKeys, detailH: detailH,
-                                          fold: { nav: navZ.folded, insp: inspZ.folded, detail: detZ.folded },
+                                          fold: { nav: navZ.folded, insp: inspZ.folded, detail: detZ.folded && !detAutoFolded },
                                           tab: { nav: navZ.current, insp: inspZ.current, detail: detZ.current }, backdrop: backdrop, look: look }))
     }
     // Versión de la distribución: un diseño guardado de otra versión no se aplica; solo
@@ -1594,6 +1608,28 @@ Window {
         for (var i = 0; i < it.children.length; i++) { var r = it.children[i].visible ? findNamed(it.children[i], name) : null; if (r) return r }
         return null
     }
+    // REV-04: con Tab el foco puede caer en un control que su lista tiene fuera de la vista (una pista
+    // más abajo, un efecto a la derecha): cada lista que lo contiene se desplaza lo justo para enseñarlo.
+    onActiveFocusItemChanged: if (activeFocusItem) revealItem(activeFocusItem)
+    function revealItem(it) {
+        var pad = 8
+        for (var p = it.parent; p; p = p.parent) {
+            if (p.contentY === undefined || !p.contentItem || p.flickableDirection === undefined) continue
+            var r = it.mapToItem(p.contentItem, 0, 0, it.width, it.height)
+            if (p.contentHeight > p.height + 1) {
+                var y = p.contentY
+                if (r.y < y + pad) y = r.y - pad
+                else if (r.y + r.height > y + p.height - pad) y = Math.min(r.y - pad, r.y + r.height - p.height + pad)
+                p.contentY = Math.max(p.originY, Math.min(p.originY + p.contentHeight - p.height, y))
+            }
+            if (p.contentWidth > p.width + 1) {
+                var x = p.contentX
+                if (r.x < x + pad) x = r.x - pad
+                else if (r.x + r.width > x + p.width - pad) x = Math.min(r.x - pad, r.x + r.width - p.width + pad)
+                p.contentX = Math.max(p.originX, Math.min(p.originX + p.contentWidth - p.width, x))
+            }
+        }
+    }
     function pointAt(name) {
         var it = findNamed(win.contentItem, name)
         if (!it) { toast("Ese control no está a la vista ahora"); return false }
@@ -2012,7 +2048,7 @@ Window {
             fx: ["Efectos", "La cadena de efectos de la pista elegida o del master, en el orden de la señal. Arrastra una tarjeta para cambiar el orden; A/B compara dos ajustes; el «?» de cada efecto explica qué hace. Los efectos se añaden desde Navegador › Efectos."],
             tono: ["Tono", "<b>Editor de tono (AF-64)</b>: las notas de la toma, una a una. Muévelas en semitonos o cents, enderézalas (quita vibrato y deriva) o llévalas a la escala; «Aplicar» escribe una copia que la pista usa con los mismos clips (Ctrl+Z vuelve). El tiempo no cambia. Clic derecho en un clip › Editar tono lo abre aquí."]
         })
-        onFoldedChanged: if (!win.loading) win.saveLayout()
+        onFoldedChanged: { if (!win.detFolding) win.detAutoFolded = false; if (!win.loading) win.saveLayout() }
         onPicked: if (!win.loading) win.saveLayout()
         Rectangle {                                 // asa para cambiar el alto (solo lo cambia el usuario)
             parent: detZ
@@ -2191,6 +2227,27 @@ Window {
     readonly property bool typing: !!activeFocusItem && activeFocusItem.cursorPosition !== undefined
     property bool tabFocus: savedLayout.tabFocus === true                   // ALFA-14: Tab recorre los controles en vez de cambiar de vista
     Shortcut { sequence: "Tab"; enabled: win.std("view.toggle") && !win.tabFocus && !win.typing && !win.dualWindow && win.view !== "home"; onActivated: win.view = win.view === "mixer" ? "arrange" : "mixer" }
+    // REV-04k: una vuelta con Tab son ~200 paradas; Ctrl+Tab salta de zona en zona como en un DAW profesional
+    Shortcut { sequence: "Ctrl+Tab"; enabled: win.std("view.zoneNext") && !win.atHome; onActivated: win.focusZone(1) }
+    Shortcut { sequence: "Ctrl+Shift+Tab"; enabled: win.std("view.zonePrev") && !win.atHome; onActivated: win.focusZone(-1) }
+    function firstFocusable(it) {
+        if (!it || !it.visible || !it.enabled || it.width <= 0 || it.height <= 0) return null
+        if (it.activeFocusOnTab) return it
+        for (var i = 0; i < it.children.length; i++) { var f = firstFocusable(it.children[i]); if (f) return f }
+        return null
+    }
+    function focusZone(step) {
+        var zones = [menuBar, header, inspZ, mainArea, navZ, detZ, statusBar]
+        var cur = -1
+        for (var it = activeFocusItem; it && cur < 0; it = it.parent) cur = zones.indexOf(it)
+        if (cur < 0) cur = step > 0 ? -1 : 0
+        for (var k = 1; k <= zones.length; k++) {
+            var z = zones[(cur + step * k + zones.length * 2) % zones.length]
+            var f = firstFocusable(z)
+            if (f) { f.forceActiveFocus(Qt.TabFocusReason); return true }
+        }
+        return false
+    }
     Shortcut { sequence: "Ctrl+B"; enabled: win.std("view.nav"); onActivated: navZ.folded = !navZ.folded }
     Shortcut { sequence: "Ctrl+I"; enabled: win.std("view.insp"); onActivated: inspZ.folded = !inspZ.folded }
     Shortcut { sequence: "Ctrl+E"; enabled: win.std("view.detail"); onActivated: detZ.folded = !detZ.folded }

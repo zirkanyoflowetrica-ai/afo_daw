@@ -135,3 +135,9 @@ Siguiente: REV-04 revisión a fondo.
 - Hechas REV-04a–f (tablero). Siguen: REV-04g (Mezclador/Efectos apretados a 720 px de alto con el Editor abierto), REV-04h (aviso
   «efecto inexistente»), recorrido con teclado (Tab) y en los temas Claro y Grafito, y a 1920×1080.
 - Nada empaquetado ni instalado en E:\AFO\EXE todavía; commits sin subir.
+
+## REV-04 · 02-12-2026 · Claude · Mezclador a 720 px y teclado
+- Hechas REV-04g (Editor plegado solo en el Mezclador con la ventana baja), 04j (Tab desplaza hasta el control; S/M del Inspector
+  dentro de su caja), 04k (Ctrl+Tab entre zonas), 04l (la herramienta no cerraba bien el aviso; Claro repetido sin fallos).
+- Nada subido ni empaquetado; E:\AFO\EXE sigue en REV-03.
+Siguiente: REV-04 a 1920×1080 y reempaquetar con OK. Esperan al usuario: REV-07, REV-08, REV-09; REV-10 (ASIO4ALL 8000 Hz).

@@ -88,12 +88,12 @@ Column {
                        font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
-                    Fader { objectName: "inspVol"; height: Math.max(120, left.height - 16 - 24 - 18 - 16 - 26 - 4 * 6)
+                    Fader { id: inspFader; objectName: "inspVol"; height: Math.max(120, left.height - 16 - 24 - 18 - 16 - 26 - 4 * 6)
                             value: root.track && root.track.vol !== undefined ? root.track.vol : 70
                             tip: "Volumen de " + (root.track ? root.track.name : "")
                             onMoved: function (v) { root.studio.setTrackMixUid(root.track.uid, v, root.track.pan) }
                             onReleased: root.studio.trackRelease(root.track.uid) }
-                    StereoMeter { height: parent.height; color2: root.cc
+                    StereoMeter { height: inspFader.height; color2: root.cc
                                   l: root.studio && root.studio.playing ? MD.dbToPct(root.studio.meterMode === "dB" ? root.lr[0] : root.val) : 0
                                   r: root.studio && root.studio.playing ? MD.dbToPct(root.studio.meterMode === "dB" ? root.lr[1] : root.val) : 0 }
                 }

@@ -133,6 +133,7 @@ Rectangle {
         }
     }
     Item {                                      // teclas: los nombres de las alturas visibles
+        objectName: "scrollClip"                // se desplaza con la rejilla: una fila a medias en el borde es normal
         x: 1; y: 1; width: root.keysW - 1; height: flick.height; clip: true
         Repeater {
             model: Math.ceil(flick.height / root.rowH) + 1

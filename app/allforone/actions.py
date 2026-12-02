@@ -115,6 +115,8 @@ _A = [
     ("view.themeGrafito", "Tema Grafito", "Ver", 4, "", "Gris medio, mismos colores"),
     ("view.themeClaro", "Tema Claro", "Ver", 4, "", "Fondo claro, mismos colores"),
     ("view.tabFocus", "Moverse con Tab por los controles", "Ver", 5, "", "Tab pasa de un control a otro e Intro lo pulsa; apagado, Tab cambia de vista"),
+    ("view.zoneNext", "Ir a la zona siguiente", "Ver", 5, "Ctrl+Tab", "Lleva el foco al primer control de la zona siguiente: menús, barra, Inspector, vista, Navegador, Editor, estado"),
+    ("view.zonePrev", "Ir a la zona anterior", "Ver", 5, "Ctrl+Shift+Tab", "Lo mismo hacia atrás"),
     ("view.palette", "Buscar una orden…", "Ver", 5, "Ctrl+K", "Escribe lo que quieres hacer y pulsa Intro"),
     # Ayuda
     ("help.tutorial", "Tutorial: tu primera canción", "Ayuda", 1, "F1", "De cero a una canción con voz, mezclada y masterizada, paso a paso"),

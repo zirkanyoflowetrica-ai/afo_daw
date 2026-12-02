@@ -51,7 +51,7 @@ def main() -> int:
     ap.add_argument("--out", default=str(ROOT / "logs" / "recorrido"))
     ap.add_argument("--size", default="1280x720")
     ap.add_argument("--tema", default="")
-    ap.add_argument("--solo", default="", help="home, arreglo, paneles, detalle, mezclador, ventanas (separados por coma)")
+    ap.add_argument("--solo", default="", help="home, arreglo, paneles, detalle, mezclador, teclado, ventanas (separados por coma)")
     args = ap.parse_args()
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -104,6 +104,12 @@ def main() -> int:
         v = e.evaluate()
         return v[0] if isinstance(v, tuple) else v
 
+    def ev_on(it, prop):
+        """Una propiedad adjunta (Accessible.name) del elemento, como texto."""
+        e = QQmlExpression(QQmlEngine.contextForObject(it) or QQmlEngine.contextForObject(win), it, f"String({prop} || '')")
+        v = e.evaluate()
+        return (v[0] if isinstance(v, tuple) else v) or ""
+
     def cls(it):
         return it.metaObject().className()
 
@@ -124,7 +130,7 @@ def main() -> int:
             op *= p.opacity()
             if p.clip():
                 q = r.intersected(srect(p))
-                if q != r and base(p) in SCROLLERS:
+                if q != r and (base(p) in SCROLLERS or p.objectName() == "scrollClip"):
                     by_scroll = True
                 r = q
             p = p.parentItem()
@@ -227,7 +233,7 @@ def main() -> int:
         return False
 
     def audit(name, root=None, note=""):
-        ev("toastTimer.stop(); toastBox.opacity = 0")     # el aviso pasajero tapa a medias lo de debajo: se mide sin él
+        ev("(function () { toastTimer.stop(); toastBox.opacity = 0; return true })()")     # el aviso pasajero tapa a medias lo de debajo: se mide sin él
         wait(0.6)
         img = win.grabWindow().convertToFormat(QImage.Format_RGB32)
         a = np.frombuffer(img.constBits(), np.uint8).reshape(img.height(), img.bytesPerLine() // 4, 4)[:, :img.width(), :3][:, :, ::-1]
@@ -413,6 +419,71 @@ def main() -> int:
             ev("view = 'mixer'")
             audit("Mezclador")
             ev("view = 'arrange'")
+        if want("teclado"):
+            # REV-04: con «Tab recorre los controles» encendido, Tab de control en control como una persona
+            # sin ratón: cada parada debe verse (marca de foco), estar a la vista y tener nombre; Tab no
+            # puede quedarse quieto ni dar vueltas en un rincón.
+            from PySide6.QtTest import QTest
+            ev("(function () { tabFocus = true; detZ.folded = false; return true })()")
+            for vista in ("arrange", "mixer"):
+                ev(f"view = '{vista}'")
+                ev("(function () { toastTimer.stop(); toastBox.opacity = 0; return true })()")
+                wait(0.8)
+                win.contentItem().forceActiveFocus()
+                stops, issues, seen = [], [], {}
+                prev = win.grabWindow().convertToFormat(QImage.Format_RGB32)
+                for n in range(260):
+                    QTest.keyClick(win, Qt.Key_Tab)
+                    wait(0.12)
+                    it = win.activeFocusItem()
+                    if it is None:
+                        issues.append({"tipo": "sin foco", "paso": n})
+                        continue
+                    k_ = key(it)
+                    if k_ in seen:
+                        break                                   # dio la vuelta entera
+                    seen[k_] = n
+                    r, op = shown_rect(it)
+                    full = srect(it)
+                    name_ = ev_on(it, "Accessible.name") or plain(it.property("text") or "")
+                    cur = win.grabWindow().convertToFormat(QImage.Format_RGB32)
+                    g = full.adjusted(-8, -8, 8, 8).intersected(QRectF(0, 0, W, H)).toRect()
+                    changed = g.width() > 0 and g.height() > 0 and cur.copy(g) != prev.copy(g)
+                    prev = cur
+                    st = {"paso": n, "elemento": it.objectName() or cls(it).split("_QML")[0], "nombre": name_[:60],
+                          "caja": [round(full.x()), round(full.y()), round(full.width()), round(full.height())]}
+                    stops.append(st)
+                    if r.width() < 2 or r.height() < 2 or op < 0.05:
+                        issues.append(dict(st, tipo="fuera de vista"))
+                    elif not changed:
+                        issues.append(dict(st, tipo="sin marca de foco"))
+                    if not name_:
+                        issues.append(dict(st, tipo="sin nombre"))
+                # Ctrl+Tab: de zona en zona; cada salto cae en una zona nueva, a la vista
+                jumps = []
+                for n in range(7):
+                    QTest.keyClick(win, Qt.Key_Tab, Qt.ControlModifier)
+                    wait(0.15)
+                    it = win.activeFocusItem()
+                    zona = ev("(function () { var zs = [menuBar, header, inspZ, mainArea, navZ, detZ, statusBar],"
+                              " ns = ['menús', 'barra', 'Inspector', 'vista', 'Navegador', 'Editor', 'estado'];"
+                              " for (var p = activeFocusItem; p; p = p.parent) { var i = zs.indexOf(p); if (i >= 0) return ns[i] }"
+                              " return '' })()")
+                    r, op = shown_rect(it) if it is not None else (QRectF(), 0)
+                    jumps.append({"zona": zona, "nombre": (ev_on(it, "Accessible.name") if it is not None else "")[:40]})
+                    if it is None or r.width() < 2 or r.height() < 2:
+                        issues.append({"tipo": "Ctrl+Tab fuera de vista", "paso": n, "zona": zona})
+                zs_ = [j["zona"] for j in jumps]
+                if len(set(zs_)) < 5:
+                    issues.append({"tipo": "Ctrl+Tab no recorre las zonas", "zonas": zs_})
+                ev("(function () { toastTimer.stop(); toastBox.opacity = 0; return true })()")
+                cnt = {}
+                for i_ in issues:
+                    cnt[i_["tipo"]] = cnt.get(i_["tipo"], 0) + 1
+                titulo = f"Teclado · {'Arreglo' if vista == 'arrange' else 'Mezclador'}"
+                screens.append({"pantalla": titulo, "paradas": len(stops), "fallos": cnt, "lista": issues, "orden": stops, "zonas": jumps})
+                print(f"   {titulo}: {len(stops)} paradas · " + (", ".join(f"{a_} {b}" for a_, b in cnt.items()) or "sin fallos"), flush=True)
+            ev("(function () { tabFocus = false; view = 'arrange'; return true })()")
         if want("ventanas"):
             first = ev("tracks.length ? tracks[0].uid || '' : ''")
             boxes = [("Audio", "audioSettings", "audioSettings.show()"),
