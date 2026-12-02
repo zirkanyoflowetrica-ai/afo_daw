@@ -186,3 +186,8 @@ REV-04k: Ctrl+Tab / Ctrl+Shift+Tab (Ver › Ir a la zona siguiente/anterior) sal
 Navegador, Editor y estado. El recorrido (tools/recorrido_interfaz.py --solo teclado) pulsa Tab como una persona y mide en cada
 parada si se ve, si tiene marca de foco y nombre, y que Ctrl+Tab recorra las zonas. Las teclas del piano roll se marcan como
 recorte de desplazamiento (scrollClip): una fila a medias en el borde es normal.
+
+## REV-04m · 02-12-2026 · Claude · pasada a 1920×1080
+Archivos: el nombre de cada audio se lee entero al pasar el ratón (ElideTip); la etiqueta de tipo de la tira del Mezclador
+muestra el tipo completo al pasar; el rótulo «VU» sube por encima del eje de la aguja. tools/recorrido_interfaz.py mide con el
+tamaño que la ventana tiene de verdad (Windows la recorta si no cabe con el marco) y el recorrido con teclado llega a 400 pasos.

@@ -141,3 +141,8 @@ Siguiente: REV-04 revisión a fondo.
   dentro de su caja), 04k (Ctrl+Tab entre zonas), 04l (la herramienta no cerraba bien el aviso; Claro repetido sin fallos).
 - Nada subido ni empaquetado; E:\AFO\EXE sigue en REV-03.
 Siguiente: REV-04 a 1920×1080 y reempaquetar con OK. Esperan al usuario: REV-07, REV-08, REV-09; REV-10 (ASIO4ALL 8000 Hz).
+
+## REV-04 terminada · 02-12-2026 · Claude
+- REV-04m: pasada a 1920×1080 (33 pantallas, teclado y ventanas) sin fallos tras arreglar Archivos, la etiqueta de tipo de la tira y VU.
+- Nada subido ni empaquetado; E:\AFO\EXE sigue en REV-03.
+Siguiente: reempaquetar con OK. Esperan al usuario: REV-07, REV-08, REV-09; REV-10 (ASIO4ALL 8000 Hz).

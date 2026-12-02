@@ -102,7 +102,7 @@ Column {
                                 width: parent.nameW; spacing: 4; anchors.verticalCenter: parent.verticalCenter
                                 Text { id: nm; width: Math.min(implicitWidth, parent.width - (conv.visible ? conv.width + 4 : 0))
                                        text: stem.modelData.name; elide: Text.ElideRight
-                                       color: Theme.screenInk; font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
+                                       color: Theme.screenInk; font.family: Theme.font; font.pixelSize: 13; font.weight: 700; ElideTip {} }
                                 Rectangle { id: conv; visible: !!stem.modelData.note; width: ct.implicitWidth + 8; height: 12
                                             anchors.verticalCenter: parent.verticalCenter; color: Theme.lcd
                                             Text { id: ct; anchors.centerIn: parent; text: "conv."; color: Theme.inkOnColor

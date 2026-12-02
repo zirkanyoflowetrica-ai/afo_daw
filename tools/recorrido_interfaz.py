@@ -158,6 +158,9 @@ def main() -> int:
         cw = min(it.property("contentWidth") or it.width(), it.width()) if cls(it) == "QQuickText" else it.width()
         ch = min(it.property("contentHeight") or it.height(), it.height()) if cls(it) == "QQuickText" else it.height()
         full = srect(it)
+        # con una escala (transform: Scale) lo pintado mide en la escena lo que dice srect, no width/height
+        cw *= full.width() / it.width() if it.width() > 0 else 1
+        ch *= full.height() / it.height() if it.height() > 0 else 1
         ha = int(qp(it, "horizontalAlignment") or 1)
         x = full.left() if ha & 1 or ha == 0 else (full.right() - cw if ha & 2 else full.center().x() - cw / 2)
         va = int(qp(it, "verticalAlignment") or 32)
@@ -380,6 +383,10 @@ def main() -> int:
 
     try:
         wait(1.5)
+        if (win.width(), win.height()) != (W, H):
+            # la pantalla no da para el tamaño pedido (marco de Windows): se mide con el que quedó de verdad
+            print(f"   la ventana quedó en {win.width()}×{win.height()} (se pidió {W}×{H})", flush=True)
+            W, H = win.width(), win.height()
         if args.tema:
             ev(f"setTheme({json.dumps(args.tema)})")
             wait(0.8)
@@ -432,7 +439,7 @@ def main() -> int:
                 win.contentItem().forceActiveFocus()
                 stops, issues, seen = [], [], {}
                 prev = win.grabWindow().convertToFormat(QImage.Format_RGB32)
-                for n in range(260):
+                for n in range(400):
                     QTest.keyClick(win, Qt.Key_Tab)
                     wait(0.12)
                     it = win.activeFocusItem()

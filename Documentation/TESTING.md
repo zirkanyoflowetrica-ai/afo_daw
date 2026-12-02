@@ -284,3 +284,8 @@ Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para q
 - logs/recorrido_04g: los 9 modos del Editor y el Mezclador sin fallos (el Mezclador con el Editor plegado solo: vistas dice «sobra» vertical 0).
 - La corrida Claro dada por limpia en REV-04i tenía 1 contraste bajo el aviso: el cierre del aviso en la herramienta era una orden JS inválida y nunca se probó. Corregido; logs/recorrido_claro3: Arreglo y Mezclador sin fallos.
 - tests/test_native_ui.py 4/4 (dos veces); tools/revisar_interfaz.py --solo vistas 6/6.
+
+## REV-04m · 1920×1080 · 02-12-2026
+- La pantalla deja la ventana en 1920×1061 (marco de Windows). Primera corrida (logs/recorrido_1080, medida con 1080): contrastes falsos por el desfase; con el alto real: 33 pantallas, 2 cortados reales (VU, etiqueta de tipo «Gtr rít…») y los nombres de Archivos.
+- Tras arreglar: logs/recorrido_1080b (paneles, Mezclador, teclado: Arreglo 181 y Mezclador 263 paradas sin fallos), logs/recorrido_1080c (paneles sin fallos, VU incluido), logs/recorrido_720m (paneles y Mezclador a 720 sin fallos). test_native_ui 4/4.
+- Error mío al mover «VU»: un comentario en la misma línea se tragó el color y quedó negro sobre negro; lo vio el recorrido (1,13:1) y está corregido.

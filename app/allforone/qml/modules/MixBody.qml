@@ -310,6 +310,8 @@ Column {
                             Text { x: 3; width: parent.width - 6; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
                                    text: MD.kindShort(strip.item ? strip.item.kind : ""); color: Theme.inkOnColor
                                    font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
+                            HoverHandler { id: kindHover }      // el nombre corto se corta en tiras estrechas: entero al pasar
+                            ToolTipLite { show: kindHover.hovered; text: "Tipo: " + (strip.item ? strip.item.kind : "") }
                         }
                         Select {
                             width: 44; options: MD.ROLES; current: strip.item ? strip.item.role : "—"
