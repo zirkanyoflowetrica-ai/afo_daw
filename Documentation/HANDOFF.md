@@ -129,3 +129,9 @@ Siguiente: REV-04 revisión a fondo. Sin investigar: aviso «afo_audio: efecto i
 ## REV-03 instalado · 02-12-2026 · Claude
 E:\AFO\EXE ya tiene las plantillas (versión 0.4.1 reempaquetada; release/ del worktree tiene ZIP y Setup nuevos, sin publicar). Nuevo en el tablero: REV-10 (con ASIO4ALL a 8000 Hz la grabación no deja archivo).
 Siguiente: REV-04 revisión a fondo.
+
+## REV-04 · 02-12-2026 · Claude · revisión para una persona (primer grupo hecho)
+- tools/recorrido_interfaz.py recorre el programa real y mide lo que se ve; ver su cabecera para opciones (--size, --tema, --solo).
+- Hechas REV-04a–f (tablero). Siguen: REV-04g (Mezclador/Efectos apretados a 720 px de alto con el Editor abierto), REV-04h (aviso
+  «efecto inexistente»), recorrido con teclado (Tab) y en los temas Claro y Grafito, y a 1920×1080.
+- Nada empaquetado ni instalado en E:\AFO\EXE todavía; commits sin subir.

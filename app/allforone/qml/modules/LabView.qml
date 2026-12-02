@@ -446,16 +446,16 @@ Item {
                text: dk.variant.label + (dk.variant.chosen ? " · elegida" : "") + (dk.variant.favorite ? " ★" : "") }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter; spacing: 2
-            NeoButton { text: "🔒"; fontSize: 10; padX: 3; padY: 1; shadow: 1; pressedState: !!dk.variant.locked
+            NeoButton { text: "🔒"; fontSize: 11; padX: 3; padY: 1; shadow: 1; pressedState: !!dk.variant.locked
                         color: pressedState ? Theme.pressedBg : Theme.button; textColor: pressedState ? Theme.pressedInk : Theme.ink
                         tip: "Bloquear: se conserva al regenerar"; onClicked: root.lb.lock(dk.family, dk.variant.id, !dk.variant.locked) }
-            NeoButton { text: "★"; fontSize: 10; padX: 3; padY: 1; shadow: 1; pressedState: !!dk.variant.favorite
+            NeoButton { text: "★"; fontSize: 11; padX: 3; padY: 1; shadow: 1; pressedState: !!dk.variant.favorite
                         color: pressedState ? Theme.pressedBg : Theme.button; textColor: pressedState ? Theme.pressedInk : Theme.ink
                         tip: "Favorita: sale en otras sesiones y proyectos"; onClicked: root.lb.favorite(dk.family, dk.variant.id, !dk.variant.favorite) }
-            NeoButton { text: "≈"; fontSize: 10; padX: 3; padY: 1; shadow: 1; opacity: root.stat.textOk ? 1 : 0.5
+            NeoButton { text: "≈"; fontSize: 11; padX: 3; padY: 1; shadow: 1; opacity: root.stat.textOk ? 1 : 0.5
                         tip: "Parecida a esta (ACE-Step cover: mismo carácter, otros detalles)"
                         onClicked: if (root.stat.textOk && !root.lb.busy) root.lb.similar(dk.family, dk.variant.id) }
-            NeoButton { text: "✕"; fontSize: 10; padX: 3; padY: 1; shadow: 1; confirm: "¿Quitar?"
+            NeoButton { text: "✕"; fontSize: 11; padX: 3; padY: 1; shadow: 1; confirm: "¿Quitar?"
                         tip: "A la papelera de la sesión (pulsa otra vez para confirmar)"; onClicked: root.lb.remove(dk.family, dk.variant.id) }
         }
     }

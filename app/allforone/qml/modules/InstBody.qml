@@ -99,9 +99,9 @@ Column {
                                         color: card.on ? Theme.rec : Theme.ledOff }
                         }
                         Text { width: parent.width; elide: Text.ElideRight; text: card.modelData[0]
-                               color: Theme.screenInk; font.family: Theme.font; font.pixelSize: 13; font.weight: 700 }
+                               color: Theme.screenInk; font.family: Theme.font; font.pixelSize: 13; font.weight: 700; ElideTip {} }
                         Text { width: parent.width; elide: Text.ElideRight; text: card.modelData[1]
-                               color: Theme.screenDim; font.family: Theme.font; font.pixelSize: 13; font.weight: 500 }
+                               color: Theme.screenDim; font.family: Theme.font; font.pixelSize: 13; font.weight: 500; ElideTip {} }
                     }
                 }
                 Reach { name: card.modelData[0]; hint: card.modelData[1]; on: card.on; role: Accessible.RadioButton

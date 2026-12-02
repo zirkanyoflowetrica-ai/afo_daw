@@ -79,7 +79,7 @@ Item {
                         color: sr.pre ? Theme.pressedBg : Theme.button
                         border.width: 1; border.color: Theme.line
                         Text { anchors.centerIn: parent; text: "PRE"; color: sr.pre ? Theme.pressedInk : Theme.ink
-                               font.family: Theme.font; font.pixelSize: 10; font.weight: 800 }
+                               font.family: Theme.font; font.pixelSize: 11; font.weight: 800 }
                         Reach { name: "Envío previo al fader hacia " + sr.modelData.name; role: Accessible.CheckBox; toggle: true; on: sr.pre
                                 onAct: sd.mix.setSend(sd.tid, sr.modelData.id, sr.snd ? sr.snd.db : -12, !sr.pre) }
                         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true

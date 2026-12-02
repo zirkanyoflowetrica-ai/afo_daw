@@ -1442,6 +1442,8 @@ Window {
             win.vu = MD.dbToPct(st.vu)            // RMS con balística VU calculado en el motor
             win.rec = st.rec
             if (st.cc && st.cc.length) mmap.feed(st.cc)
+            // REV-04: un corte con el transporte parado no se oye: solo se avisa de los que pasan tocando o grabando
+            if (!win.playing && !win.rec) win.xrunsSeen = st.perf[1]
             win.cpu = st.perf[0]; win.xruns = st.perf[1]
             win.previewing = !!st.preview
             if (sq.recording && !(st.rec && st.rec.recording)) {    // el motor dejó de grabar (dispositivo perdido)
@@ -1726,7 +1728,7 @@ Window {
                     anchors.verticalCenter: parent.verticalCenter
                     color: Theme.lcdBg; border.width: Theme.border; border.color: Theme.line
                     Rectangle { anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.width: Theme.buttonBorder; border.color: Theme.line }
-                    Text { id: timeGlow; anchors.centerIn: parent; text: timeLbl.text; color: Theme.lcd; opacity: 0.45
+                    Text { id: timeGlow; objectName: "decor"; Accessible.ignored: true; anchors.centerIn: parent; text: timeLbl.text; color: Theme.lcd; opacity: 0.45
                            font: timeLbl.font; scale: 1.06 }
                     Text { id: timeLbl; anchors.centerIn: parent; text: win.timeText(); color: Theme.lcd
                            font.family: Theme.font; font.pixelSize: 18; font.weight: 700; font.letterSpacing: 1.44 }

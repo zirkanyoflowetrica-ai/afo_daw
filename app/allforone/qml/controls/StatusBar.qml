@@ -69,7 +69,8 @@ Rectangle {
             ToolTipLite { show: perfMouse.containsMouse
                           text: "Tiempo que usa el motor de cada búfer. Si hay cortes: sube el búfer en Audio o congela pistas. Clic: poner los cortes a 0" }
             Reach { name: perfText.text; role: Accessible.StaticText; onAct: root.studio.xrunsSeen = root.studio.xruns }
-            Timer { id: settle; interval: 2000; onTriggered: root.studio.xrunsSeen = root.studio.xruns }
+            // al arrancar y al abrir un proyecto el motor se acomoda: esos cortes no son de la música
+            Timer { id: settle; interval: 2000; running: true; onTriggered: root.studio.xrunsSeen = root.studio.xruns }
             Connections {
                 target: root.studio.project
                 function onLoadingChanged() { if (!root.studio.project.loading) settle.restart(); else settle.stop() }
@@ -79,7 +80,9 @@ Rectangle {
         }
         Text {                                       // proyecto y cambios sin guardar
             anchors.verticalCenter: parent.verticalCenter
-            text: (root.studio.project.name || "Sin título") + (root.studio.dirty ? "  ● cambios sin guardar (Ctrl+S)" : "  ✓ guardado")
+            // REV-04: un proyecto que nunca se guardó no dice «✓ guardado»
+            text: (root.studio.project.name || "Sin título") + (root.studio.dirty ? "  ● cambios sin guardar (Ctrl+S)"
+                  : root.studio.project.file ? "  ✓ guardado" : "  · sin guardar todavía")
             color: Theme.ink; font.family: Theme.font; font.pixelSize: 12; font.weight: 600
             visible: root.studio.engineOk
         }

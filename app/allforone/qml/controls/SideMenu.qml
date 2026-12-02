@@ -32,7 +32,7 @@ Rectangle {
                 color: on ? Theme.pressedBg : Theme.button
                 border.width: Theme.buttonBorder; border.color: Theme.line
                 Text { anchors.centerIn: parent; text: parent.modelData; color: parent.on ? Theme.pressedInk : Theme.ink
-                       font.family: Theme.font; font.pixelSize: 10; font.weight: 700; font.letterSpacing: 0.4 }
+                       font.family: Theme.font; font.pixelSize: 11; font.weight: 700; font.letterSpacing: 0.4 }
                 Reach { name: parent.modelData; role: Accessible.PageTab; on: parent.on; onAct: root.tab = parent.index }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.tab = parent.index }
             }
@@ -61,7 +61,7 @@ Rectangle {
                 Entry {
                     required property var modelData
                     required property int index
-                    title: modelData[0]; sub: modelData[1] + " · nueva pista de instrumento"; color2: Theme.pc.inst
+                    title: modelData[0]; sub: modelData[1] + " · pista nueva"; color2: Theme.pc.inst
                     onClicked: root.studio.addInstrument(index)
                 }
             }
@@ -150,7 +150,7 @@ Rectangle {
                                 visible: todo.length > 0
                                 width: content.width; wrapMode: Text.Wrap
                                 text: "Por construir: " + todo.map(function (i) { return i[1] }).join(", ")
-                                color: Theme.ink; opacity: 0.5; font.family: Theme.font; font.pixelSize: 10; font.weight: 500
+                                color: Theme.ink; opacity: 0.5; font.family: Theme.font; font.pixelSize: 11; font.weight: 500
                             }
                         }
                     }
@@ -196,7 +196,7 @@ Rectangle {
                 Text { width: parent.width; elide: Text.ElideRight; text: en.title; color: Theme.ink
                        font.family: Theme.font; font.pixelSize: en.compact ? 12 : 13; font.weight: 700 }
                 Text { width: parent.width; elide: Text.ElideRight; text: en.sub; color: Theme.ink; opacity: 0.65
-                       font.family: Theme.font; font.pixelSize: 10; font.weight: 500; visible: text.length > 0 }
+                       font.family: Theme.font; font.pixelSize: 11; font.weight: 500; visible: text.length > 0 }
             }
             Text { visible: en.enabled; x: parent.width - 22; anchors.verticalCenter: parent.verticalCenter; text: "+"
                    color: Theme.ink; font.family: Theme.font; font.pixelSize: 18; font.weight: 700 }

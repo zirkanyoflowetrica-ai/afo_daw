@@ -776,12 +776,12 @@ Rectangle {
                                     Icon { name: root.studio.trackKind(trk.t)[0]; size: 17; color: Theme.deviceInk; anchors.verticalCenter: parent.verticalCenter }
                                     Text { width: parent.width - 21 - (headCol.kids > 0 ? 28 : 0); elide: Text.ElideRight
                                            text: (trk.t.folder ? "↳ " : "") + trk.t.name; color: Theme.deviceInk
-                                           font.family: Theme.font; font.pixelSize: 14; font.weight: 800 }
+                                           font.family: Theme.font; font.pixelSize: 14; font.weight: 800; ElideTip {} }
                                 }
                                 Text { visible: !(trk.t.takes && trk.t.takes.length > 1)
                                        width: parent.width; elide: Text.ElideRight
                                        text: root.kindOf(trk.t) + (headCol.kids > 0 ? " · carpeta de " + headCol.kids : "") + (trk.t.frozen ? " · congelada" : ""); color: Theme.deviceInk
-                                       font.family: Theme.font; font.pixelSize: 11; font.weight: 500 }
+                                       font.family: Theme.font; font.pixelSize: 11; font.weight: 500; ElideTip {} }
                                 Select {                           // F4: tomas (Rehacer y Alinear con IA dejan una nueva)
                                     objectName: "takeSel"
                                     visible: !!trk.t.takes && trk.t.takes.length > 1
@@ -797,6 +797,7 @@ Rectangle {
                                     text: trk.inf.inserts.length
                                           ? "FX: " + trk.inf.inserts.map(function (e) { return e.label }).join(" › ")
                                           : "FX: sin inserts"
+                                    ElideTip {}
                                 }
                             }
                             Column {
@@ -955,7 +956,7 @@ Rectangle {
                                 Column {
                                     x: 22; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 30; spacing: 1
                                     Text { width: parent.width; elide: Text.ElideRight; text: "∿ " + ln.l.fx + " · " + ln.l.name
-                                           color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 12; font.weight: 700 }
+                                           color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 12; font.weight: 700; ElideTip {} }
                                     Row {
                                         spacing: 8
                                         Text { text: ln.l.points.length ? root.fmt(ln.l, ln.now) : "sin curva"; color: Theme.deviceInk

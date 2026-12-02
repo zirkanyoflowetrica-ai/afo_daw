@@ -270,3 +270,8 @@ Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para q
 - tools/package_partes.ps1: 89/89 partes (motor, ctest, cada archivo de tests/, autoprueba, Nuitka). La primera pasada paró en test_grabacion_real: al abrir el dispositivo la lista de entradas tarda un momento, la prueba la veía vacía y pasaba a ASIO4ALL (8000 Hz), donde no queda archivo. La prueba ahora espera hasta 2 s; test_engine_fx 23/23.
 - Instalado sobre E:\AFO\EXE con robocopy (sin datos ni modelos): datos 117 archivos / 1311 MB antes y después; temas del usuario intactos.
 - Autoprueba del instalado (datos aparte en logs/st_rev03_datos): 232 entradas, 223 ok, 9 informativas, 0 fallos; código 0. El exe lleva plantillas (project-template, file.saveTemplate).
+
+## REV-04 · recorrido de la interfaz · 02-12-2026
+- Antes (logs/recorrido_1280 y _1280b, 1280×720, 31 pantallas): 34 fallos distintos (tamaño 42, cortado 114, encimado 56, contraste 28 contados por pantalla). Ventanas: 0.
+- Después (logs/recorrido_1280c, 21 pantallas): solo quedaban A/B y un subtítulo (arreglados después) y el brillo del transporte (marcado adorno); logs/recorrido_1280d: Inicio, Arreglo y Mezclador sin fallos.
+- tests/test_native_ui.py 4/4; tests/test_themes.py + test_aspecto.py 13/13; tools/revisar_interfaz.py --solo vistas 6/6.

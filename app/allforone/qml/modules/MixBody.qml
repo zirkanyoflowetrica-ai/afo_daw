@@ -283,7 +283,7 @@ Column {
                 Text { x: 25; width: parent.width - 29; anchors.verticalCenter: parent.verticalCenter
                        elide: Text.ElideRight
                        text: strip.track.name; color: Theme.inkOnColor
-                       font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
+                       font.family: Theme.font; font.pixelSize: 11; font.weight: 700; ElideTip {} }
                 Rectangle { y: parent.height; width: parent.width; height: 2; color: Theme.line }
                 Reach { name: "Pista " + strip.track.name; on: strip.racked; enabled: strip.tid > 0; onAct: root.studio.rackTrack = strip.tid }
                 MouseArea { id: rackMouse; anchors.fill: parent; hoverEnabled: true; enabled: strip.tid > 0; cursorShape: Qt.PointingHandCursor
@@ -313,7 +313,7 @@ Column {
                         }
                         Select {
                             width: 44; options: MD.ROLES; current: strip.item ? strip.item.role : "—"
-                            fontSize: 10; fontWeight: 700; padX: 2; padY: 0; centered: true
+                            fontSize: 11; fontWeight: 700; padX: 2; padY: 0; centered: true
                             fill: Theme.input; ink: Theme.ink; tip: MD.roleTip()
                             onPicked: function (v) { root.mixer.setTrackRole(strip.tid, v) }
                         }
@@ -374,7 +374,7 @@ Column {
                 Text { x: 4; width: parent.width - 8; anchors.verticalCenter: parent.verticalCenter
                        horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                        text: "VCA · " + vs.vca.name.toUpperCase(); color: Theme.inkOnColor
-                       font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
+                       font.family: Theme.font; font.pixelSize: 11; font.weight: 700; ElideTip {} }
                 Rectangle { y: parent.height; width: parent.width; height: 2; color: Theme.line }
             }
             Column {
@@ -401,7 +401,7 @@ Column {
                                     color: Theme.button; border.width: 1; border.color: Theme.line
                                     Text { x: 5; width: parent.width - 34; anchors.verticalCenter: parent.verticalCenter
                                            elide: Text.ElideRight; text: modelData.name; color: Theme.ink
-                                           font.family: Theme.font; font.pixelSize: 11; font.weight: 600 }
+                                           font.family: Theme.font; font.pixelSize: 11; font.weight: 600; ElideTip {} }
                                     Chip { objectName: "vcaOut"; x: parent.width - width; text: "×"
                                            tip: "Sacar " + modelData.name + " del grupo (su fader vuelve a mandar solo)"
                                            onClicked: root.studio.setVcaMembers(vs.vca.id, vs.vca.members.filter(function (i) { return i !== modelData.id })) }
@@ -517,7 +517,7 @@ Column {
                         Column {
                             x: 22; width: parent.width - 26; anchors.verticalCenter: parent.verticalCenter
                             Text { width: parent.width; elide: Text.ElideRight; text: mr.modelData.name; color: mr.on ? Theme.pressedInk : Theme.ink
-                                   font.family: Theme.font; font.pixelSize: 12; font.weight: 700 }
+                                   font.family: Theme.font; font.pixelSize: 12; font.weight: 700; ElideTip {} }
                             Text { width: parent.width; elide: Text.ElideRight; visible: text !== ""
                                    text: mr.modelData.lufs === null || mr.modelData.lufs === undefined ? "" : (+mr.modelData.lufs).toFixed(1) + " LUFS"
                                    color: mr.on ? Theme.pressedInk : Theme.ink; font.family: Theme.font; font.pixelSize: 11 }

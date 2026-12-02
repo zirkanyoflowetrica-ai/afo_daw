@@ -24,7 +24,9 @@ Item {
     }
     Flickable {
         id: insF
-        y: insHead.height + 2; width: parent.width; height: parent.height - y
+        // si no caben, «↓ más» va debajo de la lista y la barra no tapa las marcas IA
+        readonly property bool more: insCol.height > ins.height - insHead.height - 2 + 1
+        y: insHead.height + 2; width: parent.width; height: ins.height - y - (more ? 15 : 0)
         contentHeight: insCol.height; clip: true
         boundsBehavior: Flickable.StopAtBounds; flickableDirection: Flickable.VerticalFlick
         interactive: false
@@ -32,7 +34,7 @@ Item {
         B.ScrollBar.vertical: ViewBar {}
         Column {
             id: insCol
-            width: parent.width; spacing: 2
+            width: insF.width - (insF.more ? 8 : 0); spacing: 2
             Repeater {
                 model: ins.list
                 Rectangle {
@@ -49,7 +51,7 @@ Item {
                     Text { id: aut; visible: modelData.automated > 0; anchors.right: parent.right; anchors.rightMargin: 4
                            anchors.verticalCenter: parent.verticalCenter; text: "∿"; color: Theme.ink
                            font.pixelSize: 13; font.weight: 800 }
-                    AiMark { id: aim; visible: !!modelData.auto; size: 10; tip: ""   // F6: lo puso la mezcla automática
+                    AiMark { id: aim; visible: !!modelData.auto; size: 11; tip: ""   // F6: lo puso la mezcla automática
                              anchors.right: aut.visible ? aut.left : parent.right; anchors.rightMargin: 3; anchors.verticalCenter: parent.verticalCenter }
                     Reach { name: "Efecto " + modelData.label + (modelData.enabled ? "" : ", puenteado"); onAct: ins.mix.openInFx(ins.tid, false) }
                     MouseArea { id: ima; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -65,7 +67,7 @@ Item {
                    font.family: Theme.font; font.pixelSize: 11 }
         }
     }
-    Text { visible: insF.contentHeight > insF.height + 1
+    Text { visible: insF.more
            anchors.right: parent.right; anchors.bottom: parent.bottom
            text: "↓ más"; color: Theme.ink; font.family: Theme.font; font.pixelSize: 11; font.weight: 700
            Rectangle { anchors.fill: parent; anchors.margins: -2; z: -1; color: Theme.device } }

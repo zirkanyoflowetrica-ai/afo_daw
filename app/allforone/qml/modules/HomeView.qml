@@ -10,6 +10,8 @@ import "../controls"
 Rectangle {
     id: root
     property var studio
+    // hay algo que retomar: un proyecto guardado o cambios hechos (la sesión del arranque, sin tocar, no cuenta)
+    readonly property bool hasWork: !!studio && (!!studio.project.file || studio.dirty)
     readonly property var pj: studio ? studio.project : null
     color: Theme.surfaceAlpha >= 1 ? Theme.canvas : "transparent"   // con fondo, se ve entero entre las tarjetas
 
@@ -76,6 +78,8 @@ Rectangle {
         property string addTip: ""
         property bool cards: false                // canciones: tarjetas con portada
         property bool single: false               // lanzamiento: elegir Álbum / Single al crearlo
+        // REV-04: la columna que toca llenar ahora lleva su «+ Nuevo» con el acento (la acción principal)
+        readonly property bool lead: canAdd && !items.length && !adding && !root.hasWork
         signal picked(var it)
         signal opened(var it)
         color: Theme.veil(Theme.panelBody); radius: Theme.radius
@@ -94,6 +98,7 @@ Rectangle {
                        text: col.title; color: Theme.ink; elide: Text.ElideRight
                        font.family: Theme.font; font.pixelSize: 15; font.weight: 700 }
                 NeoButton { id: addBtn; text: "+ Nuevo"; fontSize: 12; padY: 3; padX: 8; enabled: col.canAdd; opacity: enabled ? 1 : 0.5
+                            color: col.lead ? Theme.accent : Theme.button; textColor: col.lead ? Theme.inkOnAccent : Theme.ink
                             tip: col.addTip; onClicked: { col.adding = !col.adding; if (col.adding) nameIn.forceActiveFocus() } }
             }
             Column {                                // nombre en el sitio
@@ -249,6 +254,7 @@ Rectangle {
             Row {
                 anchors.right: parent.right; anchors.rightMargin: Theme.surfaceAlpha < 1 ? 6 : 0; anchors.verticalCenter: parent.verticalCenter; spacing: 8
                 NeoButton { visible: root.studio && root.studio.tracks.length > 0; text: "Volver al proyecto"; fontSize: 12; padY: 4
+                            color: root.hasWork ? Theme.accent : Theme.button; textColor: root.hasWork ? Theme.inkOnAccent : Theme.ink
                             tip: "Seguir con el proyecto abierto (F5)"; onClicked: root.studio.view = "arrange" }
                 NeoButton { objectName: "homeAudio"; text: "Audio"; Icon { name: "altavoz"; size: 16 } fontSize: 12; padY: 4
                             tip: "Tarjeta de sonido, frecuencia y búfer (Ctrl+,)"
@@ -320,7 +326,8 @@ Rectangle {
                 title: root.release ? (root.artist.name + " · " + root.release.name) : "Canciones"
                 kind: "song"; cards: true; items: root.release ? root.release.songs : []; current: root.songPath
                 canAdd: !!root.release && !root.release.partial && !(root.release.type === "single" && root.release.songs.length >= 1)
-                empty: root.release ? "+ Nuevo: canción (doble clic la abre)" : "Elige un álbum o un single"
+                empty: root.release ? "+ Nuevo: canción (doble clic la abre)"
+                     : root.tree.length ? "Elige un álbum o un single" : "Crea tu artista a la izquierda o toca ya con «Proyecto suelto»"
                 addTip: root.release && root.release.type === "single" && root.release.songs.length ? "Un single tiene una sola canción" : "Crear una canción"
                 onPicked: function (it) { root.songPath = it.path }
                 onOpened: function (it) { root.openSong(it) }

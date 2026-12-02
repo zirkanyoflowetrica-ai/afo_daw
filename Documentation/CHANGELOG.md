@@ -161,3 +161,14 @@ Pedido del 9-11 que no se había hecho. app/allforone/plantillas.py guarda la fo
 .afo, con los archivos de instrumentos y efectos al lado); bridge: templateList, templateSave, templateLoad; Project.qml: newFromTemplate y
 saveTemplate; ventana modules/TemplateBox.qml; entradas en Archivo («Nuevo desde plantilla…», «Guardar como plantilla…») y botón
 «Plantillas» en Inicio. Una canción nueva de la biblioteca, aún vacía, recibe la plantilla y se guarda en su carpeta.
+
+## REV-04 · 02-12-2026 · Claude · Revisión de la interfaz pensada para una persona (primer grupo)
+Herramienta nueva tools/recorrido_interfaz.py: abre el programa real, recorre Inicio, Arreglo, cada página de Inspector y Navegador,
+cada modo del Editor por tipo de pista, Mezclador y 10 ventanas, y en cada captura mide lo que ve una persona (contraste sobre el
+color real del fondo, texto < 11 px, texto cortado o encimado, objetivos < 24 px sin espacio, botones de icono sin ayuda), solo
+de lo que está arriba de verdad. Deja captura, captura con marcas numeradas y recorrido.json.
+Arreglos: textos de 10 px a 11 px (Preset…, A/B, IA, PRE, AUTO, rol, Navegador); brillo de los visores marcado como adorno;
+ElideTip (controls/ElideTip.qml): un texto que termina en «…» se lee entero al pasar el ratón (cabeceras de pista, carriles,
+tiras, masters, instrumentos); inserts de la tira sin tapar las marcas IA; barra de estado: «sin guardar todavía» para un
+proyecto nunca guardado y sin avisar de cortes con el transporte parado; Inicio con acción principal (acento en el «+ Nuevo»
+que toca llenar o en «Volver al proyecto» si hay algo que retomar) y una lista vacía que dice cómo empezar.

@@ -53,7 +53,7 @@ Column {
                             onActiveFocusChanged: if (!activeFocus && visible) accepted() }
                 Text { width: parent.width; elide: Text.ElideRight
                        text: root.f(row.modelData.lufs) + " LUFS · pico " + root.f(row.modelData.peak) + " dB · " + row.modelData.chain.length + " efecto(s) · " + row.modelData.at
-                       color: Theme.ink; opacity: 0.75; font.family: Theme.font; font.pixelSize: 11; font.weight: 500 }
+                       color: Theme.ink; opacity: 0.75; font.family: Theme.font; font.pixelSize: 11; font.weight: 500; ElideTip {} }
             }
             Rectangle {
                 id: tag
@@ -61,7 +61,7 @@ Column {
                 width: tagText.implicitWidth + 12; height: 20
                 color: row.modelData.kind === "auto" ? Theme.ai : Theme.trackColor(7); border.width: Theme.buttonBorder; border.color: Theme.line
                 Text { id: tagText; anchors.centerIn: parent; text: row.modelData.kind === "auto" ? "AUTO" : "MANUAL"; color: Theme.inkOnColor
-                       font.family: Theme.font; font.pixelSize: 10; font.weight: 700 }
+                       font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
             }
             NeoButton { id: del; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                         text: "✕"; fontSize: 11; padX: 6; padY: 1; shadow: 2; tip: "Borrar este master"; confirm: "¿Borrar?"

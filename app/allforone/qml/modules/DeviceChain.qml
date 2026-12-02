@@ -243,7 +243,7 @@ Rectangle {
                             onClicked: rk.tuneAi(card.modelData.id)
                         }
                         Select {
-                            width: parent.width - (aiBtn.visible ? aiBtn.width + 6 : 0); fontSize: card.isTune ? 11 : 10; padX: 4; padY: 2
+                            width: parent.width - (aiBtn.visible ? aiBtn.width + 6 : 0); fontSize: 11; padX: 4; padY: 2
                             fill: Theme.deviceHead; ink: Theme.deviceInk
                             options: [["", "Preset…"]].concat((rk.presetCache[card.modelData.key] || []).map(function (p) { return [p.name, p.name + (p.factory ? "" : " ★")] }))
                             current: ""
@@ -278,7 +278,7 @@ Rectangle {
                                     Text { text: pcol.modelData.name; color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 11; font.weight: 600 }
                                     Select {
                                         width: ({ key: 70, scale: 134, range: 104 })[card.isTune ? pcol.modelData.id : ""] || 74
-                                        fontSize: card.isTune ? 12 : 10; padY: 2; padX: 4
+                                        fontSize: card.isTune ? 12 : 11; padY: 2; padX: 4
                                         fill: Theme.deviceHead; ink: Theme.deviceInk
                                         options: pcol.modelData.choices.map(function (c, i) { return [String(i), c] })
                                         current: String(Math.round(pcol.v))
@@ -293,7 +293,7 @@ Rectangle {
                                 Text { text: "Audio"; color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 11; font.weight: 600 }
                                 NeoButton {
                                     objectName: "devFileBtn"
-                                    width: 74; fontSize: 10; padY: 3; padX: 4
+                                    width: 74; fontSize: 11; padY: 3; padX: 4
                                     readonly property string name: (card.modelData.file || "").split(/[\/]/).pop()
                                     text: !name ? "Cargar…" : name.length > 11 ? name.slice(0, 10) + "…" : name
                                     tip: (card.modelData.file ? card.modelData.file + " · " : "") + "Clic: elegir WAV, AIFF, FLAC, OGG o MP3"
@@ -426,7 +426,7 @@ Rectangle {
         width: 24; height: 24; radius: 2              // objetivo mínimo de 24 px (WCAG 2.5.8)
         color: dbm.containsMouse || on ? Theme.knobArc : "transparent"
         Text { anchors.centerIn: parent; text: db.glyph; color: dbm.containsMouse || db.on ? Theme.inkOnAccent : Theme.deviceInk
-               font.family: db.glyph.length > 1 ? Theme.font : "Segoe UI Symbol"; font.pixelSize: db.glyph.length > 1 ? 10 : 12; font.weight: 700 }
+               font.family: db.glyph.length > 1 ? Theme.font : "Segoe UI Symbol"; font.pixelSize: db.glyph.length > 1 ? 11 : 12; font.weight: 700 }
         Reach { name: db.tip || db.glyph; on: db.on; onAct: db.clicked() }
         MouseArea { id: dbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: db.clicked() }
         ToolTipLite { text: db.tip; show: dbm.containsMouse }
