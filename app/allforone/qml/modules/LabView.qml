@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic as B
 import "../theme"
 import "../controls"
 
@@ -86,6 +87,9 @@ Item {
         Flickable {
             anchors.fill: parent; anchors.margins: 10
             contentHeight: lcol.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
+            interactive: false                 // REV-01: rueda y barra; arrastrar el fondo no mueve la vista
+            PanWheel {}
+            B.ScrollBar.vertical: ViewBar {}
             Column {
                 id: lcol
                 width: parent.width; spacing: 6
@@ -243,6 +247,9 @@ Item {
         }
         Flickable {
             visible: !!root.st
+            interactive: false                 // REV-01: rueda y barra; arrastrar el fondo no mueve la vista
+            PanWheel {}
+            B.ScrollBar.vertical: ViewBar {}
             anchors { left: parent.left; right: parent.right; top: gen.bottom; topMargin: 8; bottom: parent.bottom }
             contentHeight: rows.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
             Column {

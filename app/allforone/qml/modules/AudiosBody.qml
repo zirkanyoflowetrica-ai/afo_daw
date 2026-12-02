@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic as B
 import QtQuick.Shapes
 import "../theme"
 import "../controls"
@@ -73,6 +74,9 @@ Column {
             x: 3; y: 3; width: parent.width - 6; height: parent.height - 6
             contentHeight: list.height; clip: true
             boundsBehavior: Flickable.StopAtBounds
+            interactive: false                 // REV-01: rueda y barra; arrastrar el fondo no mueve la vista
+            PanWheel {}
+            B.ScrollBar.vertical: ViewBar {}
             Column {
                 id: list
                 width: parent.width

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Shapes
+import QtQuick.Controls.Basic as B
 import "theme"
 import "controls"
 import "modules"
@@ -1961,7 +1962,12 @@ Window {
                 anchors.fill: parent
                 contentWidth: mixBody.width; contentHeight: mixBody.height
                 clip: true; boundsBehavior: Flickable.StopAtBounds
-                MixBody { id: mixBody; objectName: "mixConsole"; width: Math.max(mixFlick.width, 560); fitHeight: mixFlick.height; mixer: mx; studio: win }
+                interactive: false                  // REV-01: rueda y barras, no arrastrar el fondo
+                PanWheel { id: mixWheel }
+                B.ScrollBar.vertical: ViewBar {}
+                B.ScrollBar.horizontal: ViewBar {}
+                MixBody { id: mixBody; objectName: "mixConsole"; width: Math.max(mixFlick.width, 560); fitHeight: mixFlick.height; mixer: mx; studio: win
+                          outerWheel: mixWheel }
             }
         }
         DropArea {                                  // arrastrar audios desde el Explorador

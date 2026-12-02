@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic as B
 import "../theme"
 import "../state/fxlibrary.js" as FL
 
@@ -45,6 +46,9 @@ Rectangle {
         contentHeight: content.height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        interactive: false                 // REV-01: rueda y barra; arrastrar el fondo no mueve la vista
+        PanWheel {}
+        B.ScrollBar.vertical: ViewBar {}
         Column {
             id: content
             width: flick.width

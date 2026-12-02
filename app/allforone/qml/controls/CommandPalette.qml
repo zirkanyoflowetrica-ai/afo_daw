@@ -68,6 +68,9 @@ B.Popup {
             width: parent.width; height: root.availableHeight - 40
             clip: true
             model: root.hits
+            interactive: false                 // REV-01: rueda y barra; arrastrar el fondo no mueve la vista
+            PanWheel {}
+            B.ScrollBar.vertical: ViewBar {}
             delegate: Rectangle {
                 id: d
                 required property var modelData

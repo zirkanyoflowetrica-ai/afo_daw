@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic as B
 import "../theme"
 import "../controls"
 import "../state/mixdata.js" as MD
@@ -12,6 +13,8 @@ Column {
     id: root
     property var studio
     property var mixer
+    property var outerWheel: null                // rueda de la página que contiene la consola (REV-01)
+    readonly property var stripWheel: sw         // listas de las tiras: lo que sobra de su rueda va a las tiras
     width: parent ? parent.width : 700
     spacing: 0
 
@@ -146,8 +149,10 @@ Column {
                 contentWidth: strips.width + 12; contentHeight: height
                 flickableDirection: Flickable.HorizontalFlick
                 boundsBehavior: Flickable.StopAtBounds
-                interactive: contentWidth > width
+                interactive: false                   // la rueda sola recorre las tiras; antes hacía falta Alt (REV-01)
                 clip: true
+                PanWheel { id: sw; objectName: "mixWheel"; sideways: true; next: root.outerWheel }
+                B.ScrollBar.horizontal: ViewBar { objectName: "mixHBar" }
                 onContentXChanged: root.studio.stripScroll = contentX     // los cables del Afinador siguen a las tiras
                 Row {
                     id: strips
@@ -382,6 +387,9 @@ Column {
                         y: vh.height + 4; width: parent.width; height: parent.height - y - addSel.height - 4
                         contentHeight: memCol.height; clip: true
                         boundsBehavior: Flickable.StopAtBounds; flickableDirection: Flickable.VerticalFlick
+                        interactive: false
+                        PanWheel { next: root.stripWheel }
+                        B.ScrollBar.vertical: ViewBar {}
                         Column {
                             id: memCol
                             width: parent.width; spacing: 2
@@ -489,6 +497,9 @@ Column {
             x: 6; y: 36; width: parent.width - 12; height: parent.height - y - mlFoot.height - 12
             contentHeight: mlCol.height; clip: true
             boundsBehavior: Flickable.StopAtBounds; flickableDirection: Flickable.VerticalFlick
+            interactive: false
+            PanWheel { next: root.outerWheel }
+            B.ScrollBar.vertical: ViewBar {}
             Column {
                 id: mlCol
                 width: parent.width; spacing: 4

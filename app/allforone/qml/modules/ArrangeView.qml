@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic as B
 import "../theme"
 import "../controls"
 import "../state/mixdata.js" as MD
@@ -503,12 +504,12 @@ Rectangle {
         anchors { top: songLane.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        objectName: "arrangeFlick"
+        interactive: false                          // arrastrar el fondo no mueve la vista: eso es de la barra y la rueda (REV-01)
         contentWidth: root.headW + root.songLen * root.pps + 40
         contentHeight: col.height + 20
-        WheelHandler {                              // Ctrl + rueda: zoom horizontal; Mayús + rueda: desplazar
-            acceptedModifiers: Qt.ControlModifier
-            onWheel: function (e) { root.pps = Math.max(1, Math.min(120, root.pps * (e.angleDelta.y > 0 ? 1.2 : 1 / 1.2))) }
-        }
+        B.ScrollBar.horizontal: ViewBar { objectName: "arrangeHBar" }
+        B.ScrollBar.vertical: ViewBar { objectName: "arrangeVBar" }
 
         Column {
             id: col
@@ -989,12 +990,14 @@ Rectangle {
         color: Theme.knobArc; z: 5
         Rectangle { x: -5; width: 12; height: 10; color: Theme.knobArc }
     }
-    // barra horizontal mínima (la rueda con Mayús también desplaza)
-    Rectangle {
-        visible: flick.contentWidth > flick.width
-        x: root.headW + (flick.width - root.headW) * flick.contentX / flick.contentWidth
-        width: Math.max(30, (flick.width - root.headW) * flick.width / flick.contentWidth)
-        y: root.height - 8; height: 6; radius: 3; color: Theme.deviceInk; opacity: 0.45; z: 6
+    // Rueda: pistas arriba/abajo; Mayús+rueda o panel táctil: a lo largo de la canción; Ctrl+rueda: zoom
+    // (vale también sobre la regla y las secciones, no solo sobre las pistas)
+    PanWheel { objectName: "arrangeWheel"; flick: flick; zoom: root.zoomBy }
+    // Zoom que deja quieto el instante del centro de la vista
+    function zoomBy(steps) {
+        var w = flick.width - root.headW, mid = (flick.contentX + w / 2) / root.pps
+        root.pps = Math.max(1, Math.min(120, root.pps * Math.pow(1.2, steps)))
+        flick.contentX = Math.max(0, Math.min(Math.max(0, flick.contentWidth - flick.width), mid * root.pps - w / 2))
     }
 
     component Tb: NeoButton {

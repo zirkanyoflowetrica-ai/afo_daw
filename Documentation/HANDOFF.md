@@ -115,3 +115,8 @@ Hay dos AllForOne 0.4.0 en el equipo: E:/AFO/EXE (la buena, con canciones y 12 G
 Instalados AllForOne 0.4.1 (E:\AFO\EXE) y AF Hub 0.5.1. Notas de la release: release/NOTAS_v0.4.1-beta.md (no versionado). Pendiente con permiso: etiqueta v0.4.1-beta y subir commits; retirar del Hub la copia administrada allforone-0.4.0 (837 MB) o actualizarla desde el Hub; la copia 0.5.0 del Hub sigue en Programs/AFHub-0.5.0 dentro de su carpeta.
 
 - PKG-06: con permiso del usuario se borró la copia AllForOne 0.4.0 gestionada por el Hub (AFHub/Apps/allforone-0.4.0-staging-mmyws6uy, 828 MB, sin enlaces ni procesos) y su entrada en installed.json (copia: installed.antes_de_quitar_0.4.0.json). Comprobado desde una terminal real: el Hub abre E:/AFO/EXE/AllForOne.exe con datos y modelos de E:/AFO/EXE.
+
+## REV · 02-12-2026 · Claude
+Hecho: REV-01 desplazamiento (PanWheel/ViewBar), REV-02 titileo de efectos y barra de estado, REV-05 ícono nuevo, REV-06 decisión de lenguajes.
+Copiado a E:\AFO\EXEllforone\qml (el programa instalado ya los usa al abrir); el ícono del .exe y del acceso directo cambia al reempaquetar.
+Siguiente: REV-03 plantillas de proyecto; REV-04 revisión a fondo con tools/revisar_interfaz.py extendido a cada módulo. Esperan al usuario: REV-07, REV-08, REV-09.

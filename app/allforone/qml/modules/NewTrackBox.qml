@@ -99,11 +99,13 @@ B.Popup {
         Flickable {
             id: fl
             visible: root.page === "interp" || root.page === "gen" || root.page === "layer"
+            interactive: false                 // REV-01: rueda y barra; arrastrar el fondo no mueve la vista
+            PanWheel {}
+            B.ScrollBar.vertical: ViewBar {}
             anchors { top: col.bottom; topMargin: 10; left: parent.left; right: parent.right; bottom: parent.bottom }
             clip: true
             contentHeight: root.page === "layer" ? layerBody.height : iaBody.height
             boundsBehavior: Flickable.StopAtBounds
-            B.ScrollBar.vertical: B.ScrollBar { policy: B.ScrollBar.AsNeeded }
             IaBody { id: iaBody; objectName: "newTrackIa"; visible: root.page !== "layer"; width: fl.width - 14; seq: root.seq; showModes: false }
             LayerBody { id: layerBody; objectName: "newTrackLayer"; visible: root.page === "layer"; width: fl.width - 14; studio: root.studio }
         }

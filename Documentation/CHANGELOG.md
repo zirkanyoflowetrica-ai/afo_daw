@@ -142,3 +142,16 @@ Al empaquetar, la verificación del instalador del Hub encontró otro fallo: `af
 `afhub/verify_library.py` queda aislado del registro de Windows: en este equipo encontraba el AllForOne real y fallaba la comprobación de «nada instalado».
 El instalador del Hub ya no lleva el paquete viejo allforone-0.4.0 (apartado en .cache/v12_paquetes_viejos).
 Corrección de FIX-HUB-DATOS: la entrada de Windows de AllForOne nunca faltó; las herramientas de la sesión ven un registro aislado. Desde una terminal normal está (AllForOne 0.4.1 en E:\AFO\EXE\).
+
+## REV-01 · REV-02 · REV-05 · 02-12-2026 · Claude
+Desplazarse (REV-01): una rueda común (controls/PanWheel.qml) y una barra común (controls/ViewBar.qml) en Arreglo, Mezclador, cadena de efectos,
+inserts y envíos, Inicio, laboratorio, notas, menús laterales, paleta de comandos y nueva pista. Rueda = arriba/abajo; Mayús+rueda y panel táctil =
+a los lados (antes se ignoraba el deslizar lateral); Ctrl+rueda = zoom en el Arreglo, sin mover el centro; el Mezclador se recorre con la rueda sola
+(antes solo con Alt); arrastrar el fondo ya no mueve la vista al revés de la mano.
+Titileo (REV-02): la cadena de efectos rehacía todas sus tarjetas con cada valor que cambiaba (al reproducir, la automatización 12 veces por segundo);
+ahora cada tarjeta vive mientras exista (KeyedModel). Al cambiar de pista se elige el primer efecto, no el último (antes la vista saltaba 80 ms
+después). La cifra de CPU de la barra de estado se lee dos veces por segundo con ancho fijo (antes movía lo de su derecha en cada cuadro) y los
+cortes durante la carga de un proyecto ya no se marcan en rojo.
+Ícono (REV-05): nuevo, dibujado en vector por tools/hacer_icono.py (barras de colores que forman una onda); reemplaza icon.ico, assets/icon/*.png y
+web/img/icon_32/256.png.
+Nueva herramienta: tools/revisar_interfaz.py (--solo nav|fx|vistas) recorre el programa real con eventos de ratón y rueda y deja capturas.

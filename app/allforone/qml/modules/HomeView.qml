@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic as B
 import "../theme"
 import "../controls"
 
@@ -157,6 +158,9 @@ Rectangle {
             readonly property int n: Math.max(1, Math.floor(width / 360))
             cellWidth: Math.floor(width / n); cellHeight: Math.round((cellWidth - 28) * 9 / 16) + 96
             model: col.cards ? col.items : []
+            interactive: false                 // REV-01: rueda y barra; arrastrar el fondo no mueve la vista
+            PanWheel {}
+            B.ScrollBar.vertical: ViewBar {}
             delegate: Item {
                 id: cell
                 required property var modelData
@@ -200,6 +204,9 @@ Rectangle {
             width: parent.width - 12; height: parent.height - y - 8
             clip: true; spacing: 2
             model: col.cards ? [] : col.items
+            interactive: false                 // REV-01: rueda y barra; arrastrar el fondo no mueve la vista
+            PanWheel {}
+            B.ScrollBar.vertical: ViewBar {}
             delegate: Rectangle {
                 id: row
                 required property var modelData

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic as B
 import "../theme"
 
 // .afo-note: recuadro claro con borde 2 px, texto con saltos de línea y desplazamiento propio.
@@ -13,7 +14,9 @@ Rectangle {
         x: 2; y: 2; width: parent.width - 4; height: parent.height - 4
         contentHeight: t.implicitHeight + 16; clip: true
         boundsBehavior: Flickable.StopAtBounds
-        interactive: contentHeight > height
+        interactive: false                 // REV-01: rueda y barra; arrastrar el fondo no mueve la vista
+        PanWheel {}
+        B.ScrollBar.vertical: ViewBar {}
         Text {
             id: t
             x: 8; y: 8; width: parent.width - 16

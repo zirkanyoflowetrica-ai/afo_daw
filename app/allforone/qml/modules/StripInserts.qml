@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic as B
 import "../theme"
 import "../controls"
 
@@ -26,6 +27,9 @@ Item {
         y: insHead.height + 2; width: parent.width; height: parent.height - y
         contentHeight: insCol.height; clip: true
         boundsBehavior: Flickable.StopAtBounds; flickableDirection: Flickable.VerticalFlick
+        interactive: false
+        PanWheel { next: ins.mix ? ins.mix.stripWheel : null }
+        B.ScrollBar.vertical: ViewBar {}
         Column {
             id: insCol
             width: parent.width; spacing: 2

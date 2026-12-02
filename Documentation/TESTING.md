@@ -252,3 +252,10 @@ Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para q
 - Instalación real en el equipo (logs/instalar041.ps1): datos 117 archivos / 1311 MB antes y después; registro de Windows: AllForOne 0.4.1 en E:\AFO\EXE\; el Hub instalado resuelve datos E:\AFO\EXE\datos y modelos E:\AFO\EXE\modelos.
 
 - Autoprueba del AllForOne 0.4.1 instalado (datos en logs/st041_datos, no los del usuario): 232 entradas, 223 ok, 9 informativas, 0 fallos; código 0.
+
+## REV-01 · REV-02 · 02-12-2026
+- tools/revisar_interfaz.py --solo nav (programa real, proyecto de ejemplo): 10/10 (zoom, rueda, Mayús, panel táctil a ambos lados, arrastre del fondo, barra, Mezclador sin Alt).
+- --solo fx con el DeviceChain anterior: 6/9, falla «Efectos quietos» (zona 120×34 cambia sola) y «pista 7 aparece sin parpadear» (888×126). Con el arreglo: 9/9,
+  y al reproducir 4 s el Piano automatizado mueve 48 valores con tarjetas_creadas [18, 18] (ninguna rehecha). Capturas en logs/revision_sin_arreglo y logs/revision_con_arreglo.
+- --solo vistas (todas las vistas con la rueda común, solo las que se ven): 6/6 (Arreglo, página del Mezclador, tiras, inserts del master).
+- tests/test_navegacion.py: 4 pruebas con eventos de rueda reales.
