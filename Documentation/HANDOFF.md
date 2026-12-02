@@ -118,5 +118,5 @@ Instalados AllForOne 0.4.1 (E:\AFO\EXE) y AF Hub 0.5.1. Notas de la release: rel
 
 ## REV · 02-12-2026 · Claude
 Hecho: REV-01 desplazamiento (PanWheel/ViewBar), REV-02 titileo de efectos y barra de estado, REV-05 ícono nuevo, REV-06 decisión de lenguajes.
-Copiado a E:\AFO\EXEllforone\qml (el programa instalado ya los usa al abrir); el ícono del .exe y del acceso directo cambia al reempaquetar.
+Copiado a E:\AFO\EXE\allforone\qml (el programa instalado ya los usa al abrir); el ícono del .exe y del acceso directo cambia al reempaquetar.
 Siguiente: REV-03 plantillas de proyecto; REV-04 revisión a fondo con tools/revisar_interfaz.py extendido a cada módulo. Esperan al usuario: REV-07, REV-08, REV-09.
