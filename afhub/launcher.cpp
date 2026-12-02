@@ -4,7 +4,7 @@
 #include <string>
 int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR args,int){
     wchar_t buffer[32768];GetModuleFileNameW(nullptr,buffer,32768);std::wstring full(buffer),root=full.substr(0,full.find_last_of(L"\\/"));
-    std::wstring target=root+L"\\Programs\\AFHub-0.5.0\\AFHubApp.exe";
+    std::wstring target=root+L"\\Programs\\AFHub-0.5.1\\AFHubApp.exe";
     if(GetFileAttributesW(target.c_str())==INVALID_FILE_ATTRIBUTES){MessageBoxW(nullptr,L"Faltan archivos de AF Hub. Ejecuta de nuevo su instalador para reparar el launcher.",L"AF Hub",MB_ICONERROR);return 2;}
     SetEnvironmentVariableW(L"AF_ROOT",root.c_str());std::wstring cmd=L"\""+target+L"\" "+args;
     STARTUPINFOW si{};si.cb=sizeof(si);PROCESS_INFORMATION pi{};

@@ -91,3 +91,9 @@ def test_abrir_desde_el_hub_usa_las_canciones_de_la_instalacion_existente(tmp_pa
     monkeypatch.setattr('afhub.service.registered_afo',lambda:otra)   # instalada fuera de la carpeta del Hub
     lib.install('allforone');lib.launch('allforone')
     assert Path(calls[0]['AFO_DATA_DIR'])==otra/'datos' and Path(calls[0]['AFO_ACESTEP_MODELS'])==otra/'modelos/acestep'
+
+def test_la_version_del_hub_es_la_misma_en_todas_partes():
+    import re;from afhub import __version__ as v;base=Path(__file__).resolve().parents[1]
+    for name in ('launcher.cpp','installer.iss','package.ps1','verify_installer.ps1'):
+        found=set(re.findall(r'AFHub-(\d+\.\d+\.\d+)',(base/name).read_text(encoding='utf-8')))
+        assert found=={v},(name,found)   # el launcher abre Programs/AFHub-<versión>: si no coincide, el Hub instalado no arranca
