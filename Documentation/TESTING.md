@@ -298,3 +298,8 @@ Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para q
 ## PR #1 · pruebas en GitHub · 02-12-2026 · Claude
 - «pruebas / python» fallaba en main y en el PR. Nuevo: marca `motor` en tests/conftest.py (se omite sin afo_audio) en test_perillas_de_cada_efecto_en_grupos, test_ventana_completa y test_cancion_completa_sube_y_se_abre_igual; test_plantillas omite el ejemplo boom bap si falta.
 - Local: test_plantillas 7 passed; sin el boom bap 4 passed, 3 skipped. perillas 1 passed con motor; con NATIVE_ERROR simulado, 3 skipped.
+
+## REV-10 · ASIO4ALL a 8000 Hz · 02-12-2026 · Claude
+- Repro (logs/rev10_asio.py): con ASIO4ALL v2 el dispositivo abre a 8000 Hz aunque se pidan 44100 o 48000; sus frecuencias son 8000/16000/32000/64000/128000 y sus canales de entrada «Wireless Controller 1/2». La grabación corre 1,4 s y el WAV queda en 784 bytes (solo cabecera): el driver no entrega audio de entrada.
+- Arreglo: Bridge.recStop devuelve `why` («Sin audio de ASIO4ALL v2: revisa la entrada en Audio», ≤64 letras) y el Grabador lo muestra en vez de «La toma quedó vacía».
+- tests/test_toma_vacia.py 3/3; repro con ASIO4ALL real da el aviso nuevo; test_engine_fx -k grabacion_real 1/1; qmllint de Sequencer.qml sin errores.

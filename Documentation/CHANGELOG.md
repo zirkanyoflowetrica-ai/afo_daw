@@ -197,3 +197,6 @@ tamaño que la ventana tiene de verdad (Windows la recorta si no cabe con el mar
 
 ## v0.4.1 publicada · 02-12-2026
 - Versión 0.4.1 beta en GitHub con instalador, ZIP y AF Hub 0.5.1.
+
+## REV-10 · 02-12-2026
+- Grabar con un driver que no entrega audio (p. ej. ASIO4ALL con un mando como entrada) ya no deja solo «La toma quedó vacía»: dice de qué dispositivo no llegó audio y que se revise la entrada en Audio.

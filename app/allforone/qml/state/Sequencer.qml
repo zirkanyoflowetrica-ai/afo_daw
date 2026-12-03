@@ -328,7 +328,7 @@ QtObject {
             var t = applyTake(info)
             if (t) names.push(t.name + ((info.takes || []).length > 1 ? " (" + info.takes.length + " pasadas)" : ""))
         })
-        if (!names.length) { studio.toast("La toma quedó vacía"); return }
+        if (!names.length) { studio.toast(r.why || "La toma quedó vacía"); return }
         studio.markDirty()
         studio.toast("Toma guardada en " + names.join(", ") + " (" + L.fmt(r.track.length_seconds || 0) + ")")
     }

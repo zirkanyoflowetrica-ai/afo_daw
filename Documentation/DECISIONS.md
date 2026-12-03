@@ -91,3 +91,6 @@ Barras de colores (las pistas) que forman una onda: «todos en uno». Se dibuja 
 ## 02-12-2026 · REV-03 · Una plantilla es la forma, no la canción
 Lleva pistas, sonidos, efectos, mezcla y masters; no lleva audio grabado ni automatización (son de una canción). Notas y ritmos, solo si
 se pide. Vive en templates/ junto a los temas, con su propio plantilla.json; no pisa otra del mismo nombre.
+
+## REV-10 · 02-12-2026
+Con ASIO4ALL mal configurado (un mando como entrada) no hay audio que grabar y AFO no puede cambiar el driver por su cuenta: se avisa con el nombre del dispositivo y se manda a Audio, en vez de un «toma vacía» sin explicación.

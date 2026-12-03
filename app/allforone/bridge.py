@@ -576,7 +576,15 @@ class Bridge(QObject):
             if i["source_path"]:
                 log.info("Toma grabada por el motor: %s (%.1f s)", i["source_path"], i["length_seconds"])
         info = next((i for i in infos if i["id"] == primary), infos[0] if infos else {"id": primary, "source_path": ""})
-        return _ok(track=info, tracks=infos)
+        return _ok(track=info, tracks=infos, why="" if discard else self._empty_take_reason(infos))
+
+    def _empty_take_reason(self, infos: list) -> str:
+        """REV-10: sin toma, el driver no entregó audio de la entrada (p. ej. ASIO4ALL con un mando como entrada)."""
+        if any(i.get("takes") for i in infos):
+            return ""
+        d = self.host.engine.device_info()
+        name = str(d.get("input") or d.get("output") or d.get("type") or "la entrada")[:20]
+        return f"Sin audio de {name}: revisa la entrada en Audio"
 
     @Slot(int, result=str)
     @_safe
