@@ -309,3 +309,6 @@ Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para q
 - logs/instalar_rev04.ps1: 815 archivos copiados, 0 errores; datos intactos (117 archivos, 1311 MB).
 - logs/ver_rev10.ps1: SELFTEST OK, 232 entradas (223 ok, 9 info); el texto del aviso REV-10 está en el exe. Informe logs/st_rev10.json.
 - Ojo: release/AllForOne-0.4.1-Setup.exe y -win64.zip se rehicieron con REV-10; los de la versión v0.4.1 publicada en GitHub son los de antes (sus SHA-256 de las notas ya no coinciden con release/).
+
+## v0.4.1 actualizada · 03-12-2026 · Claude
+- logs/actualizar_041.py: comprueba que las notas llevan las huellas locales, cambia Setup y ZIP y actualiza las notas. La API de GitHub da sha256 a6cdbfb7ac5e673b06df458929bb3371ee7289c4d4bac297c69be335ebdcd139 (Setup) y 9c823aa825324b4ddcb862441970649e998993d13c47acb741ee86b82142be7e (ZIP), iguales a los de release/.

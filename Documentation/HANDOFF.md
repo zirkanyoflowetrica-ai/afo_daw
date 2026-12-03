@@ -160,3 +160,6 @@ Siguiente: reempaquetar con OK. Esperan al usuario: REV-07, REV-08, REV-09; REV-
 ## REV-10 instalado · 03-12-2026 · Claude
 - E:\AFO\EXE lleva REV-10 (aviso de toma sin audio); autoprueba del instalado sin fallos.
 - La versión v0.4.1 publicada en GitHub NO lleva REV-10; release/ local sí (archivos distintos a los publicados).
+
+## v0.4.1 actualizada con REV-10 · 03-12-2026 · Claude
+- En GitHub, AllForOne-0.4.1-Setup.exe (a6cdbfb7…) y AllForOne-0.4.1-win64.zip (9c823aa8…) son ya los de REV-10; AF Hub sin cambios. Notas con la línea de REV-10 y el código fuente: etiqueta v0.4.1 + commit dfb0baa de main. Script: logs/actualizar_041.py.
