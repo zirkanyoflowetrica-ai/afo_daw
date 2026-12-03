@@ -289,3 +289,8 @@ Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para q
 - La pantalla deja la ventana en 1920×1061 (marco de Windows). Primera corrida (logs/recorrido_1080, medida con 1080): contrastes falsos por el desfase; con el alto real: 33 pantallas, 2 cortados reales (VU, etiqueta de tipo «Gtr rít…») y los nombres de Archivos.
 - Tras arreglar: logs/recorrido_1080b (paneles, Mezclador, teclado: Arreglo 181 y Mezclador 263 paradas sin fallos), logs/recorrido_1080c (paneles sin fallos, VU incluido), logs/recorrido_720m (paneles y Mezclador a 720 sin fallos). test_native_ui 4/4.
 - Error mío al mover «VU»: un comentario en la misma línea se tragó el color y quedó negro sobre negro; lo vio el recorrido (1,13:1) y está corregido.
+
+## REV-04 instalado · 02-12-2026 · Claude
+- `tools/package_partes.ps1`: 89/89 partes (compilar, pruebas C++ 1/1, 86 archivos de pytest, autoprueba, Nuitka 18,3 min) sin fallos; commit 93c2e3f.
+- `logs/instalar_rev04.ps1`: robocopy a E:\AFO\EXE, 837 archivos copiados, 0 errores; `datos` sin tocar (117 archivos, 1311 MB).
+- `logs/ver_rev04.ps1`: `E:\AFO\EXE\AllForOne.exe --selftest` -> SELFTEST OK, 232 entradas (223 ok, 9 info). `view.zoneNext` (Ctrl+Tab) y ElideTip presentes en el instalado. Informe: logs/st_rev04.json.

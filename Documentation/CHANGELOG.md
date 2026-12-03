@@ -191,3 +191,6 @@ recorte de desplazamiento (scrollClip): una fila a medias en el borde es normal.
 Archivos: el nombre de cada audio se lee entero al pasar el ratón (ElideTip); la etiqueta de tipo de la tira del Mezclador
 muestra el tipo completo al pasar; el rótulo «VU» sube por encima del eje de la aguja. tools/recorrido_interfaz.py mide con el
 tamaño que la ventana tiene de verdad (Windows la recorta si no cabe con el marco) y el recorrido con teclado llega a 400 pasos.
+
+## REV-04 instalado · 02-12-2026
+- E:\AFO\EXE actualizado con la revisión general REV-04 (04a–04m): foco con Tab visible, Ctrl+Tab entre zonas, Mezclador a 720 px, nombres cortados con su texto completo al pasar el ratón, temas Claro y Grafito sin fallos de contraste.

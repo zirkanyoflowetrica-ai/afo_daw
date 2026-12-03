@@ -146,3 +146,8 @@ Siguiente: REV-04 a 1920×1080 y reempaquetar con OK. Esperan al usuario: REV-07
 - REV-04m: pasada a 1920×1080 (33 pantallas, teclado y ventanas) sin fallos tras arreglar Archivos, la etiqueta de tipo de la tira y VU.
 - Nada subido ni empaquetado; E:\AFO\EXE sigue en REV-03.
 Siguiente: reempaquetar con OK. Esperan al usuario: REV-07, REV-08, REV-09; REV-10 (ASIO4ALL 8000 Hz).
+
+## REV-04 instalado · 02-12-2026 · Claude
+- Empaquetado 89/89 e instalado en E:\AFO\EXE; autoprueba del instalado sin fallos (223 ok). Datos del usuario intactos.
+- Commits sin subir (REV-08 espera OK): 7211823…93c2e3f y este.
+- Siguiente: lo que diga el usuario sobre REV-07/08/09/10.
