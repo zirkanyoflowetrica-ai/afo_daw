@@ -190,6 +190,6 @@ Hecho también: C10 sampler nativo: los pads de Batería suenan con golpes graba
 | REV-05 | C | hecha (exe y acceso directo al reempaquetar) | `app/allforone/assets/` (icono), instaladores | Icono nuevo, más acorde a un DAW |
 | REV-06 | C | hecha (DECISIONS 02-12) | `Documentation/DECISIONS.md` | Lenguajes: explicar y ordenar QML (interfaz), Python (lógica e IA) y C++ (audio); propuesta de unificar o separar mejor |
 | REV-07 | C | ! falta saber qué | — | «Aún faltan cosas» (2-12): el usuario dirá qué echa en falta |
-| REV-08 | C | ! espera al usuario | GitHub | Publicar la versión 0.4.1 en GitHub (notas y Setup) y subir el commit 7211823 |
+| REV-08 | C | en parte: commits subidos a la rama claude/verify-program-github-upload-ab9718 (02-12-2026, hasta REV-04 instalado); falta la versión publicada (notas y Setup), espera OK | GitHub | Publicar la versión 0.4.1 en GitHub (notas y Setup) y subir el commit 7211823 |
 | REV-09 | C | ! espera hardware | — | Pendientes previos: latencia UMC22 con cable y MPK mini; .als abierto en un Ableton Live real; escucha humana (lo último); activar GitHub Pages |
 | REV-10 | C | · | `native/src/AfoEngine.cpp` (grabar) | Con ASIO4ALL a 8000 Hz la grabación corre pero no deja archivo (02-12, al empaquetar). Reproducir y arreglar o avisar al usuario |
