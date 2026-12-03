@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic as B
 import "../theme"
 import "../controls"
 import "../state/fxgraph.js" as FG
@@ -10,9 +11,11 @@ import "../state/fxlayout.js" as FX
 // La lógica (motor, presets, A/B) es del rack: `rk` (FxBody).
 Rectangle {
     id: chainBox
+    objectName: "deviceChain"
     property var rk                            // el rack (FxBody): cadena, catálogo y acciones
     property real dropX: -1                    // dónde caerá el dispositivo que se arrastra
     property int dragId: -1
+    property int cardsMade: 0                  // autoprueba (REV-02): tarjetas creadas; al reproducir no debe crecer
     // Posición final de un dispositivo soltado en x (coordenadas de la fila): los demás cuyo centro queda a la izquierda
     function dropIndex(id, x) {
         var n = 0
@@ -39,7 +42,9 @@ Rectangle {
         contentWidth: devRow.width; contentHeight: height
         clip: true; boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.HorizontalFlick
-        interactive: contentWidth > width
+        interactive: false                     // REV-01: la rueda sola recorre la cadena y la barra se arrastra
+        PanWheel { sideways: true }
+        B.ScrollBar.horizontal: ViewBar { objectName: "chainHBar" }
         // El dispositivo elegido (o el recién añadido) siempre entero a la vista
         function showPicked() {
             for (var i = 0; i < cardRep.count; i++) {
@@ -53,6 +58,7 @@ Rectangle {
         Connections {
             target: chainBox.rk
             function onSelChanged() { showSoon.restart() }
+            function onTargetChanged() { chainFlick.contentX = 0 }   // otra pista: su cadena desde el principio
         }
         Timer { id: showSoon; interval: 80; onTriggered: chainFlick.showPicked() }   // con las tarjetas ya colocadas
         Rectangle {                              // dónde caerá al soltar
@@ -64,12 +70,16 @@ Rectangle {
             height: chainFlick.height; spacing: 6
             Repeater {
                 id: cardRep
-                model: rk.chain
+                // REV-02: con `model: rk.chain` cada valor que cambiaba (una perilla, la automatización al
+                // reproducir) rehacía TODAS las tarjetas y el panel titilaba; así cada tarjeta vive mientras exista
+                model: KeyedModel { id: chainModel; rows: rk.chain; key: "id" }
                 Rectangle {
                     id: card
                     readonly property var help: [hbtn.title, hbtn.text]
-                    required property var modelData
+                    required property string mkey
+                    readonly property var modelData: chainModel.map[mkey] || ({ id: -1, key: "", values: [] })
                     required property int index
+                    Component.onCompleted: chainBox.cardsMade++
                     readonly property var desc: rk.typeOf(modelData.key)
                     readonly property bool picked: modelData.id === rk.sel
                     readonly property var groups: desc ? FX.groups(desc) : []       // perillas por grupos, en el orden de la señal
@@ -233,7 +243,7 @@ Rectangle {
                             onClicked: rk.tuneAi(card.modelData.id)
                         }
                         Select {
-                            width: parent.width - (aiBtn.visible ? aiBtn.width + 6 : 0); fontSize: card.isTune ? 11 : 10; padX: 4; padY: 2
+                            width: parent.width - (aiBtn.visible ? aiBtn.width + 6 : 0); fontSize: 11; padX: 4; padY: 2
                             fill: Theme.deviceHead; ink: Theme.deviceInk
                             options: [["", "Preset…"]].concat((rk.presetCache[card.modelData.key] || []).map(function (p) { return [p.name, p.name + (p.factory ? "" : " ★")] }))
                             current: ""
@@ -268,7 +278,7 @@ Rectangle {
                                     Text { text: pcol.modelData.name; color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 11; font.weight: 600 }
                                     Select {
                                         width: ({ key: 70, scale: 134, range: 104 })[card.isTune ? pcol.modelData.id : ""] || 74
-                                        fontSize: card.isTune ? 12 : 10; padY: 2; padX: 4
+                                        fontSize: card.isTune ? 12 : 11; padY: 2; padX: 4
                                         fill: Theme.deviceHead; ink: Theme.deviceInk
                                         options: pcol.modelData.choices.map(function (c, i) { return [String(i), c] })
                                         current: String(Math.round(pcol.v))
@@ -283,7 +293,7 @@ Rectangle {
                                 Text { text: "Audio"; color: Theme.deviceInk; font.family: Theme.font; font.pixelSize: 11; font.weight: 600 }
                                 NeoButton {
                                     objectName: "devFileBtn"
-                                    width: 74; fontSize: 10; padY: 3; padX: 4
+                                    width: 74; fontSize: 11; padY: 3; padX: 4
                                     readonly property string name: (card.modelData.file || "").split(/[\/]/).pop()
                                     text: !name ? "Cargar…" : name.length > 11 ? name.slice(0, 10) + "…" : name
                                     tip: (card.modelData.file ? card.modelData.file + " · " : "") + "Clic: elegir WAV, AIFF, FLAC, OGG o MP3"
@@ -416,7 +426,7 @@ Rectangle {
         width: 24; height: 24; radius: 2              // objetivo mínimo de 24 px (WCAG 2.5.8)
         color: dbm.containsMouse || on ? Theme.knobArc : "transparent"
         Text { anchors.centerIn: parent; text: db.glyph; color: dbm.containsMouse || db.on ? Theme.inkOnAccent : Theme.deviceInk
-               font.family: db.glyph.length > 1 ? Theme.font : "Segoe UI Symbol"; font.pixelSize: db.glyph.length > 1 ? 10 : 12; font.weight: 700 }
+               font.family: db.glyph.length > 1 ? Theme.font : "Segoe UI Symbol"; font.pixelSize: db.glyph.length > 1 ? 11 : 12; font.weight: 700 }
         Reach { name: db.tip || db.glyph; on: db.on; onAct: db.clicked() }
         MouseArea { id: dbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: db.clicked() }
         ToolTipLite { text: db.tip; show: dbm.containsMouse }

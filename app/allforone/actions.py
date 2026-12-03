@@ -15,9 +15,11 @@ MENUS = ("Archivo", "Editar", "Transporte", "Pista", "Clip", "Mezcla", "Scripts"
 _A = [
     # Archivo
     ("file.home", "Inicio: artistas y recientes", "Archivo", 1, "F4", "Vuelve a la pantalla de inicio con tus canciones"),
+    ("file.template", "Nuevo desde plantilla…", "Archivo", 1, "", "Empieza con las pistas, instrumentos, efectos, mezcla y masters de una plantilla"),
     ("file.open", "Abrir proyecto…", "Archivo", 1, "Ctrl+O", "Abre un proyecto de AllForOne (.afo) o de Ableton Live (.als)"),
     ("file.save", "Guardar", "Archivo", 2, "Ctrl+S", "Guarda el proyecto"),
     ("file.saveAs", "Guardar como…", "Archivo", 2, "Ctrl+Shift+S", "Guarda el proyecto con otro nombre"),
+    ("file.saveTemplate", "Guardar como plantilla…", "Archivo", 2, "", "Guarda la forma del proyecto (sin lo grabado) para empezar otros igual"),
     ("file.pack", "Guardar copia con todo…", "Archivo", 2, "", "Copia el proyecto y cada audio que usa en una carpeta, para llevarlo a otro equipo"),
     ("file.cloud", "Nube…", "Archivo", 2, "", "Sube versiones del proyecto a tu servicio de nube y abre las compartidas"),
     ("file.import", "Importar audio…", "Archivo", 3, "", "Añade archivos de audio como pistas nuevas"),
@@ -113,6 +115,8 @@ _A = [
     ("view.themeGrafito", "Tema Grafito", "Ver", 4, "", "Gris medio, mismos colores"),
     ("view.themeClaro", "Tema Claro", "Ver", 4, "", "Fondo claro, mismos colores"),
     ("view.tabFocus", "Moverse con Tab por los controles", "Ver", 5, "", "Tab pasa de un control a otro e Intro lo pulsa; apagado, Tab cambia de vista"),
+    ("view.zoneNext", "Ir a la zona siguiente", "Ver", 5, "Ctrl+Tab", "Lleva el foco al primer control de la zona siguiente: menús, barra, Inspector, vista, Navegador, Editor, estado"),
+    ("view.zonePrev", "Ir a la zona anterior", "Ver", 5, "Ctrl+Shift+Tab", "Lo mismo hacia atrás"),
     ("view.palette", "Buscar una orden…", "Ver", 5, "Ctrl+K", "Escribe lo que quieres hacer y pulsa Intro"),
     # Ayuda
     ("help.tutorial", "Tutorial: tu primera canción", "Ayuda", 1, "F1", "De cero a una canción con voz, mezclada y masterizada, paso a paso"),

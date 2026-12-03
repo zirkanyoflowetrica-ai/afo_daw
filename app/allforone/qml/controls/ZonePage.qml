@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic as B
 import "../theme"
 
 // Página de una zona: el cuerpo de un módulo con desplazamiento propio. Se ve cuando su zona tiene
@@ -28,15 +29,13 @@ Item {
         contentHeight: content.childrenRect.height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        interactive: contentHeight > height + 1 || contentWidth > width + 1
-        Item { id: content; width: Math.max(flick.width, root.minWidth); height: childrenRect.height }
-    }
-    Rectangle {
-        visible: flick.contentHeight > flick.height + 1
-        x: parent.width - 7; width: 4; radius: 2
-        y: flick.y + flick.visibleArea.yPosition * flick.height
-        height: Math.max(24, flick.visibleArea.heightRatio * flick.height)
-        color: Theme.ink; opacity: 0.35
+        interactive: false                 // REV-01: rueda y barra; arrastrar el fondo no mueve la vista
+        PanWheel {}
+        B.ScrollBar.vertical: ViewBar { id: zvBar }
+        B.ScrollBar.horizontal: ViewBar {}
+        // la barra no tapa nada: el contenido le deja siempre su ancho (si dependiera de si se ve, el alto
+        // cambiaría con el ancho y la barra con el alto: un bucle)
+        Item { id: content; width: Math.max(flick.width - zvBar.implicitWidth, root.minWidth); height: childrenRect.height }
     }
     Rectangle {
         visible: flick.contentWidth > flick.width + 1

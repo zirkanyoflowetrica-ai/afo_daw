@@ -61,7 +61,7 @@ B.Popup {
                         visible: !!rowItem.modelData.ai
                         width: visible ? 22 : 0; height: 16; radius: 3; color: Theme.ai
                         anchors.right: keysTxt.left; anchors.rightMargin: keysTxt.text ? 8 : 0; anchors.verticalCenter: parent.verticalCenter
-                        Text { anchors.centerIn: parent; text: "IA"; color: Theme.inkOnColor; font.family: Theme.font; font.pixelSize: 10; font.weight: 800 }
+                        Text { anchors.centerIn: parent; text: "IA"; color: Theme.inkOnColor; font.family: Theme.font; font.pixelSize: 11; font.weight: 800 }
                     }
                     Text { id: keysTxt; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                            text: rowItem.modelData.keys || ""; color: parent.fg; font.family: Theme.font; font.pixelSize: 12 }

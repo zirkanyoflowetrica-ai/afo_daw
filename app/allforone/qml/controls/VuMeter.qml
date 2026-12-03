@@ -36,7 +36,7 @@ Item {
                     transform: Rotation { origin.x: 1; origin.y: 105 - (modelData % 25 ? 24 : 20); angle: modelData }
                 }
             }
-            Text { x: 100 - width / 2; y: 88 - 15 * 0.8; text: "VU"; color: dial.ink
+            Text { x: 100 - width / 2; y: 62; text: "VU"; color: dial.ink        // encima del eje: el punto blanco ya no lo tapa
                    font.family: Theme.font; font.pixelSize: 15; font.weight: 700 }
             Rectangle {                      // aguja: VU del motor (RMS con balística de 300 ms)
                 x: 98.5; y: 28; width: 3; height: 77

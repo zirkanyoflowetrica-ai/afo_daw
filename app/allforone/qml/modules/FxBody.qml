@@ -27,6 +27,8 @@ Column {
     property var catalog: []
     property int target: 0                      // pista del motor (0 = master)
     property var chain: []
+    property int chainSets: 0                   // autoprueba (REV-02): cuántas veces se rehízo la lista
+    onChainChanged: chainSets++
     property int cardNeed: 0                    // alto que piden las tarjetas (perillas en dos filas)
     property int sel: -1                        // id del efecto abierto en el editor
     property int family: 1                      // «Efectos de audio»
@@ -72,7 +74,8 @@ Column {
     function typeOf(key) { for (var i = 0; i < catalog.length; i++) if (catalog[i].key === key) return catalog[i]; return null }
     function setChain(c) {
         chain = c || []
-        if (!cur) sel = chain.length ? chain[chain.length - 1].id : -1
+        // REV-02: al abrir los efectos de una pista se ve el principio de la cadena (antes saltaba al último a los 80 ms)
+        if (!cur) sel = chain.length ? chain[0].id : -1
         var c = Object.assign({}, presetCache), fresh = false
         for (var i = 0; i < chain.length; i++) if (c[chain[i].key] === undefined && chain[i].key !== "vst3") {
             var r = studio.call("fxPresets", chain[i].key); c[chain[i].key] = r.ok ? r.presets : []; fresh = true
@@ -291,7 +294,14 @@ Column {
             for (var i = 0; i < root.chain.length; i++) {
                 var e = root.chain[i]
                 if (e.key === "analyzer" && root.studio.playing) { var sp = root.studio.call("fxSpectrum", e.id, 48); if (sp.ok) live[e.id] = sp.bands }
-                else if (root.staticKeys.indexOf(e.key) < 0) live[e.id] = cur && e.id === cur.id ? root.meters : (root.studio.call("fxMeters", e.id).m || [])
+                else if (root.staticKeys.indexOf(e.key) < 0) {
+                    if (cur && e.id === cur.id) live[e.id] = root.meters
+                    else {              // REV-04h: tras abrir otro proyecto la cadena puede ser vieja: se relee, sin insistir con ids que ya no están
+                        var mr = root.studio.call("fxMeters", e.id)
+                        if (!mr.ok) { root.reload(); return }
+                        live[e.id] = mr.m || []
+                    }
+                }
                 if (e.key === "tune") {
                     var h = root.tuneHist[e.id] || []
                     if (root.studio.playing) h = h.concat([[live[e.id][2] || 0, live[e.id][3] || 0]]).slice(-80)

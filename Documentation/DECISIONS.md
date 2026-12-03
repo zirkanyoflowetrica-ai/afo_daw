@@ -72,3 +72,22 @@ Una imagen gris deja los colores de fábrica. Las escenas se dibujan en el equip
 ## 01-12-2026 · WEB-01 · Sin seguimiento
 La página no mide visitas ni carga nada de otros sitios. Dice sus límites (beta, sin firmar, interfaz en español, Ableton sin comprobar en Live).
 El enlace de descarga apunta a las *releases* de GitHub, que hoy están vacías: se publica después de la *release*.
+
+## 02-12-2026 · REV-06 · Tres lenguajes, cada uno en lo suyo
+Se queda la división actual, sin unificar: unir todo en un solo lenguaje obligaría a rehacer 17 600 líneas de Python, 15 900 de QML y 6 200 de C++,
+y cualquier lenguaje único sería peor en algo (Python no sirve para el audio en tiempo real; C++ hace lenta la interfaz y la IA).
+- C++ (native/src): el sonido. Todo lo que suena o procesa audio en tiempo real; nunca Python en el callback de audio.
+- Python (app/allforone): la lógica del proyecto, archivos, IA local y el puente con la interfaz (bridge.py).
+- QML (app/allforone/qml): solo la interfaz. Colores solo desde theme/; las piezas comunes van en controls/ (PanWheel, ViewBar, KeyedModel).
+Regla de orden: si algo se repite en dos vistas, va a controls/; si algo suena, va a C++; si guarda o calcula, va a Python.
+
+## 02-12-2026 · REV-01 · Desplazarse como en cualquier programa de escritorio
+Rueda = arriba/abajo; Mayús+rueda y panel táctil = a los lados; Ctrl+rueda = zoom. Arrastrar el fondo ya no mueve la vista (se sentía al revés):
+solo las barras y la rueda. Donde la vista solo crece a lo ancho (Mezclador, cadena de efectos) la rueda sola la recorre. Una sola pieza (PanWheel)
+para todas las vistas, para que se comporten igual.
+## 02-12-2026 · REV-05 · Ícono propio en vector
+Barras de colores (las pistas) que forman una onda: «todos en uno». Se dibuja con tools/hacer_icono.py; ningún arte ajeno ni recoloreo.
+
+## 02-12-2026 · REV-03 · Una plantilla es la forma, no la canción
+Lleva pistas, sonidos, efectos, mezcla y masters; no lleva audio grabado ni automatización (son de una canción). Notas y ritmos, solo si
+se pide. Vive en templates/ junto a los temas, con su propio plantilla.json; no pisa otra del mismo nombre.

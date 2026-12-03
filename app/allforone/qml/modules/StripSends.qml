@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic as B
 import "../theme"
 import "../controls"
 
@@ -21,6 +22,9 @@ Item {
         y: 18; width: parent.width; height: parent.height - 18
         contentHeight: sendCol.height; clip: true
         boundsBehavior: Flickable.StopAtBounds; flickableDirection: Flickable.VerticalFlick
+        interactive: false
+        PanWheel { next: sd.mix ? sd.mix.stripWheel : null }
+        B.ScrollBar.vertical: ViewBar {}
         Column {
             id: sendCol
             width: parent.width; spacing: 4
@@ -75,7 +79,7 @@ Item {
                         color: sr.pre ? Theme.pressedBg : Theme.button
                         border.width: 1; border.color: Theme.line
                         Text { anchors.centerIn: parent; text: "PRE"; color: sr.pre ? Theme.pressedInk : Theme.ink
-                               font.family: Theme.font; font.pixelSize: 10; font.weight: 800 }
+                               font.family: Theme.font; font.pixelSize: 11; font.weight: 800 }
                         Reach { name: "Envío previo al fader hacia " + sr.modelData.name; role: Accessible.CheckBox; toggle: true; on: sr.pre
                                 onAct: sd.mix.setSend(sd.tid, sr.modelData.id, sr.snd ? sr.snd.db : -12, !sr.pre) }
                         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true

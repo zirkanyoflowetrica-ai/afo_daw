@@ -252,3 +252,49 @@ Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para q
 - Instalación real en el equipo (logs/instalar041.ps1): datos 117 archivos / 1311 MB antes y después; registro de Windows: AllForOne 0.4.1 en E:\AFO\EXE\; el Hub instalado resuelve datos E:\AFO\EXE\datos y modelos E:\AFO\EXE\modelos.
 
 - Autoprueba del AllForOne 0.4.1 instalado (datos en logs/st041_datos, no los del usuario): 232 entradas, 223 ok, 9 informativas, 0 fallos; código 0.
+
+## REV-01 · REV-02 · 02-12-2026
+- tools/revisar_interfaz.py --solo nav (programa real, proyecto de ejemplo): 10/10 (zoom, rueda, Mayús, panel táctil a ambos lados, arrastre del fondo, barra, Mezclador sin Alt).
+- --solo fx con el DeviceChain anterior: 6/9, falla «Efectos quietos» (zona 120×34 cambia sola) y «pista 7 aparece sin parpadear» (888×126). Con el arreglo: 9/9,
+  y al reproducir 4 s el Piano automatizado mueve 48 valores con tarjetas_creadas [18, 18] (ninguna rehecha). Capturas en logs/revision_sin_arreglo y logs/revision_con_arreglo.
+- --solo vistas (todas las vistas con la rueda común, solo las que se ven): 6/6 (Arreglo, página del Mezclador, tiras, inserts del master).
+- tests/test_navegacion.py: 4 pruebas con eventos de rueda reales.
+
+## REV-03 · 02-12-2026
+- tests/test_plantillas.py: 7/7 con los dos proyectos completos (balada y boom bap): misma cadena de efectos y valores, mezcla y colores; sin automatización; audio → voz vacía; sin audio grabado dentro; con notas; guardar/listar/abrir; compartir copiando la carpeta; nombre vacío o con signos.
+- tools/revisar_interfaz.py --solo plantillas (programa real): 16/16. Inicio › Plantillas abre la ventana; guardar, aparece en la lista, «Usar» da un proyecto nuevo sin archivo con las mismas pistas y cadenas; una canción nueva de la biblioteca queda en su carpeta.
+- Arreglado el bucle de enlace de ZonePage (contentHeight); repetida la prueba: 16/16 sin ninguna línea «Binding loop».
+- pytest test_plantillas + test_menus + test_project: 16 passed.
+
+## REV-03 · reempaquetado · 02-12-2026
+- tools/package_partes.ps1: 89/89 partes (motor, ctest, cada archivo de tests/, autoprueba, Nuitka). La primera pasada paró en test_grabacion_real: al abrir el dispositivo la lista de entradas tarda un momento, la prueba la veía vacía y pasaba a ASIO4ALL (8000 Hz), donde no queda archivo. La prueba ahora espera hasta 2 s; test_engine_fx 23/23.
+- Instalado sobre E:\AFO\EXE con robocopy (sin datos ni modelos): datos 117 archivos / 1311 MB antes y después; temas del usuario intactos.
+- Autoprueba del instalado (datos aparte en logs/st_rev03_datos): 232 entradas, 223 ok, 9 informativas, 0 fallos; código 0. El exe lleva plantillas (project-template, file.saveTemplate).
+
+## REV-04 · recorrido de la interfaz · 02-12-2026
+- Antes (logs/recorrido_1280 y _1280b, 1280×720, 31 pantallas): 34 fallos distintos (tamaño 42, cortado 114, encimado 56, contraste 28 contados por pantalla). Ventanas: 0.
+- Después (logs/recorrido_1280c, 21 pantallas): solo quedaban A/B y un subtítulo (arreglados después) y el brillo del transporte (marcado adorno); logs/recorrido_1280d: Inicio, Arreglo y Mezclador sin fallos.
+- tests/test_native_ui.py 4/4; tests/test_themes.py + test_aspecto.py 13/13; tools/revisar_interfaz.py --solo vistas 6/6.
+
+- Temas (logs/recorrido_claro, _grafito): Claro 41 contraste («IA» 2,67:1), Grafito 33 (subtítulos 3,72:1). Tras arreglar: logs/recorrido_claro2 y _grafito2 sin fallos (el único caso en Claro era el aviso «Proyecto abierto» tapando una perilla durante la captura: el recorrido ahora lo quita antes de medir). test_native_ui 4/4.
+
+## REV-04 · teclado y Mezclador a 720 px · 02-12-2026
+- Recorrido con teclado antes (logs/recorrido_04g): Arreglo 249 paradas, 141 fuera de vista y 10 «sin marca» (la herramienta miraba ±4 px y el anillo de NeoButton está a 5); Mezclador 247, 131 fuera de vista.
+- Con revealItem (logs/recorrido_tecla2): Arreglo 2 fuera de vista (S/M del Inspector, fallo real de alto), Mezclador 0. Tras el arreglo del medidor y Ctrl+Tab (logs/recorrido_tecla3): Arreglo 189 paradas y Mezclador 247, sin fallos; Ctrl+Tab pasa por las 7 zonas en las dos vistas.
+- logs/recorrido_04g: los 9 modos del Editor y el Mezclador sin fallos (el Mezclador con el Editor plegado solo: vistas dice «sobra» vertical 0).
+- La corrida Claro dada por limpia en REV-04i tenía 1 contraste bajo el aviso: el cierre del aviso en la herramienta era una orden JS inválida y nunca se probó. Corregido; logs/recorrido_claro3: Arreglo y Mezclador sin fallos.
+- tests/test_native_ui.py 4/4 (dos veces); tools/revisar_interfaz.py --solo vistas 6/6.
+
+## REV-04m · 1920×1080 · 02-12-2026
+- La pantalla deja la ventana en 1920×1061 (marco de Windows). Primera corrida (logs/recorrido_1080, medida con 1080): contrastes falsos por el desfase; con el alto real: 33 pantallas, 2 cortados reales (VU, etiqueta de tipo «Gtr rít…») y los nombres de Archivos.
+- Tras arreglar: logs/recorrido_1080b (paneles, Mezclador, teclado: Arreglo 181 y Mezclador 263 paradas sin fallos), logs/recorrido_1080c (paneles sin fallos, VU incluido), logs/recorrido_720m (paneles y Mezclador a 720 sin fallos). test_native_ui 4/4.
+- Error mío al mover «VU»: un comentario en la misma línea se tragó el color y quedó negro sobre negro; lo vio el recorrido (1,13:1) y está corregido.
+
+## REV-04 instalado · 02-12-2026 · Claude
+- `tools/package_partes.ps1`: 89/89 partes (compilar, pruebas C++ 1/1, 86 archivos de pytest, autoprueba, Nuitka 18,3 min) sin fallos; commit 93c2e3f.
+- `logs/instalar_rev04.ps1`: robocopy a E:\AFO\EXE, 837 archivos copiados, 0 errores; `datos` sin tocar (117 archivos, 1311 MB).
+- `logs/ver_rev04.ps1`: `E:\AFO\EXE\AllForOne.exe --selftest` -> SELFTEST OK, 232 entradas (223 ok, 9 info). `view.zoneNext` (Ctrl+Tab) y ElideTip presentes en el instalado. Informe: logs/st_rev04.json.
+
+## PR #1 · pruebas en GitHub · 02-12-2026 · Claude
+- «pruebas / python» fallaba en main y en el PR. Nuevo: marca `motor` en tests/conftest.py (se omite sin afo_audio) en test_perillas_de_cada_efecto_en_grupos, test_ventana_completa y test_cancion_completa_sube_y_se_abre_igual; test_plantillas omite el ejemplo boom bap si falta.
+- Local: test_plantillas 7 passed; sin el boom bap 4 passed, 3 skipped. perillas 1 passed con motor; con NATIVE_ERROR simulado, 3 skipped.

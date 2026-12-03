@@ -19,6 +19,22 @@ def pytest_runtest_call(item):
         r.force_exception(pytest.skip.Exception("afo_audio no compilado"))
 
 
+def pytest_configure(config):
+    config.addinivalue_line("markers", "motor: necesita afo_audio compilado (en GitHub se omite)")
+
+
+def pytest_collection_modifyitems(config, items):
+    try:
+        from allforone.engine_host import NATIVE_ERROR
+    except Exception as exc:  # noqa: BLE001
+        NATIVE_ERROR = str(exc)
+    if NATIVE_ERROR is None:
+        return
+    for it in items:
+        if it.get_closest_marker("motor"):
+            it.add_marker(pytest.mark.skip(reason="afo_audio no compilado"))
+
+
 def pytest_terminal_summary(terminalreporter):
     """En GitHub, cada fallo sale como aviso de la ejecución: se lee sin abrir el registro."""
     if not os.environ.get("GITHUB_ACTIONS"):

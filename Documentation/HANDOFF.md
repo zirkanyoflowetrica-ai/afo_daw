@@ -113,3 +113,41 @@ Hay dos AllForOne 0.4.0 en el equipo: E:/AFO/EXE (la buena, con canciones y 12 G
 
 ## 01-12-2026 · PKG-06
 Instalados AllForOne 0.4.1 (E:\AFO\EXE) y AF Hub 0.5.1. Notas de la release: release/NOTAS_v0.4.1-beta.md (no versionado). Pendiente con permiso: etiqueta v0.4.1-beta y subir commits; retirar del Hub la copia administrada allforone-0.4.0 (837 MB) o actualizarla desde el Hub; la copia 0.5.0 del Hub sigue en Programs/AFHub-0.5.0 dentro de su carpeta.
+
+- PKG-06: con permiso del usuario se borró la copia AllForOne 0.4.0 gestionada por el Hub (AFHub/Apps/allforone-0.4.0-staging-mmyws6uy, 828 MB, sin enlaces ni procesos) y su entrada en installed.json (copia: installed.antes_de_quitar_0.4.0.json). Comprobado desde una terminal real: el Hub abre E:/AFO/EXE/AllForOne.exe con datos y modelos de E:/AFO/EXE.
+
+## REV · 02-12-2026 · Claude
+Hecho: REV-01 desplazamiento (PanWheel/ViewBar), REV-02 titileo de efectos y barra de estado, REV-05 ícono nuevo, REV-06 decisión de lenguajes.
+Copiado a E:\AFO\EXE\allforone\qml (el programa instalado ya los usa al abrir); el ícono del .exe y del acceso directo cambia al reempaquetar.
+Siguiente: REV-03 plantillas de proyecto; REV-04 revisión a fondo con tools/revisar_interfaz.py extendido a cada módulo. Esperan al usuario: REV-07, REV-08, REV-09.
+
+## REV-03 · 02-12-2026 · Claude
+Hecho: plantillas de proyecto (plantillas.py, TemplateBox.qml, Archivo › Nuevo desde plantilla / Guardar como plantilla, botón Plantillas en Inicio). Viven en templates/<nombre>/ junto a los temas.
+No copiado al instalado: necesita las órdenes nuevas de Python, así que llega al reempaquetar (con permiso).
+Siguiente: REV-04 revisión a fondo. Sin investigar: aviso «afo_audio: efecto inexistente 233» al abrir una plantilla en una canción nueva.
+
+## REV-03 instalado · 02-12-2026 · Claude
+E:\AFO\EXE ya tiene las plantillas (versión 0.4.1 reempaquetada; release/ del worktree tiene ZIP y Setup nuevos, sin publicar). Nuevo en el tablero: REV-10 (con ASIO4ALL a 8000 Hz la grabación no deja archivo).
+Siguiente: REV-04 revisión a fondo.
+
+## REV-04 · 02-12-2026 · Claude · revisión para una persona (primer grupo hecho)
+- tools/recorrido_interfaz.py recorre el programa real y mide lo que se ve; ver su cabecera para opciones (--size, --tema, --solo).
+- Hechas REV-04a–f (tablero). Siguen: REV-04g (Mezclador/Efectos apretados a 720 px de alto con el Editor abierto), REV-04h (aviso
+  «efecto inexistente»), recorrido con teclado (Tab) y en los temas Claro y Grafito, y a 1920×1080.
+- Nada empaquetado ni instalado en E:\AFO\EXE todavía; commits sin subir.
+
+## REV-04 · 02-12-2026 · Claude · Mezclador a 720 px y teclado
+- Hechas REV-04g (Editor plegado solo en el Mezclador con la ventana baja), 04j (Tab desplaza hasta el control; S/M del Inspector
+  dentro de su caja), 04k (Ctrl+Tab entre zonas), 04l (la herramienta no cerraba bien el aviso; Claro repetido sin fallos).
+- Nada subido ni empaquetado; E:\AFO\EXE sigue en REV-03.
+Siguiente: REV-04 a 1920×1080 y reempaquetar con OK. Esperan al usuario: REV-07, REV-08, REV-09; REV-10 (ASIO4ALL 8000 Hz).
+
+## REV-04 terminada · 02-12-2026 · Claude
+- REV-04m: pasada a 1920×1080 (33 pantallas, teclado y ventanas) sin fallos tras arreglar Archivos, la etiqueta de tipo de la tira y VU.
+- Nada subido ni empaquetado; E:\AFO\EXE sigue en REV-03.
+Siguiente: reempaquetar con OK. Esperan al usuario: REV-07, REV-08, REV-09; REV-10 (ASIO4ALL 8000 Hz).
+
+## REV-04 instalado · 02-12-2026 · Claude
+- Empaquetado 89/89 e instalado en E:\AFO\EXE; autoprueba del instalado sin fallos (223 ok). Datos del usuario intactos.
+- Commits sin subir (REV-08 espera OK): 7211823…93c2e3f y este.
+- Siguiente: lo que diga el usuario sobre REV-07/08/09/10.

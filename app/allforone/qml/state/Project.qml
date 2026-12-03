@@ -42,6 +42,33 @@ QtObject {
         studio.history.reset()
     }
 
+    // REV-03: proyecto nuevo con la forma de una plantilla. Si hay una canción nueva de la biblioteca aún vacía,
+    // la plantilla entra en esa canción (se guardará en su carpeta); si no, es un proyecto suelto
+    function newFromTemplate(tname) {
+        if (!studio.engineOk) { studio.toast("Motor no disponible: no se puede abrir un proyecto"); return false }
+        var r = studio.call("templateLoad", tname)
+        if (!r.ok) { studio.toast(r.error); return false }
+        var song = !file && !!songTarget && studio.tracks.length === 0
+        var keep = { target: songTarget, name: name, where: where }
+        studio.history.flush()                 // lo que no estaba guardado queda en la copia de recuperación
+        load(r.doc)
+        file = ""
+        songTarget = song ? keep.target : ""; name = song ? keep.name : ""; where = song ? keep.where : ({})
+        studio.dirty = false
+        studio.history.reset()
+        Qt.callLater(function () { studio.arrangeView.refresh(); studio.arrangeView.fitAll() })
+        studio.toast("Proyecto nuevo con la plantilla «" + tname + "»" + (song ? " en «" + keep.name + "»" : ""))
+        askMissing(r.doc)
+        return true
+    }
+    function saveTemplate(tname, notes, description) {
+        if (!studio.engineOk) { studio.toast("Motor no disponible: no se puede guardar la plantilla"); return null }
+        var r = studio.call("templateSave", JSON.stringify(snapshot()), tname, !!notes, description || "")
+        if (!r.ok) { studio.toast(r.error); return null }
+        studio.toast("Plantilla «" + r.name + "» guardada: " + r.tracks + " pistas" + (r.plugins.length ? " · necesita: " + r.plugins.join(", ") : ""))
+        return r
+    }
+
     function snapshot() {
         var s = studio, sq = s.seq, mx = s.mixer
         return {

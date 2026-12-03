@@ -48,27 +48,41 @@ Rectangle {
             id: perf
             objectName: "perfMeter"
             readonly property int cuts: Math.max(0, root.studio.xruns - root.studio.xrunsSeen)
-            readonly property bool hot: root.studio.cpu >= 80
+            readonly property bool hot: shown >= 80
+            // REV-02: la cifra se lee dos veces por segundo (antes cambiaba en cada cuadro y la barra titilaba)
+            // y la caja no cambia de ancho con ella, así lo de su derecha no baila
+            property real shown: 0
+            Timer { interval: 500; running: perf.visible; repeat: true; triggeredOnStart: true
+                    onTriggered: perf.shown = Math.round(root.studio.cpu) }
+            TextMetrics { id: perfWide; font: perfText.font; text: "CPU 100 %" }
             anchors.verticalCenter: parent.verticalCenter
             visible: root.studio.engineOk && !root.noAudio
-            width: perfText.implicitWidth + 16; height: 22; radius: Theme.radius
+            width: Math.max(perfText.implicitWidth, perfWide.width) + 16; height: 22; radius: Theme.radius
             color: cuts || hot ? Theme.rec : perfMouse.containsMouse ? Theme.pn2 : "transparent"
             Text {
                 id: perfText
                 anchors.centerIn: parent
-                text: "CPU " + Math.round(root.studio.cpu) + " %" + (perf.cuts ? " · ⚠ " + perf.cuts + (perf.cuts === 1 ? " corte" : " cortes") : "")
+                text: "CPU " + perf.shown + " %" + (perf.cuts ? " · ⚠ " + perf.cuts + (perf.cuts === 1 ? " corte" : " cortes") : "")
                 color: perf.cuts || perf.hot ? Theme.inkOnColor : Theme.ink
                 font.family: Theme.font; font.pixelSize: 12; font.weight: 600
             }
             ToolTipLite { show: perfMouse.containsMouse
                           text: "Tiempo que usa el motor de cada búfer. Si hay cortes: sube el búfer en Audio o congela pistas. Clic: poner los cortes a 0" }
             Reach { name: perfText.text; role: Accessible.StaticText; onAct: root.studio.xrunsSeen = root.studio.xruns }
+            // al arrancar y al abrir un proyecto el motor se acomoda: esos cortes no son de la música
+            Timer { id: settle; interval: 2000; running: true; onTriggered: root.studio.xrunsSeen = root.studio.xruns }
+            Connections {
+                target: root.studio.project
+                function onLoadingChanged() { if (!root.studio.project.loading) settle.restart(); else settle.stop() }
+            }
             MouseArea { id: perfMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: root.studio.xrunsSeen = root.studio.xruns }
         }
         Text {                                       // proyecto y cambios sin guardar
             anchors.verticalCenter: parent.verticalCenter
-            text: (root.studio.project.name || "Sin título") + (root.studio.dirty ? "  ● cambios sin guardar (Ctrl+S)" : "  ✓ guardado")
+            // REV-04: un proyecto que nunca se guardó no dice «✓ guardado»
+            text: (root.studio.project.name || "Sin título") + (root.studio.dirty ? "  ● cambios sin guardar (Ctrl+S)"
+                  : root.studio.project.file ? "  ✓ guardado" : "  · sin guardar todavía")
             color: Theme.ink; font.family: Theme.font; font.pixelSize: 12; font.weight: 600
             visible: root.studio.engineOk
         }

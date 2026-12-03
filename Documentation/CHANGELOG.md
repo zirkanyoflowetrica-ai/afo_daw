@@ -142,3 +142,55 @@ Al empaquetar, la verificación del instalador del Hub encontró otro fallo: `af
 `afhub/verify_library.py` queda aislado del registro de Windows: en este equipo encontraba el AllForOne real y fallaba la comprobación de «nada instalado».
 El instalador del Hub ya no lleva el paquete viejo allforone-0.4.0 (apartado en .cache/v12_paquetes_viejos).
 Corrección de FIX-HUB-DATOS: la entrada de Windows de AllForOne nunca faltó; las herramientas de la sesión ven un registro aislado. Desde una terminal normal está (AllForOne 0.4.1 en E:\AFO\EXE\).
+
+## REV-01 · REV-02 · REV-05 · 02-12-2026 · Claude
+Desplazarse (REV-01): una rueda común (controls/PanWheel.qml) y una barra común (controls/ViewBar.qml) en Arreglo, Mezclador, cadena de efectos,
+inserts y envíos, Inicio, laboratorio, notas, menús laterales, paleta de comandos y nueva pista. Rueda = arriba/abajo; Mayús+rueda y panel táctil =
+a los lados (antes se ignoraba el deslizar lateral); Ctrl+rueda = zoom en el Arreglo, sin mover el centro; el Mezclador se recorre con la rueda sola
+(antes solo con Alt); arrastrar el fondo ya no mueve la vista al revés de la mano.
+Titileo (REV-02): la cadena de efectos rehacía todas sus tarjetas con cada valor que cambiaba (al reproducir, la automatización 12 veces por segundo);
+ahora cada tarjeta vive mientras exista (KeyedModel). Al cambiar de pista se elige el primer efecto, no el último (antes la vista saltaba 80 ms
+después). La cifra de CPU de la barra de estado se lee dos veces por segundo con ancho fijo (antes movía lo de su derecha en cada cuadro) y los
+cortes durante la carga de un proyecto ya no se marcan en rojo.
+Ícono (REV-05): nuevo, dibujado en vector por tools/hacer_icono.py (barras de colores que forman una onda); reemplaza icon.ico, assets/icon/*.png y
+web/img/icon_32/256.png.
+Nueva herramienta: tools/revisar_interfaz.py (--solo nav|fx|vistas) recorre el programa real con eventos de ratón y rueda y deja capturas.
+
+## REV-03 · 02-12-2026 · Claude · Plantillas de proyecto
+Pedido del 9-11 que no se había hecho. app/allforone/plantillas.py guarda la forma de la sesión en templates/<nombre>/ (plantilla.json y
+.afo, con los archivos de instrumentos y efectos al lado); bridge: templateList, templateSave, templateLoad; Project.qml: newFromTemplate y
+saveTemplate; ventana modules/TemplateBox.qml; entradas en Archivo («Nuevo desde plantilla…», «Guardar como plantilla…») y botón
+«Plantillas» en Inicio. Una canción nueva de la biblioteca, aún vacía, recibe la plantilla y se guarda en su carpeta.
+
+## REV-04 · 02-12-2026 · Claude · Revisión de la interfaz pensada para una persona (primer grupo)
+Herramienta nueva tools/recorrido_interfaz.py: abre el programa real, recorre Inicio, Arreglo, cada página de Inspector y Navegador,
+cada modo del Editor por tipo de pista, Mezclador y 10 ventanas, y en cada captura mide lo que ve una persona (contraste sobre el
+color real del fondo, texto < 11 px, texto cortado o encimado, objetivos < 24 px sin espacio, botones de icono sin ayuda), solo
+de lo que está arriba de verdad. Deja captura, captura con marcas numeradas y recorrido.json.
+Arreglos: textos de 10 px a 11 px (Preset…, A/B, IA, PRE, AUTO, rol, Navegador); brillo de los visores marcado como adorno;
+ElideTip (controls/ElideTip.qml): un texto que termina en «…» se lee entero al pasar el ratón (cabeceras de pista, carriles,
+tiras, masters, instrumentos); inserts de la tira sin tapar las marcas IA; barra de estado: «sin guardar todavía» para un
+proyecto nunca guardado y sin avisar de cortes con el transporte parado; Inicio con acción principal (acento en el «+ Nuevo»
+que toca llenar o en «Volver al proyecto» si hay algo que retomar) y una lista vacía que dice cómo empezar.
+
+REV-04h/i: Efectos relee la cadena cuando un id ya no existe (el aviso «efecto inexistente» tras abrir otro proyecto); la marca IA
+usa inkOnAccent (en Claro era negro sobre azul) y los subtítulos del Navegador inkDim sin opacidad (Grafito). El recorrido cambia de tema
+con setTheme y quita el aviso pasajero antes de cada medida.
+
+## REV-04 · 02-12-2026 · Claude · Mezclador a 720 px y recorrido con teclado
+REV-04g: con la ventana baja (cuerpo < 700 px) el Editor se pliega solo al entrar en el Mezclador y vuelve como estaba al salir;
+si la persona lo abre ahí (Ctrl+E, doble clic en un insert) se respeta. El diseño guardado conserva el estado elegido, no el automático.
+REV-04j: el foco con Tab desplaza cada lista que lo contiene lo justo para enseñarlo (Main.qml revealItem); el medidor del
+Inspector toma el alto del fader y no el de su fila (la fila crecía a 271 px y dejaba S/M fuera de la caja, tampoco a ratón).
+REV-04k: Ctrl+Tab / Ctrl+Shift+Tab (Ver › Ir a la zona siguiente/anterior) saltan entre menús, barra, Inspector, vista,
+Navegador, Editor y estado. El recorrido (tools/recorrido_interfaz.py --solo teclado) pulsa Tab como una persona y mide en cada
+parada si se ve, si tiene marca de foco y nombre, y que Ctrl+Tab recorra las zonas. Las teclas del piano roll se marcan como
+recorte de desplazamiento (scrollClip): una fila a medias en el borde es normal.
+
+## REV-04m · 02-12-2026 · Claude · pasada a 1920×1080
+Archivos: el nombre de cada audio se lee entero al pasar el ratón (ElideTip); la etiqueta de tipo de la tira del Mezclador
+muestra el tipo completo al pasar; el rótulo «VU» sube por encima del eje de la aguja. tools/recorrido_interfaz.py mide con el
+tamaño que la ventana tiene de verdad (Windows la recorta si no cabe con el marco) y el recorrido con teclado llega a 400 pasos.
+
+## REV-04 instalado · 02-12-2026
+- E:\AFO\EXE actualizado con la revisión general REV-04 (04a–04m): foco con Tab visible, Ctrl+Tab entre zonas, Mezclador a 720 px, nombres cortados con su texto completo al pasar el ratón, temas Claro y Grafito sin fallos de contraste.

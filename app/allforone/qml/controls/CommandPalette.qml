@@ -68,6 +68,9 @@ B.Popup {
             width: parent.width; height: root.availableHeight - 40
             clip: true
             model: root.hits
+            interactive: false                 // REV-01: rueda y barra; arrastrar el fondo no mueve la vista
+            PanWheel {}
+            B.ScrollBar.vertical: ViewBar {}
             delegate: Rectangle {
                 id: d
                 required property var modelData
@@ -84,7 +87,7 @@ B.Popup {
                        text: d.asking ? d.modelData.confirm : d.modelData.label; color: d.fg; font.family: Theme.font; font.pixelSize: 14; font.weight: 600 }
                 Rectangle { visible: !!d.modelData.ai; width: 22; height: 16; radius: 3; color: Theme.ai
                             anchors.right: keys.left; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
-                            Text { anchors.centerIn: parent; text: "IA"; color: Theme.inkOnColor; font.family: Theme.font; font.pixelSize: 10; font.weight: 800 } }
+                            Text { anchors.centerIn: parent; text: "IA"; color: Theme.inkOnColor; font.family: Theme.font; font.pixelSize: 11; font.weight: 800 } }
                 Text { id: keys; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                        text: d.modelData.keys || ""; color: d.fg; font.family: Theme.font; font.pixelSize: 12 }
                 Accessible.role: Accessible.MenuItem

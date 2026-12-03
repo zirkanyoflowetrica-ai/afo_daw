@@ -139,6 +139,7 @@ def test_lugares(tmp_path, monkeypatch):
         cloud.publish(song(tmp_path / "a"), "X", tmp_path / "nada")
 
 
+@pytest.mark.motor
 def test_cancion_completa_sube_y_se_abre_igual(tmp_path):
     """La ventana real: canción entera (instrumentos, voces, bus, efectos) a la nube y abierta desde ella."""
     env = dict(os.environ, PYTHONPATH=str(ROOT / "app"), AFO_DATA_DIR=str(tmp_path / "data"), PYTHONIOENCODING="utf-8", AFO_GENERO="1")

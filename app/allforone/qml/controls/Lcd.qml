@@ -16,7 +16,8 @@ Rectangle {
     color: Theme.lcdBg
     border.width: Math.max(1, Theme.border); border.color: Theme.line; radius: Theme.radius
     Rectangle { anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.width: Theme.buttonBorder; border.color: Theme.line; visible: Theme.border > 1 }
-    Text { anchors.centerIn: parent; text: t.text; font: t.font; color: Theme.lcd; opacity: 0.4; scale: 1.05 }
+    Text { objectName: "decor"; anchors.centerIn: parent; text: t.text; font: t.font; color: Theme.lcd; opacity: 0.4; scale: 1.05   // brillo: adorno, no se lee
+           Accessible.ignored: true }
     Text {
         id: t
         anchors.centerIn: parent

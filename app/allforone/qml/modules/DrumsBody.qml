@@ -265,7 +265,7 @@ Column {
                                     anchors.centerIn: parent; width: bt.implicitWidth + 4; height: bt.implicitHeight
                                     color: Theme.screen
                                     Text { id: bt; anchors.centerIn: parent; text: st.badge; color: Theme.screenInk
-                                           font.family: Theme.font; font.pixelSize: 10; font.weight: 700 }
+                                           font.family: Theme.font; font.pixelSize: 11; font.weight: 700 }
                                 }
                                 Rectangle {     // .st.cur
                                     visible: root.curStep === st.index
