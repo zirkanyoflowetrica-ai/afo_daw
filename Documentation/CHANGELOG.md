@@ -194,3 +194,6 @@ tamaño que la ventana tiene de verdad (Windows la recorta si no cabe con el mar
 
 ## REV-04 instalado · 02-12-2026
 - E:\AFO\EXE actualizado con la revisión general REV-04 (04a–04m): foco con Tab visible, Ctrl+Tab entre zonas, Mezclador a 720 px, nombres cortados con su texto completo al pasar el ratón, temas Claro y Grafito sin fallos de contraste.
+
+## v0.4.1 publicada · 02-12-2026
+- Versión 0.4.1 beta en GitHub con instalador, ZIP y AF Hub 0.5.1.
