@@ -156,3 +156,7 @@ Siguiente: reempaquetar con OK. Esperan al usuario: REV-07, REV-08, REV-09; REV-
 - PR #1 fusionado en main (c64ddca). Versión https://github.com/zirkanyoflowetrica-ai/afo_daw/releases/tag/v0.4.1 (beta): AllForOne-0.4.1-Setup.exe, AllForOne-0.4.1-win64.zip, AFHub-0.5.1-Setup.exe; SHA-256 de GitHub iguales a los locales. Notas: release/NOTAS_v0.4.1.md; script: logs/publicar_041.py (no versionados).
 - La etiqueta antigua v0.4.1-beta (cf9d1a9) sigue ahí, sin versión publicada.
 - La copia local de main en E:\AFO no se ha tocado.
+
+## REV-10 instalado · 03-12-2026 · Claude
+- E:\AFO\EXE lleva REV-10 (aviso de toma sin audio); autoprueba del instalado sin fallos.
+- La versión v0.4.1 publicada en GitHub NO lleva REV-10; release/ local sí (archivos distintos a los publicados).

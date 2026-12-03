@@ -303,3 +303,9 @@ Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para q
 - Repro (logs/rev10_asio.py): con ASIO4ALL v2 el dispositivo abre a 8000 Hz aunque se pidan 44100 o 48000; sus frecuencias son 8000/16000/32000/64000/128000 y sus canales de entrada «Wireless Controller 1/2». La grabación corre 1,4 s y el WAV queda en 784 bytes (solo cabecera): el driver no entrega audio de entrada.
 - Arreglo: Bridge.recStop devuelve `why` («Sin audio de ASIO4ALL v2: revisa la entrada en Audio», ≤64 letras) y el Grabador lo muestra en vez de «La toma quedó vacía».
 - tests/test_toma_vacia.py 3/3; repro con ASIO4ALL real da el aviso nuevo; test_engine_fx -k grabacion_real 1/1; qmllint de Sequencer.qml sin errores.
+
+## REV-10 instalado · 03-12-2026 · Claude
+- tools/package_partes.ps1 sin fallos (con tests/test_toma_vacia.py); Nuitka 18,7 min.
+- logs/instalar_rev04.ps1: 815 archivos copiados, 0 errores; datos intactos (117 archivos, 1311 MB).
+- logs/ver_rev10.ps1: SELFTEST OK, 232 entradas (223 ok, 9 info); el texto del aviso REV-10 está en el exe. Informe logs/st_rev10.json.
+- Ojo: release/AllForOne-0.4.1-Setup.exe y -win64.zip se rehicieron con REV-10; los de la versión v0.4.1 publicada en GitHub son los de antes (sus SHA-256 de las notas ya no coinciden con release/).
