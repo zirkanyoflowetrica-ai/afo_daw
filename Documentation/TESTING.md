@@ -294,3 +294,7 @@ Sus restos quedaron en `E:/AFO_copia_datos/restos_autoprueba_instalacion` para q
 - `tools/package_partes.ps1`: 89/89 partes (compilar, pruebas C++ 1/1, 86 archivos de pytest, autoprueba, Nuitka 18,3 min) sin fallos; commit 93c2e3f.
 - `logs/instalar_rev04.ps1`: robocopy a E:\AFO\EXE, 837 archivos copiados, 0 errores; `datos` sin tocar (117 archivos, 1311 MB).
 - `logs/ver_rev04.ps1`: `E:\AFO\EXE\AllForOne.exe --selftest` -> SELFTEST OK, 232 entradas (223 ok, 9 info). `view.zoneNext` (Ctrl+Tab) y ElideTip presentes en el instalado. Informe: logs/st_rev04.json.
+
+## PR #1 · pruebas en GitHub · 02-12-2026 · Claude
+- «pruebas / python» fallaba en main y en el PR. Nuevo: marca `motor` en tests/conftest.py (se omite sin afo_audio) en test_perillas_de_cada_efecto_en_grupos, test_ventana_completa y test_cancion_completa_sube_y_se_abre_igual; test_plantillas omite el ejemplo boom bap si falta.
+- Local: test_plantillas 7 passed; sin el boom bap 4 passed, 3 skipped. perillas 1 passed con motor; con NATIVE_ERROR simulado, 3 skipped.

@@ -32,6 +32,8 @@ def carpeta(tmp_path, monkeypatch):
 
 
 def _doc(which):
+    if not EJEMPLOS[which].exists():                        # el boom bap (55 MB, DEMO IA) no va en el repositorio
+        pytest.skip(f"falta el ejemplo {which}: {EJEMPLOS[which].name}")
     return project.load(EJEMPLOS[which])
 
 

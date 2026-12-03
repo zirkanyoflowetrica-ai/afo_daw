@@ -156,6 +156,7 @@ def test_guardar_y_compartir_tema(tmp_path, monkeypatch):
     assert themes.load(r["name"])["backdrop"] == {"mode": "none"}
 
 
+@pytest.mark.motor
 def test_perillas_de_cada_efecto_en_grupos():
     from allforone.engine_host import EngineHost
     cat = EngineHost.create().effect_catalog()
@@ -174,6 +175,7 @@ def test_perillas_de_cada_efecto_en_grupos():
         assert all(call("knobW", g) >= 60 for g in gs)
 
 
+@pytest.mark.motor
 def test_ventana_completa(tmp_path):
     """La ventana real con un proyecto completo: 3 luces × 3 colores, 3 escenas, imagen, tema guardado y cargado."""
     env = {**os.environ, "AFO_DATA_DIR": str(tmp_path / "datos"), "PYTHONPATH": str(ROOT / "app")}
